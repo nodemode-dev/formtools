@@ -1,5 +1,9 @@
 # setup HASHOUT_LOG
 
+## 2026-11-29 · Unreleased · the shared finder is version 1.1.0
+
+- `agents.py` :: `LOOKUP_HASHES` · gains `1.1.0` with `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`, the hash of `backend/app/services/agent_lookup.py` as FormVis ships it (`backend/HASHOUT_LOG.md`, the entry of this date). The older versions stay in the record so `agents check` names a stale copy by its version.
+
 ## 2026-11-20 · 0.12.0 · the shared dock is module 2.2.1
 
 - `agents.py` :: `DOCK_VERSION` · `2.2.1`, the version of the module copied from FormVis 23b01889 (`frontend/HASHOUT_LOG.md`, the entry of this date). `agents/manifest.json` carries no module version, so `agents check` is clean without a sync.
