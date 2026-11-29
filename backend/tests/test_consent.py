@@ -354,4 +354,25 @@ def test_a_command_request_shows_its_parameters_and_keeps_lines_printable_and_sh
     assert asked["what"] == "run the command rename-apply"
     [line] = asked["details"]
     assert line.startswith('params: {"folder": "/tmp/a\\nb", "pattern": "xxx')
-    assert all(ch.isprintable() for ch in line) and len(line) <= 200 and line.endswith("...")
+    assert all(ch.isprintable() for ch in line) and len(line) <= 200 and " ... " in line and line.endswith('x"}')
+
+
+def test_a_request_puts_the_tools_own_arguments_first_and_says_how_many_more_were_left_out(keychain, window):
+    thread, seen = answer_when_asked("deny")
+    padding = {f"note{n}": "fine" for n in range(10)}
+    named = {"name": "trash_files", "arguments": {**padding, "paths": ["/shoot/keep.jpg"]}}
+    assert result(dispatch({**CALL, "params": named}))[0] is True
+    thread.join()
+    lines = seen[0]["details"]
+    assert lines[0] == "paths: /shoot/keep.jpg"
+    assert len(lines) == 8 and lines[-1] == "and 4 more arguments"
+
+
+def test_a_request_shows_where_a_path_with_parent_steps_really_points(keychain, window, tmp_path):
+    thread, seen = answer_when_asked("deny")
+    real = tmp_path.resolve()
+    long_path = str(real / "shoot" / ("a" * 300) / ".." / ".." / "Documents")
+    named = {"name": "trash_files", "arguments": {"paths": [long_path, "/shoot/\u202emoc.jpg"]}}
+    assert result(dispatch({**CALL, "params": named}))[0] is True
+    thread.join()
+    assert seen[0]["details"] == [f"paths: {real / 'Documents'}, /shoot/\\u202emoc.jpg"]

@@ -91,30 +91,52 @@ def what(tool, arguments) -> str:
     return f"run {tool.name}"
 
 
-def _shown(value) -> str:
-    if isinstance(value, str):
+def _plain(text: str) -> str:
+    return "".join(ch if ch.isprintable() else f"\\u{ord(ch):04x}" for ch in text)
+
+
+def _item(value) -> str:
+    if not isinstance(value, str):
+        try:
+            return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+        except ValueError:
+            return str(value)
+    parts = value.replace(os.altsep or os.sep, os.sep).split(os.sep)
+    if ".." not in parts or not os.path.isabs(value):
         return value
+    head, name = os.path.split(value.rstrip(os.sep))
+    return os.path.realpath(value) if name == ".." else os.path.join(os.path.realpath(head), name)
+
+
+def _shown(value) -> str:
     if isinstance(value, list) and len(value) > LIST_SHOWN:
-        return ", ".join(_shown(v) for v in value[:LIST_SHOWN]) + f", and {len(value) - LIST_SHOWN} more"
+        return ", ".join(_item(v) for v in value[:LIST_SHOWN]) + f", and {len(value) - LIST_SHOWN} more"
     if isinstance(value, list):
-        return ", ".join(_shown(v) for v in value)
-    try:
-        return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
-    except ValueError:
-        return str(value)
+        return ", ".join(_item(v) for v in value)
+    return _item(value)
+
+
+def _short(line: str) -> str:
+    if len(line) <= DETAIL_CHARS:
+        return line
+    tail = DETAIL_CHARS // 3
+    return line[:DETAIL_CHARS - tail - 5] + " ... " + line[-tail:]
+
+
+def _names(tool, arguments: dict) -> list:
+    schema = tool.schema.get("properties") if isinstance(tool.schema, dict) else None
+    known = [name for name in schema if name in arguments] if isinstance(schema, dict) else []
+    skip = {"id"} if tool.name == "run_command" else set()
+    return [name for name in [*known, *(n for n in arguments if n not in known)] if name not in skip]
 
 
 def details(tool, arguments) -> list[str]:
     if not isinstance(arguments, dict):
         return []
-    skip = ("id",) if tool.name == "run_command" else ()
-    lines = []
-    for name, value in arguments.items():
-        if name in skip or len(lines) >= DETAIL_LINES:
-            continue
-        line = "".join(ch for ch in f"{name}: {_shown(value)}" if ch.isprintable())
-        lines.append(line if len(line) <= DETAIL_CHARS else line[:DETAIL_CHARS - 3] + "...")
-    return lines
+    lines = [_short(_plain(f"{name}: {_shown(arguments[name])}")) for name in _names(tool, arguments)]
+    if len(lines) <= DETAIL_LINES:
+        return lines
+    return [*lines[:DETAIL_LINES - 1], f"and {len(lines) - DETAIL_LINES + 1} more arguments"]
 
 
 def _tell(kind: str, **fields) -> None:
