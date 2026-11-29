@@ -391,12 +391,20 @@ def shim_target(path: str, env: dict) -> list[str] | None:
         return None
     beside = folder / "node.exe"
     node = str(beside) if beside.is_file() else shutil.which("node", path=env.get("PATH") or None)
-    return [node, str(target)] if node else None
+    return [node, str(target)] if node and not node.lower().endswith((".cmd", ".bat")) else None
+
+
+def _quoted(word: str) -> bool:
+    return " " in word or "\t" in word or not word
 
 
 def cmd_safe(words: list[str]) -> None:
     """Refuses a word the command interpreter would read as more than text: control characters, %, a double quote, or one
-    of its operators in a word that is not quoted (list2cmdline quotes only a word with a space or a tab)."""
+    of its operators in a word that is not quoted (list2cmdline quotes only a word with a space or a tab). When the program
+    itself is quoted, cmd /c keeps the line only when it holds no other quotes and no operators."""
+    program_quoted = _quoted(words[0])
+    if program_quoted and any(_quoted(word) for word in words[1:]):
+        raise StartRefused(CMD_REFUSED.format(what="spaces from the words after the program, or move the program to a folder without spaces"))
     for word in words:
         if any(ord(ch) < 32 or ord(ch) == 127 for ch in word):
             raise StartRefused(CMD_REFUSED.format(what="line breaks and control characters"))
@@ -404,7 +412,7 @@ def cmd_safe(words: list[str]) -> None:
             raise StartRefused(CMD_REFUSED.format(what="the % sign"))
         if '"' in word:
             raise StartRefused(CMD_REFUSED.format(what="double quotes"))
-        if not (" " in word or "\t" in word or not word) and CMD_SPECIAL.intersection(word):
+        if (program_quoted or not _quoted(word)) and CMD_SPECIAL.intersection(word):
             raise StartRefused(CMD_REFUSED.format(what="the characters & | < > ^ ( ) !"))
 
 

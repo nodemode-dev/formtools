@@ -93,3 +93,36 @@ def test_an_unknown_batch_file_refuses_words_the_interpreter_would_read_as_comma
 
 def test_a_program_that_is_not_a_batch_file_is_started_as_given_on_windows():
     assert start(["C:\\Tools\\claude.exe", "--", PROMPT]) == ["C:\\Tools\\claude.exe", "--", PROMPT]
+
+
+@pytest.fixture
+def spaced_bat(tmp_path):
+    folder = tmp_path / "Program Files"
+    folder.mkdir()
+    bat = folder / "claude.bat"
+    bat.write_text("@echo off\r\n", encoding="utf-8")
+    return str(bat)
+
+
+def test_a_batch_file_in_a_folder_with_spaces_runs_when_the_other_words_are_plain(spaced_bat):
+    words = [spaced_bat, "--allowedTools", "a,b"]
+    assert start(words) == [ENV["COMSPEC"], "/c", *words]
+
+
+@pytest.mark.parametrize("word", ["Q1 & Q2", "a&b", "x (draft)"])
+def test_a_batch_file_in_a_folder_with_spaces_refuses_operators_and_other_quoted_words(spaced_bat, word):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.StartRefused):
+        start([spaced_bat, "--", word])
+
+
+def test_an_npm_shim_whose_node_on_the_path_is_a_batch_file_goes_through_the_checked_interpreter(npm_folder, tmp_path, monkeypatch):
+    from app.services import agent_lookup
+
+    folder, _ = npm_folder
+    node = tmp_path / "node.cmd"
+    node.write_text("@echo off\r\n", encoding="utf-8")
+    monkeypatch.setattr(agent_lookup.shutil, "which", lambda name, path=None: str(node))
+    shim = str(folder / "claude.cmd")
+    assert start([shim, "--version"]) == [ENV["COMSPEC"], "/c", shim, "--version"]
