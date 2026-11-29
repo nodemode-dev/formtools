@@ -1,0 +1,95 @@
+import stat
+
+import pytest
+
+NPM_SHIM = """@ECHO off
+GOTO start
+:find_dp0
+SET dp0=%~dp0
+EXIT /b
+:start
+SETLOCAL
+CALL :find_dp0
+
+IF EXIST "%dp0%\\node.exe" (
+  SET "_prog=%dp0%\\node.exe"
+) ELSE (
+  SET "_prog=node"
+  SET PATHEXT=%PATHEXT:;.JS;=;%
+)
+
+endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*
+"""
+PROMPT = 'Rename the files in "Q1 & Q2" to dates, 100% done'
+ENV = {"COMSPEC": "C:\\Windows\\system32\\cmd.exe", "PATH": ""}
+
+
+def start(cmd, env=ENV):
+    from app.services import agent_lookup
+
+    return agent_lookup.start_argv(cmd, env, "win32")
+
+
+@pytest.fixture
+def npm_folder(tmp_path):
+    folder = tmp_path / "npm"
+    script = folder / "node_modules" / "@anthropic-ai" / "claude-code" / "cli.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("console.log('stand-in')\n", encoding="utf-8")
+    (folder / "claude.cmd").write_text(NPM_SHIM, encoding="utf-8")
+    return folder, script
+
+
+def test_an_npm_shim_with_node_beside_it_starts_node_directly_with_the_prompt_untouched(npm_folder):
+    folder, script = npm_folder
+    (folder / "node.exe").write_bytes(b"")
+    argv = start([str(folder / "claude.cmd"), "--", PROMPT])
+    assert argv == [str(folder / "node.exe"), str(script), "--", PROMPT]
+
+
+def test_an_npm_shim_without_node_beside_it_starts_the_node_on_the_path(npm_folder, tmp_path):
+    folder, script = npm_folder
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    node = tools / "node"
+    node.write_text("#!/bin/sh\n", encoding="utf-8")
+    node.chmod(node.stat().st_mode | stat.S_IXUSR)
+    argv = start([str(folder / "claude.cmd"), "--", PROMPT], {**ENV, "PATH": str(tools)})
+    assert argv == [str(node), str(script), "--", PROMPT]
+
+
+def test_a_shim_that_names_an_exe_beside_it_starts_that_program(tmp_path):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "agent.exe").write_bytes(b"")
+    (tmp_path / "agent.cmd").write_text('@"%~dp0\\bin\\agent.exe" %*\r\n', encoding="utf-8")
+    assert start([str(tmp_path / "agent.cmd"), "-p", "a&b"]) == [str(tmp_path / "bin" / "agent.exe"), "-p", "a&b"]
+
+
+@pytest.fixture
+def plain_bat(tmp_path):
+    bat = tmp_path / "claude.bat"
+    bat.write_text("@echo off\r\nrem nothing to read here\r\n", encoding="utf-8")
+    return str(bat)
+
+
+def test_an_unknown_batch_file_goes_through_the_interpreter_when_every_word_is_plain_or_quoted(plain_bat):
+    words = [plain_bat, "--allowedTools", "a,b", "--", "Q1 & Q2 (draft) to dates"]
+    assert start(words) == [ENV["COMSPEC"], "/c", *words]
+
+
+@pytest.mark.parametrize("word,named", [
+    ("a&b", "& | < > ^ ( ) !"), ("x|y", "& | < > ^ ( ) !"), ("out>file", "& | < > ^ ( ) !"),
+    ("%USERPROFILE%", "the % sign"), ("100 % sure", "the % sign"),
+    ('say "hi" & go', "double quotes"), ("line one\nline two", "line breaks"), ("tab\x1bend", "line breaks"),
+])
+def test_an_unknown_batch_file_refuses_words_the_interpreter_would_read_as_commands(plain_bat, word, named):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.StartRefused) as refused:
+        start([plain_bat, "--", word])
+    assert named in str(refused.value)
+    assert isinstance(refused.value, OSError)
+
+
+def test_a_program_that_is_not_a_batch_file_is_started_as_given_on_windows():
+    assert start(["C:\\Tools\\claude.exe", "--", PROMPT]) == ["C:\\Tools\\claude.exe", "--", PROMPT]
