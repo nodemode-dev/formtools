@@ -11,6 +11,8 @@ from app.tools.desktop import elevate
 POSIX_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 PLAIN_VALUE = re.compile(r"^[A-Za-z0-9_@%+=:,./~-]+$")
 LINE_NAME = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=")
+SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|CREDENTIAL|AUTH|COOKIE|SESSION|PRIVATE|SIGNATURE|DSN|(^|_)PAT($|_)", re.I)
+SECRET_VALUE = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
 MANAGED_FILE = "60-formtools.conf"
 MANAGED_HEADER = "# Variables set from formtools. Other environment.d files are left alone.\n"
 USER_KEY = "Environment"
@@ -42,6 +44,20 @@ def check_value(value: str) -> None:
 
 def sorted_vars(items: dict[str, str]) -> list[dict]:
     return [{"name": name, "value": items[name]} for name in sorted(items, key=lambda key: (key.casefold(), key))]
+
+
+def secret_like(name: str, value: str) -> bool:
+    return bool(SECRET_NAME.search(name) or SECRET_VALUE.search(value))
+
+
+def for_agents(found: dict) -> dict:
+    return {
+        **found,
+        "scopes": [
+            {**scope, "vars": [{**row, "value": "", "hidden": True} if secret_like(row["name"], row["value"]) else row for row in scope["vars"]]}
+            for scope in found["scopes"]
+        ],
+    }
 
 
 def process_scope() -> dict:
