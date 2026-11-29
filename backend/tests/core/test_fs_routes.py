@@ -184,3 +184,12 @@ def test_home_route_names_the_home_folder_first_and_lists_known_folders_that_exi
     listed = {root["name"] for root in reply["roots"][1:]}
     for name in ("Desktop", "Documents", "Downloads", "Movies", "Videos", "Music"):
         assert (name in listed) == (home / name).is_dir()
+
+
+@pytest.mark.parametrize("name,body", [("page.html", b"<script>1</script>"), ("drawing.svg", b"<svg xmlns='http://www.w3.org/2000/svg'/>"), ("blob.bin", b"\x00")])
+def test_raw_file_route_serves_files_as_inert_documents_that_cannot_run_script(client, tmp_path, name, body):
+    (tmp_path / name).write_bytes(body)
+    reply = client.get("/api/file/raw", params={"path": str(tmp_path / name)})
+    assert reply.content == body
+    assert reply.headers["x-content-type-options"] == "nosniff"
+    assert reply.headers["content-security-policy"] == "sandbox"

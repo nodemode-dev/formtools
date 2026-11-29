@@ -1,5 +1,7 @@
 import mimetypes
 
+INERT_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"}
+
 FAMILY = frozenset("fvd fmv formvis fc fmw fsc fequeue fldb".split())
 
 RAW = frozenset(

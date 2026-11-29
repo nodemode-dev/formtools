@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 from app.core.errors import ApiError
-from app.core.filetypes import classify, content_type, ext_of
+from app.core.filetypes import INERT_HEADERS, classify, content_type, ext_of
 
 router = APIRouter(prefix="/api")
 
@@ -212,4 +212,4 @@ def file_raw(path: str) -> FileResponse:
             pass
     except OSError:
         raise ApiError(400, "formtools is not allowed to read that file")
-    return FileResponse(target, media_type=content_type(target.name), content_disposition_type="inline")
+    return FileResponse(target, media_type=content_type(target.name), content_disposition_type="inline", headers=INERT_HEADERS)
