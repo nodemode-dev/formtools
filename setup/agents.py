@@ -27,7 +27,7 @@ DOCK_REL = "frontend/src/dock"
 DOCK_VERSION = "2.2.1"
 LOOKUP = os.path.join(ROOT, "backend", "app", "services", "agent_lookup.py")
 LOOKUP_REL = "backend/app/services/agent_lookup.py"
-LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "20989928aaa3d6fc6a952d8b6919e793fda4dc73a4e9ff0ecf6eee8cea980bc1"}
+LOOKUP_HASHES = {"1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3", "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51", "1.0.2": "9035a947a4b9c0e2ced96b27fec7f95f971467d27d344c41cef1543423f72194"}
 ENGINE_FACTS = """
 import json
 from app.main import app

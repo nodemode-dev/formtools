@@ -72,23 +72,50 @@ def plain_bat(tmp_path):
     return str(bat)
 
 
-def test_an_unknown_batch_file_goes_through_the_interpreter_when_every_word_is_plain_or_quoted(plain_bat):
-    words = [plain_bat, "--allowedTools", "a,b", "--", "Q1 & Q2 (draft) to dates"]
+def test_an_unknown_batch_file_goes_through_the_interpreter_when_every_word_is_plain_text(plain_bat):
+    words = [plain_bat, "--allowedTools", "a,b", "--", "Rename the files to dates"]
     assert start(words) == [ENV["COMSPEC"], "/c", *words]
 
 
-@pytest.mark.parametrize("word,named", [
-    ("a&b", "& | < > ^ ( ) !"), ("x|y", "& | < > ^ ( ) !"), ("out>file", "& | < > ^ ( ) !"),
-    ("%USERPROFILE%", "the % sign"), ("100 % sure", "the % sign"),
-    ('say "hi" & go', "double quotes"), ("line one\nline two", "line breaks"), ("tab\x1bend", "line breaks"),
-])
-def test_an_unknown_batch_file_refuses_words_the_interpreter_would_read_as_commands(plain_bat, word, named):
+SPECIALS = ["&", "|", "<", ">", "^", "(", ")", "!", "%", '"']
+CONTROLS = ["\x00", "\n", "\r", "\t", "\x1b", "\x1f", "\x7f"]
+
+
+@pytest.mark.parametrize("word", [f"a{ch}b" for ch in SPECIALS] + [f"Q1 {ch} Q2" for ch in SPECIALS] + ["%USERPROFILE%", PROMPT])
+def test_an_unknown_batch_file_refuses_interpreter_characters_with_or_without_spaces(plain_bat, word):
     from app.services import agent_lookup
 
     with pytest.raises(agent_lookup.StartRefused) as refused:
         start([plain_bat, "--", word])
-    assert named in str(refused.value)
+    assert "& | < > ^ ( ) ! %" in str(refused.value)
+    assert "standard input or a file" in str(refused.value)
     assert isinstance(refused.value, OSError)
+
+
+@pytest.mark.parametrize("ch", CONTROLS)
+def test_an_unknown_batch_file_refuses_control_characters(plain_bat, ch):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.StartRefused) as refused:
+        start([plain_bat, "--", f"one{ch}two"])
+    assert "control characters" in str(refused.value)
+
+
+@pytest.mark.parametrize("ch", SPECIALS)
+def test_an_unknown_batch_file_refuses_interpreter_characters_in_an_option_value(plain_bat, ch):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.StartRefused):
+        start([plain_bat, f"--allowedTools=a{ch}b"])
+
+
+def test_an_npm_shim_passes_interpreter_characters_unchanged_because_no_interpreter_runs(npm_folder):
+    folder, script = npm_folder
+    (folder / "node.exe").write_bytes(b"")
+    words = [f"x{ch}y" for ch in SPECIALS] + ["line one\nline two"]
+    argv = start([str(folder / "claude.cmd"), "--", *words])
+    assert argv == [str(folder / "node.exe"), str(script), "--", *words]
+    assert ENV["COMSPEC"] not in argv
 
 
 def test_a_program_that_is_not_a_batch_file_is_started_as_given_on_windows():
@@ -109,8 +136,8 @@ def test_a_batch_file_in_a_folder_with_spaces_runs_when_the_other_words_are_plai
     assert start(words) == [ENV["COMSPEC"], "/c", *words]
 
 
-@pytest.mark.parametrize("word", ["Q1 & Q2", "a&b", "x (draft)"])
-def test_a_batch_file_in_a_folder_with_spaces_refuses_operators_and_other_quoted_words(spaced_bat, word):
+@pytest.mark.parametrize("word", ["Q1 & Q2", "a&b", "x (draft)", "two words"])
+def test_a_batch_file_in_a_folder_with_spaces_refuses_operators_and_other_words_with_spaces(spaced_bat, word):
     from app.services import agent_lookup
 
     with pytest.raises(agent_lookup.StartRefused):

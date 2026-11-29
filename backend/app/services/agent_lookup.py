@@ -365,9 +365,9 @@ class StartRefused(OSError):
 
 SHIM_TARGET = re.compile(r'"%~?dp0%?\\([^"%*?<>|\r\n]+)"\s*%\*')
 SHIM_BYTES = 65536
-CMD_SPECIAL = frozenset('&|<>^()!')
-CMD_REFUSED = ("this program is started through the Windows command interpreter, which would read part of the text as commands; "
-               "remove {what} and try again")
+CMD_SPECIAL = frozenset('&|<>^()!%"')
+CMD_REFUSED = ("this program is started through the Windows command interpreter, which reads {what} as commands even inside quotes, "
+               "so the start was refused; remove them, or pass long text through standard input or a file if the program supports it")
 
 
 def shim_target(path: str, env: dict) -> list[str] | None:
@@ -399,21 +399,19 @@ def _quoted(word: str) -> bool:
 
 
 def cmd_safe(words: list[str]) -> None:
-    """Refuses a word the command interpreter would read as more than text: control characters, %, a double quote, or one
-    of its operators in a word that is not quoted (list2cmdline quotes only a word with a space or a tab). When the program
-    itself is quoted, cmd /c keeps the line only when it holds no other quotes and no operators."""
-    program_quoted = _quoted(words[0])
-    if program_quoted and any(_quoted(word) for word in words[1:]):
-        raise StartRefused(CMD_REFUSED.format(what="spaces from the words after the program, or move the program to a folder without spaces"))
+    """Refuses any word the command interpreter could read as more than text, quoted or not: a control character or one of
+    & | < > ^ ( ) ! % and the double quote. When the program itself is quoted, cmd /c keeps the line only when no other
+    word needs quotes, so that is refused too."""
     for word in words:
         if any(ord(ch) < 32 or ord(ch) == 127 for ch in word):
             raise StartRefused(CMD_REFUSED.format(what="line breaks and control characters"))
-        if "%" in word:
-            raise StartRefused(CMD_REFUSED.format(what="the % sign"))
-        if '"' in word:
-            raise StartRefused(CMD_REFUSED.format(what="double quotes"))
-        if (program_quoted or not _quoted(word)) and CMD_SPECIAL.intersection(word):
-            raise StartRefused(CMD_REFUSED.format(what="the characters & | < > ^ ( ) !"))
+        if CMD_SPECIAL.intersection(word):
+            raise StartRefused(CMD_REFUSED.format(what='the characters & | < > ^ ( ) ! % "'))
+    if _quoted(words[0]) and any(_quoted(word) for word in words[1:]):
+        raise StartRefused("this program is in a folder with spaces and is started through the Windows command interpreter, which "
+                           "drops the quotes when another word has spaces, so the start was refused; remove the spaces from the other "
+                           "words, move the program to a folder without spaces, or pass long text through standard input or a file "
+                           "if the program supports it")
 
 
 def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) -> list[str]:
