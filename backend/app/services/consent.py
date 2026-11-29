@@ -17,7 +17,10 @@ SLICE = 0.5
 WHERE = "formtools, Settings, Integration, Outside agents"
 BLOCKED = f"Outside agents are blocked in {WHERE}, so this call was refused. Tell the person where to change it and stop; do not retry."
 BLOCKED_INSIDE = f"Agents are blocked in {WHERE}, and that includes this tab, so this call was refused. Tell the person where to change it and stop; do not retry."
-PUBLIC = ("id", "tool", "title", "effect", "at", "agent", "agentNamed", "what", "answers", "alwaysScope", "expires")
+PUBLIC = ("id", "tool", "title", "effect", "at", "agent", "agentNamed", "what", "details", "answers", "alwaysScope", "expires")
+DETAIL_LINES = 8
+DETAIL_CHARS = 200
+LIST_SHOWN = 5
 DENIED = "The person did not allow this in the formtools window, so it was refused. Do not retry unless they ask you to."
 NO_WINDOW = f"formtools asks the person before an outside agent changes anything, and no formtools window is open to ask. Ask them to open formtools, or to choose Allowed in {WHERE}."
 TIMED_OUT = "Nobody answered in the formtools window in time, so this call was refused. Ask the person to look at the formtools window, then retry."
@@ -88,6 +91,32 @@ def what(tool, arguments) -> str:
     return f"run {tool.name}"
 
 
+def _shown(value) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list) and len(value) > LIST_SHOWN:
+        return ", ".join(_shown(v) for v in value[:LIST_SHOWN]) + f", and {len(value) - LIST_SHOWN} more"
+    if isinstance(value, list):
+        return ", ".join(_shown(v) for v in value)
+    try:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    except ValueError:
+        return str(value)
+
+
+def details(tool, arguments) -> list[str]:
+    if not isinstance(arguments, dict):
+        return []
+    skip = ("id",) if tool.name == "run_command" else ()
+    lines = []
+    for name, value in arguments.items():
+        if name in skip or len(lines) >= DETAIL_LINES:
+            continue
+        line = "".join(ch for ch in f"{name}: {_shown(value)}" if ch.isprintable())
+        lines.append(line if len(line) <= DETAIL_CHARS else line[:DETAIL_CHARS - 3] + "...")
+    return lines
+
+
 def _tell(kind: str, **fields) -> None:
     try:
         from_thread.run(bridge.notify, {"t": kind, **fields})
@@ -125,7 +154,7 @@ def check(tool, inapp: bool, agent: str = "", arguments: dict | None = None) -> 
         return NO_WINDOW
     now = time.time()
     item = {"id": secrets.token_urlsafe(12), "tool": tool.name, "title": tool.description, "effect": tool.effect, "at": now, "answer": None, "done": threading.Event(),
-            "agent": agent or agents.UNNAMED, "agentNamed": bool(agent) and agent != agents.UNNAMED, "what": what(tool, arguments),
+            "agent": agent or agents.UNNAMED, "agentNamed": bool(agent) and agent != agents.UNNAMED, "what": what(tool, arguments), "details": details(tool, arguments),
             "answers": ["deny", "once", "always"] if seal.available() else ["deny", "once"], "alwaysScope": "all", "expires": now + WAIT}
     with _lock:
         _pending[item["id"]] = item

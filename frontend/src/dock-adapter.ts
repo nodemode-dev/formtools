@@ -26,7 +26,7 @@ function asRequest(r: AgentRequest): ConsentRequest {
   const offers = (r.answers ?? ['deny', 'once', 'always']).filter((x): x is ConsentChoice => x === 'deny' || x === 'once' || x === 'always');
   return {
     id: r.id, agent: r.agentNamed ? r.agent ?? '' : '', what: r.what ?? `run ${r.tool}`, offers, always: r.alwaysScope === 'agent' ? 'agent' : 'all', escape: 'deny',
-    notes: [EFFECTS[r.effect] ?? '', 'If nobody answers within two minutes the request is refused.'].filter((x) => x !== ''),
+    notes: [...(Array.isArray(r.details) ? r.details.filter((x): x is string => typeof x === 'string') : []), EFFECTS[r.effect] ?? '', 'If nobody answers within two minutes the request is refused.'].filter((x) => x !== ''),
     ...(typeof r.expires === 'number' ? { expires: r.expires * 1000 } : {}),
   };
 }

@@ -332,3 +332,26 @@ def test_no_mcp_tool_can_reach_the_choice(app):
     from app.routers import mcp
 
     assert not [t.name for t in mcp.all_tools() if "access" in t.name or "consent" in t.name]
+
+
+def test_a_request_shows_the_paths_and_flags_the_call_will_act_on(keychain, window):
+    thread, seen = answer_when_asked("deny")
+    paths = [f"/shoot/photo-{n}.jpg" for n in range(8)]
+    call = {**CALL, "params": {"name": "trash_files", "arguments": {"paths": paths, "overwrite": True}}}
+    assert result(dispatch(call))[0] is True
+    thread.join()
+    details = seen[0]["details"]
+    assert details[0] == "paths: " + ", ".join(paths[:5]) + ", and 3 more"
+    assert details[1] == "overwrite: true"
+
+
+def test_a_command_request_shows_its_parameters_and_keeps_lines_printable_and_short(keychain, window):
+    thread, seen = answer_when_asked("deny")
+    named = {"name": "run_command", "arguments": {"id": "rename-apply", "params": {"folder": "/tmp/a\nb", "pattern": "x" * 500}}}
+    assert result(dispatch({**CALL, "params": named}))[0] is True
+    thread.join()
+    asked = seen[0]
+    assert asked["what"] == "run the command rename-apply"
+    [line] = asked["details"]
+    assert line.startswith('params: {"folder": "/tmp/a\\nb", "pattern": "xxx')
+    assert all(ch.isprintable() for ch in line) and len(line) <= 200 and line.endswith("...")
