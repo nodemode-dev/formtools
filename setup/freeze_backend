@@ -91,6 +91,7 @@ rm -rf build/pyinstaller dist-engine
 PYTHONPATH="$src/backend${PYTHONPATH:+:$PYTHONPATH}" pyinstaller --noconfirm --clean --onedir --name formtools-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$src/frontend/dist${sep}ui" \
+  --add-data "$src/THIRD-PARTY-NOTICES.txt${sep}." \
   --paths "$src/backend" \
   --collect-submodules app --collect-submodules uvicorn \
   --hidden-import OpenEXR --hidden-import rawpy --hidden-import psd_tools \

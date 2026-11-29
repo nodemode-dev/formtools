@@ -2,6 +2,12 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## Unreleased · 2026-11-29 · the third-party notices in Settings, About
+
+- `src/ui/settings/notices.ts` (new) :: `noticesText`, `thirdPartyNotices` · A closed `details` block, "Third-party notices", under a new About group "Licences and notices". The first open asks `GET /api/notices` and puts the text in a `pre` of fixed height, so opening it never moves the page; it asks once. When the engine cannot answer, the block says the same text is in `THIRD-PARTY-NOTICES.txt` beside the app and asks again on the next open. The text is set with `setText`, never as markup.
+- `src/ui/settings.ts` :: the About section · the new group follows the formtools group. `src/styles/dialogs.css` :: `.ft-notices`, `.ft-notices-text` · tokens only.
+- `tests/unit/ui/notices.test.ts`: asked only when opened and only once; the failure sentence and the retry; plain text from the engine and a refusal of a 404.
+
 ## 0.13.0 · 2026-11-20 · every FormVis token name resolves
 
 - `src/styles/tokens.css` gains the four FormVis names it lacked, with FormVis's values and its lines as they stand at FormVis `origin/main` 94ee0022: `--z-under` -1, `--z-local-2` 2, `--z-local-4` 4, `--z-local-5` 5. Nothing in formtools uses them yet; they are there so the shared panel and any rule copied from FormVis resolve. The file now matches FormVis's line for line but one blank line before `:root[data-oled]`, left as it was.

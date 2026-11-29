@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-11-29 · Unreleased · the installers carry the licence and the notices
+
+`tauri.conf.json` :: `bundle.resources` · beside `engine/`, the bundle now carries `LICENSE`, `NOTICE.md` and `THIRD-PARTY-NOTICES.txt` from the repository root, in the app's resource folder on every platform. The last holds the full licence texts of every Python package, npm package, Rust crate and downloaded program the app uses (`setup/HASHOUT_LOG.md`, the entry of this date). Not built here: no bundle was made with this change.
+
 ## 2026-11-20 · 0.12.0 · the shell waits 90 seconds for the engine's address
 
 `src/engine_start.rs` :: `ADDRESS_WAIT` · 60 seconds becomes 90, the owner's number for every app of the family, so the sentence a person reads after a start that ran out says "waited 90 seconds". The unit test `a_wait_that_runs_out_says_how_long_and_for_what` reads 90. Nothing else in the file changed; `KEY_WAIT`, `EXIT_WAIT` and the sentences are as they were. `src/main.rs` and `src/win_job.rs` are untouched: `read_port` takes the number from `Wait::limit`.

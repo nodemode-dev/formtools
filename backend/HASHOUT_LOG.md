@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## Unreleased (2026-11-29): the engine serves the third-party notices (`app/routers/system.py` :: `notices`, `app/core/config.py` :: `notices_path`)
+
+- **The change.** `GET /api/notices` answers `THIRD-PARTY-NOTICES.txt` as plain text with `no-store` and `nosniff`. `notices_path` is the file at the top of the frozen engine (`sys._MEIPASS`) or at the repository root in a source run. A build without the file answers 404 "The third-party notices are not in this build"; a file over 16 MiB is refused rather than read whole. Like every read, it is open to this computer's own window and agents only (the host and origin guard).
+- **The tests.** `tests/core/test_notices.py`: the served text holds FastAPI's licence at the pin in `requirements.txt`, three.js's at the version in `package-lock.json`, the `tauri` crate at its `Cargo.lock` version and the FFmpeg reference; a foreign origin is refused; a missing file is a 404; the committed file passes `setup/notices.py --check`; the check names a removed engine and window package, a crate whose locked version moved, a section with no text, and a missing file; the runtime and bootloader sections carry their texts.
+
 ## Unreleased (2026-11-29): one Windows launcher for the family, the shared finder 1.1.0 (`app/services/agent_lookup.py`)
 
 - **The change.** The file is copied byte for byte from FormVis, version 1.1.0, so every app of the family starts agent programs on Windows the same way. formtools had FormVis's 1.0.2 unchanged and no wrapper of its own around it: `claude_code.py` and `agent_programs.py` only call `start_argv`, and turn its `OSError` into the start's error, so no call had to go.

@@ -34,7 +34,7 @@
     "shortDescription": "Viewers, batch image tools and file utilities for the Form family",
     "longDescription": "formtools is a set of viewers, batch image tools and file utilities for the Form family of apps.",
     "copyright": "Copyright (C) 2026 NodeAgentc, Inc.",
-    "resources": { "engine/": "engine/" },
+    "resources": { "engine/": "engine/", "../LICENSE": "LICENSE", "../NOTICE.md": "NOTICE.md", "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt" },
     "fileAssociations": [
       { "ext": ["png", "apng"], "name": "Image", "description": "Image", "mimeType": "image/png", "role": "Viewer", "rank": "Alternate" },
       { "ext": ["jpg", "jpeg", "jpe", "jfif"], "name": "Image", "description": "Image", "mimeType": "image/jpeg", "role": "Viewer", "rank": "Alternate" },
