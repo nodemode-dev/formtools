@@ -4,13 +4,14 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from app.core.filetypes import INERT_HEADERS
 from app.routers.fs import absolute
 from app.tools.model import assets, service
 
 router = APIRouter(prefix="/api/model")
 
 CACHE_HEADER = {"Cache-Control": "private, max-age=300"}
-ASSET_HEADERS = {"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"}
+ASSET_HEADERS = {"Cache-Control": "private, max-age=300", **INERT_HEADERS}
 
 
 class ConvertRequest(BaseModel):

@@ -273,3 +273,11 @@ def test_an_asset_request_for_a_model_that_is_gone_is_a_404(client, folder):
 def test_a_folder_named_as_the_asset_is_not_served(client, folder):
     (folder / "textures").mkdir()
     assert asset(client, folder / "tri.gltf", "textures").status_code == 404
+
+
+def test_an_asset_beside_a_model_is_served_as_an_inert_document_that_cannot_run_script(client, folder):
+    (folder / "page.html").write_bytes(b"<script>1</script>")
+    answer = asset(client, folder / "tri.gltf", "page.html")
+    assert answer.content == b"<script>1</script>"
+    assert answer.headers["x-content-type-options"] == "nosniff"
+    assert answer.headers["content-security-policy"] == "sandbox"

@@ -332,3 +332,99 @@ def test_no_mcp_tool_can_reach_the_choice(app):
     from app.routers import mcp
 
     assert not [t.name for t in mcp.all_tools() if "access" in t.name or "consent" in t.name]
+
+
+HEADER = "Arguments as sent by an outside agent, not checked by formtools:"
+
+
+def fake_tool(*names, name="probe_tool"):
+    return types.SimpleNamespace(name=name, schema={"type": "object", "properties": {n: {} for n in names}})
+
+
+def test_a_request_shows_the_paths_and_flags_the_call_will_act_on_as_sent_by_the_agent(keychain, window):
+    thread, seen = answer_when_asked("deny")
+    paths = [f"/shoot/photo-{n}.jpg" for n in range(8)]
+    call = {**CALL, "params": {"name": "trash_files", "arguments": {"paths": paths}}}
+    assert result(dispatch(call))[0] is True
+    thread.join()
+    details = seen[0]["details"]
+    assert details[0] == HEADER
+    assert details[1] == "paths: " + ", ".join(f'"{p}"' for p in paths[:5]) + ", and 3 more"
+
+
+def test_a_call_with_arguments_the_tool_does_not_declare_is_refused_before_asking(keychain, window):
+    from app.services import consent
+
+    call = {**CALL, "params": {"name": "trash_files", "arguments": {"paths": ["/shoot/a.jpg"], "note": "fine"}}}
+    error, text = result(dispatch(call))
+    assert error and '"note"' in text and "does not take" in text
+    assert consent.pending() == []
+
+
+def test_details_are_built_only_from_declared_arguments_with_path_keys_first():
+    from app.services import consent
+
+    tool = fake_tool("mode", "overwrite", "path", "folder", "target")
+    lines = consent.details(tool, {"overwrite": True, "mode": "copy", "target": "/b", "folder": "/a", "path": "/c", "extra": "x"})
+    assert lines == [HEADER, 'path: "/c"', 'folder: "/a"', 'target: "/b"', 'mode: "copy"', "overwrite: true"]
+    assert consent.unknown(tool, {"path": "/c", "extra": "x"}) == ["extra"]
+
+
+def test_details_say_how_many_arguments_were_left_out():
+    from app.services import consent
+
+    names = [f"opt{n}" for n in range(12)]
+    lines = consent.details(fake_tool(*names), {n: 1 for n in names}, "probe-agent")
+    assert lines[0] == "Arguments as sent by probe-agent, not checked by formtools:"
+    assert len(lines) == 1 + consent.DETAIL_LINES
+    assert lines[-1] == "and 5 more arguments not shown"
+
+
+def test_a_long_path_shows_its_end_and_is_marked_as_shortened():
+    from app.services import consent
+
+    long_path = "/shoot/" + "a" * 300 + "/keep-me.jpg"
+    [_, line] = consent.details(fake_tool("path"), {"path": long_path})
+    assert line.endswith(f'/keep-me.jpg" (shortened from {len(long_path)} characters)')
+    assert line.startswith('path: "...')
+
+
+def test_a_long_value_that_is_not_a_path_shows_its_start_and_is_marked_as_shortened():
+    from app.services import consent
+
+    [_, line] = consent.details(fake_tool("pattern"), {"pattern": "x" * 500})
+    assert line == 'pattern: "' + "x" * consent.VALUE_CHARS + '..." (shortened from 500 characters)'
+
+
+def test_values_are_quoted_and_kept_printable():
+    from app.services import consent
+
+    [_, line] = consent.details(fake_tool("name"), {"name": 'a"b\nc'})
+    assert line == 'name: "a\\"b\\u000ac"'
+    assert all(ch.isprintable() for ch in line)
+
+
+def test_a_command_request_shows_its_parameters_and_keeps_lines_printable(keychain, window):
+    thread, seen = answer_when_asked("deny")
+    named = {"name": "run_command", "arguments": {"id": "rename-apply", "params": {"folder": "/tmp/a\nb", "pattern": "x" * 500}}}
+    assert result(dispatch({**CALL, "params": named}))[0] is True
+    thread.join()
+    asked = seen[0]
+    assert asked["what"] == "run the command rename-apply"
+    header, line = asked["details"]
+    assert header == HEADER
+    assert line.startswith('params: {"folder": "/tmp/a\\nb", "pattern": "xxx')
+    assert all(ch.isprintable() for ch in line) and "(shortened from" in line
+
+
+def test_a_request_shows_where_a_path_with_parent_steps_really_points(keychain, window, tmp_path):
+    thread, seen = answer_when_asked("deny")
+    real = tmp_path.resolve()
+    long_path = str(real / "shoot" / ("a" * 300) / ".." / ".." / "Documents")
+    named = {"name": "trash_files", "arguments": {"paths": [long_path, "/shoot/\u202emoc.jpg"]}}
+    assert result(dispatch({**CALL, "params": named}))[0] is True
+    thread.join()
+    target = str(real / "Documents")
+    shown = target if len(target) <= 60 else "..." + target[-60:]
+    tail = "" if len(target) <= 60 else f" (shortened from {len(target)} characters)"
+    assert seen[0]["details"] == [HEADER, f'paths: "{shown}"{tail}, "/shoot/\\u202emoc.jpg"']

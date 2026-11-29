@@ -15,7 +15,7 @@ def hosts_read_tool(_: dict) -> dict:
 
 def env_read_tool(args: dict) -> dict:
     scope = args.get("scope")
-    return envvars.scopes(str(scope) if scope else None)
+    return envvars.for_agents(envvars.scopes(str(scope) if scope else None))
 
 
 registry.register(
@@ -33,7 +33,7 @@ registry.register(
             ),
             McpTool(
                 "env_read",
-                "Read environment variables by scope: process (this engine), user and system where the system has them. Each scope says whether the window can edit it and where it is stored. Read only; edits are made in the formtools window.",
+                "Read environment variables by scope: process (this engine), user and system where the system has them. Each scope says whether the window can edit it and where it is stored. Read only; edits are made in the formtools window. A variable whose name or value looks like a key, token, password or signed-in address comes back with an empty value and hidden true; the window shows it.",
                 ENV_SCHEMA,
                 env_read_tool,
                 effect=READS,

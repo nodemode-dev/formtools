@@ -290,3 +290,28 @@ def test_a_value_with_a_dollar_sign_reads_back_literally_in_the_environment_d_fo
     client.post("/api/env", json={"scope": "user", "name": "PRICE", "value": "cost$HOME"})
     line = [row for row in profile.read_text(encoding="utf-8").splitlines() if row.startswith("PRICE=")][0]
     assert environment_d_value(line) == "cost$HOME"
+
+
+def test_an_agent_reading_the_environment_gets_secret_values_hidden_while_the_window_sees_them(client, monkeypatch):
+    secrets = {"FORM_TEST_API_KEY": "sk-test-1", "FORM_TEST_TOKEN": "t-2", "FORM_TEST_PASSWORD": "p-3", "FORM_TEST_DB": "postgres://me:pw@db.example/app"}
+    for name, value in {**secrets, "FORM_TEST_PLAIN": "kept"}.items():
+        monkeypatch.setenv(name, value)
+    reply = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "env_read", "arguments": {"scope": "process"}}})
+    rows = {row["name"]: row for row in json.loads(reply.json()["result"]["content"][0]["text"])["scopes"][0]["vars"]}
+    for name in secrets:
+        assert rows[name]["value"] == "" and rows[name]["hidden"] is True
+    assert rows["FORM_TEST_PLAIN"] == {"name": "FORM_TEST_PLAIN", "value": "kept"}
+    text = reply.json()["result"]["content"][0]["text"]
+    assert not [value for value in secrets.values() if value in text]
+    window = {row["name"]: row["value"] for row in client.get("/api/env").json()["scopes"][0]["vars"]}
+    assert all(window[name] == value for name, value in secrets.items())
+
+
+def test_an_agent_reading_the_environment_gets_well_known_token_values_hidden_whatever_the_name(client, monkeypatch):
+    secrets = {"FORM_TEST_GH": "ghp_" + "a" * 36, "FORM_TEST_SMTP_PASS": "p-1", "FORM_TEST_MYSQL_PWD": "p-2", "FORM_TEST_HOOK": "https://hooks.example/x?access_token=t-3", "FORM_TEST_REMOTE": "https://t-4@git.example/repo"}
+    for name, value in {**secrets, "FORM_TEST_SITE": "https://example.com/a?page=2"}.items():
+        monkeypatch.setenv(name, value)
+    reply = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "env_read", "arguments": {"scope": "process"}}})
+    rows = {row["name"]: row for row in json.loads(reply.json()["result"]["content"][0]["text"])["scopes"][0]["vars"]}
+    assert [name for name in secrets if rows[name]["value"] != "" or rows[name].get("hidden") is not True] == []
+    assert rows["FORM_TEST_SITE"]["value"] == "https://example.com/a?page=2"
