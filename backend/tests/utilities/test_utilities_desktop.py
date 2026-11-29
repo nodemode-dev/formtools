@@ -305,3 +305,13 @@ def test_an_agent_reading_the_environment_gets_secret_values_hidden_while_the_wi
     assert not [value for value in secrets.values() if value in text]
     window = {row["name"]: row["value"] for row in client.get("/api/env").json()["scopes"][0]["vars"]}
     assert all(window[name] == value for name, value in secrets.items())
+
+
+def test_an_agent_reading_the_environment_gets_well_known_token_values_hidden_whatever_the_name(client, monkeypatch):
+    secrets = {"FORM_TEST_GH": "ghp_" + "a" * 36, "FORM_TEST_SMTP_PASS": "p-1", "FORM_TEST_MYSQL_PWD": "p-2", "FORM_TEST_HOOK": "https://hooks.example/x?access_token=t-3", "FORM_TEST_REMOTE": "https://t-4@git.example/repo"}
+    for name, value in {**secrets, "FORM_TEST_SITE": "https://example.com/a?page=2"}.items():
+        monkeypatch.setenv(name, value)
+    reply = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "env_read", "arguments": {"scope": "process"}}})
+    rows = {row["name"]: row for row in json.loads(reply.json()["result"]["content"][0]["text"])["scopes"][0]["vars"]}
+    assert [name for name in secrets if rows[name]["value"] != "" or rows[name].get("hidden") is not True] == []
+    assert rows["FORM_TEST_SITE"]["value"] == "https://example.com/a?page=2"

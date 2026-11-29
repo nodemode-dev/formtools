@@ -11,8 +11,12 @@ from app.tools.desktop import elevate
 POSIX_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 PLAIN_VALUE = re.compile(r"^[A-Za-z0-9_@%+=:,./~-]+$")
 LINE_NAME = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=")
-SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSW|PASSPHRASE|CREDENTIAL|AUTH|COOKIE|SESSION|PRIVATE|SIGNATURE|DSN|(^|_)PAT($|_)", re.I)
-SECRET_VALUE = re.compile(r"://[^/\s:@]+:[^/\s@]+@")
+SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS|CREDENTIAL|CREDS|AUTH|COOKIE|SESSION|PRIVATE|SIGNATURE|DSN|CERT|_PWD$|(^|_)PAT($|_)", re.I)
+SECRET_VALUE = re.compile(
+    r"://[^/\s@]+@|[?&][^=&]*(token|key|secret|sig|password|auth)[^=&]*=|-----BEGIN|^(sk|pk|rk)[-_]"
+    r"|^(gh[pousr]_|github_pat_|glpat-|xox[abpsr]-|hf_|npm_[A-Za-z0-9]{20})|^(AKIA|ASIA)[A-Z0-9]{12}|^AIza|^ya29\.|^eyJ[A-Za-z0-9_-]{8,}\.",
+    re.I,
+)
 MANAGED_FILE = "60-formtools.conf"
 MANAGED_HEADER = "# Variables set from formtools. Other environment.d files are left alone.\n"
 USER_KEY = "Environment"
