@@ -2,6 +2,32 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.15.0 · 2026-11-30 · menu-bar menus keep under the bar, take a cap and show the more-below hint
+
+Ported from FormVis 2.8.3 and 2.8.4 (FORM-MENU-OVERLAP-FIX guide 1.2.0, group C).
+
+- `src/ui/menu.ts` :: `MenuBar.show` · The cause: the bar placed its menu at `r.bottom + 4` with no height limit at all, and `.cv-menu` had no `max-height` or `overflow`, so a menu taller than the room under the bar ran off the bottom of the window and its last rows could not be reached. Its submenus (`Popup.showSub`) clamped their top to 4 pixels from the window top, so a long submenu could rise over the bar. Removed from `MenuBar.show`:
+
+  ```ts
+  pop.panel.style.left = `${Math.round(r.left)}px`;
+  pop.panel.style.top = `${Math.round(r.bottom + 4)}px`;
+  pop.panel.hidden = false;
+  ```
+
+  Now `pop.openUnder(r.left, r.bottom + 4)`: the top is fixed under the button and nothing moves it up; the left is unchanged (no clamp, as before).
+- `src/ui/menu.ts` :: `menuCap` · The cap is `min(75% of innerHeight, innerHeight - top - 4)`, written as the card's inline `max-height`. `tokens.css` makes every element `border-box`, so the cap holds the whole card, padding and border included. It is set while the panel is `visibility: hidden`, before anything measures it.
+- `src/ui/menu.ts` :: `Popup.floor`, `Popup.openUnder` · A bar menu records its top as its floor. `showSub` hands the floor down to the submenu (formtools's `Popup` has no `parent` or `root()`), caps the submenu from the floor before measuring it, and places it with `Math.max(floor, ...)`. Removed from `showSub`:
+
+  ```ts
+  panel.style.top = `${Math.round(Math.max(4, Math.min(r.top - 6, window.innerHeight - h - 4)))}px`;
+  ```
+
+- `src/ui/menu.ts` :: `Popup.panel`, `Popup.list`, `Popup.showMore` · The hint. The card no longer scrolls: it holds `.cv-menu-list` (the rows, which scroll) and `.cv-menu-more` (the pill). The mask goes on the list, so rows fade into the card's own glass and the glass, border and shadow stay whole. Rows and separators are appended to the list; `items()`, `sync()` and `contains()` read the row nodes and the panel, which are unchanged. `showMore(true)` runs before the panel becomes visible, under `no-fade`, so a menu opens with the hint already in place. Scrolling the list closes an open submenu (it would no longer sit beside its row) and updates the hint. Nothing outside `menu.ts` reads the panel's children or `scrollTop` (searched `src` and `tests`).
+- `src/ui/menu.ts` :: `MenuBar` constructor · A window resize now closes the open menu, so a cap worked out for the old height is never kept. Rows are never rebuilt.
+- `src/styles/shell.css` :: `.cv-menu:not([hidden])`, `.cv-menu-list`, `.cv-menu-more` · The rules of guide 3a with this app's `cv-` prefix and its `--glass-bg`, `--glass-border` and `--text-secondary` tokens. `@property --menu-more` lets the mask animate: 160 ms out at the last row, 490 ms back in. The pill is 56 by 12 with its border (global `border-box`); `scrollbars.css` already hides scrollbars app-wide, so the list shows none. Reduced motion switches with no fade. No colour, blur or spacing of the card changed; no z-index added.
+- Point-anchored menus: none here. Searched `src` for `openAt(`, `contextmenu`, `ContextMenu`, `place(`, `popover` and `role="menu"`. The one `contextmenu` listener (`ui/settings.ts`, theme grid) toggles a favourite and opens no menu; `ContextMenuPanel` (`ui/osmenu.ts`) is the Settings page for the file manager's menu; `place()` in `src/overlay/` moves the loupe and readouts. `ft-mv-menu` (model viewer export) and `ft-dock-menu` are short toolbar dropdowns anchored by CSS, left as they are.
+- Not changed: `native-menu.ts` and `wantsNativeMenus` (the macOS system menu). When it is on, `.cv-menubar` is hidden and `MenuBar.show` is never reached. There are no Home or End keys in this menu's key handler; none were added.
+
 ## Unreleased · 2026-11-29 · the third-party notices in Settings, About
 
 - `src/ui/settings/notices.ts` (new) :: `noticesText`, `thirdPartyNotices` · A closed `details` block, "Third-party notices", under a new About group "Licences and notices". The first open asks `GET /api/notices` and puts the text in a `pre` of fixed height, so opening it never moves the page; it asks once. When the engine cannot answer, the block says the same text is in `THIRD-PARTY-NOTICES.txt` beside the app and asks again on the next open. The text is set with `setText`, never as markup.

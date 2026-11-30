@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0 · 2026-11-30
+
+Menus that fit the window.
+
+- A menu from the menu bar (File, View, Tools and the rest) opens just under its name and is at most three quarters of the window tall; the rest of its rows scroll. Before, a long menu in a short window ran off the bottom of the window and its last rows could not be reached.
+- Submenus keep under the menu bar and take the same limit, and still open beside their row. Before, a long submenu could be moved up over the menu bar.
+- A menu that is cut off fades out at its bottom and shows a small pill with a down arrow while rows remain below. Both go away at the last row and come back when you scroll up. A menu that fits shows neither, and with reduced motion asked for they show and hide without fading.
+- Resizing the window closes an open menu.
+- Settings, About has Third-party notices: the full licence text of every component formtools ships. The same text is in `THIRD-PARTY-NOTICES.txt` beside the app.
+- Windows: agent programs start the same way as in the other Form apps. Program names in any letter case or with trailing dots, and pnpm and bun launchers, are read the way Windows opens them.
+- The three browser demos are rebuilt from this version.
+
 ## 0.14.1 · 2026-11-29
 
 Hardening fixes for outside agents, the environment tool and served files; nothing new.
