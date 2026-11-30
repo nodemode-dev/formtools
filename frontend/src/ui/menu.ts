@@ -8,15 +8,22 @@ export interface MenuDef { label: string; items: MenuItem[] }
 
 interface Row { id: string; node: HTMLButtonElement }
 
+const MENU_SHARE = 0.75, MENU_PAD = 4;
+const menuCap = (top: number): number => Math.max(0, Math.min(Math.floor(window.innerHeight * MENU_SHARE), Math.floor(window.innerHeight - top - MENU_PAD)));
+
 class Popup {
-  readonly panel = el<HTMLDivElement>('<div class="cv-menu" role="menu" hidden></div>');
+  readonly panel = el<HTMLDivElement>('<div class="cv-menu" role="menu" hidden><div class="cv-menu-list" role="none"></div><div class="cv-menu-more" aria-hidden="true"><svg viewBox="0 0 12 8"><path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>');
+  private readonly list = q<HTMLDivElement>(this.panel, '.cv-menu-list');
   private rows: Row[] = [];
   private subs: Array<{ node: HTMLButtonElement; pop: Popup }> = [];
   private openSub: { node: HTMLButtonElement; pop: Popup } | null = null;
+  private floor: number | null = null;
+  private subTop = 0;
 
   constructor(private readonly commands: Commands, items: MenuItem[], private readonly done: () => void, overlay?: HTMLElement) {
+    this.list.addEventListener('scroll', () => { if (this.list.scrollTop !== this.subTop) this.closeSub(); this.showMore(); }, { passive: true });
     for (const item of items) {
-      if (item === '-') { this.panel.appendChild(el('<div class="cv-menu-sep"></div>')); continue; }
+      if (item === '-') { this.list.appendChild(el('<div class="cv-menu-sep"></div>')); continue; }
       if (typeof item === 'object') {
         const node = el<HTMLButtonElement>(`<button class="cv-menu-item cv-menu-sub" role="menuitem" aria-haspopup="menu" aria-expanded="false" type="button"><span class="cv-menu-check"></span><span class="cv-menu-label"></span><span class="cv-menu-keys">${icon('chevronRight', 12)}</span></button>`);
         setText(q(node, '.cv-menu-label'), item.label);
@@ -25,7 +32,7 @@ class Popup {
         node.addEventListener('pointerenter', () => this.showSub(sub, false));
         node.addEventListener('click', (e) => this.showSub(sub, e.detail === 0));
         this.subs.push(sub);
-        this.panel.appendChild(node);
+        this.list.appendChild(node);
         continue;
       }
       const cmd = commands.get(item);
@@ -36,7 +43,7 @@ class Popup {
       node.addEventListener('pointerenter', () => this.closeSub());
       node.addEventListener('click', () => { this.done(); commands.run(item); });
       this.rows.push({ id: item, node });
-      this.panel.appendChild(node);
+      this.list.appendChild(node);
     }
   }
 
@@ -78,21 +85,47 @@ class Popup {
     sub.node.setAttribute('aria-expanded', 'false');
   }
 
+  openUnder(x: number, y: number): void {
+    this.floor = y;
+    this.panel.style.visibility = 'hidden';
+    this.panel.hidden = false;
+    this.panel.style.maxHeight = `${menuCap(y)}px`;
+    this.list.scrollTop = 0;
+    this.panel.style.left = `${Math.round(x)}px`;
+    this.panel.style.top = `${Math.round(y)}px`;
+    this.showMore(true);
+    this.panel.style.visibility = '';
+  }
+
+  private showMore(instant = false): void {
+    const l = this.list;
+    const more = this.floor !== null && !this.panel.hidden && l.scrollHeight - l.clientHeight - l.scrollTop > 1;
+    if (instant) setClass(this.panel, 'no-fade', true);
+    setClass(this.panel, 'has-more', more);
+    if (instant) { void getComputedStyle(this.panel.lastElementChild ?? this.panel).opacity; setClass(this.panel, 'no-fade', false); }
+  }
+
   private showSub(sub: { node: HTMLButtonElement; pop: Popup }, focusFirst: boolean): void {
     if (this.openSub !== sub) {
       this.closeSub();
       sub.pop.sync();
       const r = sub.node.getBoundingClientRect();
       const panel = sub.pop.panel;
+      const floor = this.floor ?? MENU_PAD;
+      sub.pop.floor = floor;
       panel.style.visibility = 'hidden';
       panel.hidden = false;
+      panel.style.maxHeight = `${menuCap(floor)}px`;
+      sub.pop.list.scrollTop = 0;
       const w = panel.offsetWidth, h = panel.offsetHeight;
       const x = r.right + w + 4 <= window.innerWidth ? r.right + 2 : Math.max(4, r.left - w - 2);
       panel.style.left = `${Math.round(x)}px`;
-      panel.style.top = `${Math.round(Math.max(4, Math.min(r.top - 6, window.innerHeight - h - 4)))}px`;
+      panel.style.top = `${Math.round(Math.max(floor, Math.min(r.top - 6, window.innerHeight - h - MENU_PAD)))}px`;
+      sub.pop.showMore(true);
       panel.style.visibility = '';
       setClass(sub.node, 'is-open', true);
       sub.node.setAttribute('aria-expanded', 'true');
+      this.subTop = this.list.scrollTop;
       this.openSub = sub;
     }
     if (focusFirst) sub.pop.items()[0]?.focus();
@@ -135,6 +168,7 @@ export class MenuBar {
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.show((this.open - 1 + this.buttons.length) % this.buttons.length); }
     }, true);
     window.addEventListener('blur', () => this.close());
+    window.addEventListener('resize', () => this.close());
   }
 
   get isOpen(): boolean { return this.open >= 0; }
@@ -144,9 +178,7 @@ export class MenuBar {
     const pop = this.popups[i], btn = this.buttons[i];
     pop.sync();
     const r = btn.getBoundingClientRect();
-    pop.panel.style.left = `${Math.round(r.left)}px`;
-    pop.panel.style.top = `${Math.round(r.bottom + 4)}px`;
-    pop.panel.hidden = false;
+    pop.openUnder(r.left, r.bottom + 4);
     setClass(btn, 'is-open', true);
     this.open = i;
   }
