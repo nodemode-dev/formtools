@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.1 · 2026-11-29
+
+Hardening fixes for outside agents, the environment tool and served files; nothing new.
+
+- Asking before an agent acts: the request in the formtools window now shows the files, folders and options the call names, with the tool's own path and target arguments first. Long paths show their end, every shortened value says its full length, the request says how many arguments were left out, and it names the agent that sent the call. A call that names an argument its tool does not declare is refused before you are asked.
+- Commands on Windows: an npm `.cmd` shim starts its own program directly with Node.js, with the words unchanged, but never through a `node` that is itself a batch file. When a command has to go through the command interpreter, words that hold characters it would read again (`& | < > ^ ( ) ! %`, the double quote or a control character) are refused, as are operators and extra quoted words after a quoted batch file path. The message says to pass long text through standard input or a file.
+- Environment variables: when an agent reads the environment, values that look like keys, tokens or passwords, and variables with password-style names, are hidden.
+- Files: raw files and 3D model assets are served as plain documents that cannot run script in the window.
+
 ## 0.14.0 · 2026-11-23
 
 formtools has a full test suite.
