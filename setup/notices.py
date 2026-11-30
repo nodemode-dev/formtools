@@ -37,6 +37,9 @@ the cargo registry; regenerate it with `python3 setup/notices.py` and check it
 with `python3 setup/notices.py --check`. Licence texts that are identical across
 components are printed once, at the end, and referred to by number. Optional
 npm packages (native modules for Node that the window never loads) are left out.
+Crates published without a licence file take theirs from setup/licence_texts,
+where a SOURCE.txt beside each text records the upstream file and ref, or the
+SPDX text it was reconstructed from.
 """
 CRATE_NOTES = {
     "no-files": "The published crate carries no licence file; its SPDX licence and repository are given above.",
@@ -127,6 +130,10 @@ def crate_sections(use_cargo: bool, offline: bool) -> List[Section]:
     for crate in notices_crates.locked_crates(tauri):
         info = notices_crates.describe(crate, metadata)
         note = CRATE_NOTES.get(info["state"], "")
+        if info["state"] == "vendored":
+            rel = os.path.relpath(notices_crates.vendored_folder(crate), REPO).replace(os.sep, "/")
+            note = (f"The published crate carries no licence file. {info['origin']} "
+                    f"Where it came from is recorded in {rel}/{notices_crates.SOURCE_FILE}.")
         sections.append(Section("crate", crate[0], crate[1], info["licence"], info["source"], info["files"], note))
     return sections
 

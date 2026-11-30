@@ -101,3 +101,33 @@ def test_the_runtime_that_starts_the_frozen_engine_carries_its_licence_text(name
     found = [s for s in notices.parse(FILE.read_text(encoding="utf-8")) if s.kind == "runtime" and s.name == name]
     assert len(found) == 1
     assert any(words in body for _file, body in found[0].files)
+
+
+def test_every_crate_listed_carries_a_licence_text_with_its_source_named():
+    import notices_crates
+
+    crates = [s for s in notices.parse(FILE.read_text(encoding="utf-8")) if s.kind == "crate"]
+    assert crates and all(s.files for s in crates)
+    vendored = [s for s in crates if "setup/licence_texts/crate/" in s.note]
+    assert vendored
+    for s in vendored:
+        folder = notices_crates.vendored_folder((s.name, s.version))
+        assert (REPO / "setup" / "licence_texts" / "crate" / f"{s.name}-{s.version}" / "SOURCE.txt").is_file()
+        kept = notices_crates.vendored_texts((s.name, s.version))
+        assert kept is not None
+        assert [(n, b.replace("\r\n", "\n").rstrip("\n")) for n, b in kept["files"]] == [(n, b.rstrip("\n")) for n, b in s.files]
+        assert ("upstream, from https://" in s.note) or ("reconstructed from the SPDX" in s.note), s.note
+        assert folder.endswith(f"{s.name}-{s.version}")
+
+
+def test_a_vendored_text_names_its_upstream_ref_or_its_reconstruction():
+    import notices_crates
+
+    upstream = "Upstream licence files.\nRepository: https://github.com/example/crate\nRef: abc123\nFiles:\n"
+    assert notices_crates.describe_origin(upstream, ["LICENSE"]) == (
+        "The LICENSE text below is upstream, from https://github.com/example/crate at abc123.")
+    rebuilt = ("reconstructed from SPDX MIT\n\nDeclared licence: MIT\nCopyright holders named in the metadata: A Person\n"
+               "Standard text: spdx/license-list-data v3.29.0\n")
+    assert notices_crates.describe_origin(rebuilt, ["LICENSE"]) == (
+        "No licence file exists upstream either, so the LICENSE text below is reconstructed from the SPDX MIT text "
+        "in spdx/license-list-data v3.29.0, with the copyright holders from its Cargo.toml (A Person).")

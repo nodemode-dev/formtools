@@ -1,0 +1,7 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/rust-bakery/cookie-factory
+Ref: d36b805dbd7dd65f2df947235c5bcc573afe2c76
+Ref source: .cargo_vcs_info.json in the published crate
+The project keeps its licence texts in the REUSE LICENSES/ folder.
+Files:
+  MIT.txt: https://github.com/rust-bakery/cookie-factory/blob/d36b805dbd7dd65f2df947235c5bcc573afe2c76/LICENSES/MIT.txt
