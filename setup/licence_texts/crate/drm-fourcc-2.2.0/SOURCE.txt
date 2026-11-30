@@ -1,0 +1,6 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/danielzfranklin/drm-fourcc-rs
+Ref: 1ad1a978a9aaa78ff0016cc7013787e4d1d68682
+The repository had no licence file at the commit this version was published from (7b9f80060ffd4b35cd236437e65a17fb517d163c, from .cargo_vcs_info.json); the file was added to the default branch later by the project, and is taken from that branch at the commit above.
+Files:
+  LICENSE: https://github.com/danielzfranklin/drm-fourcc-rs/blob/1ad1a978a9aaa78ff0016cc7013787e4d1d68682/LICENSE

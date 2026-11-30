@@ -2,6 +2,18 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## Unreleased (2026-11-29): the engine serves the third-party notices (`app/routers/system.py` :: `notices`, `app/core/config.py` :: `notices_path`)
+
+- **The change.** `GET /api/notices` answers `THIRD-PARTY-NOTICES.txt` as plain text with `no-store` and `nosniff`. `notices_path` is the file at the top of the frozen engine (`sys._MEIPASS`) or at the repository root in a source run. A build without the file answers 404 "The third-party notices are not in this build"; a file over 16 MiB is refused rather than read whole. Like every read, it is open to this computer's own window and agents only (the host and origin guard).
+- **The tests.** `tests/core/test_notices.py`: the served text holds FastAPI's licence at the pin in `requirements.txt`, three.js's at the version in `package-lock.json`, the `tauri` crate at its `Cargo.lock` version and the FFmpeg reference; a foreign origin is refused; a missing file is a 404; the committed file passes `setup/notices.py --check`; the check names a removed engine and window package, a crate whose locked version moved, a section with no text, and a missing file; the runtime and bootloader sections carry their texts.
+
+## Unreleased (2026-11-29): one Windows launcher for the family, the shared finder 1.1.0 (`app/services/agent_lookup.py`)
+
+- **The change.** The file is copied byte for byte from FormVis, version 1.1.0, so every app of the family starts agent programs on Windows the same way. formtools had FormVis's 1.0.2 unchanged and no wrapper of its own around it: `claude_code.py` and `agent_programs.py` only call `start_argv`, and turn its `OSError` into the start's error, so no call had to go.
+- **What is new for formtools.** A program name is read the way Windows opens it (`plain_name`, `batch_file`): `claude.CMD`, `claude.cmd.` and a `::$DATA` stream name are batch files too. `shim_target` follows pnpm shims (which set `NODE_PATH`; it is allowed but not carried over) and bun shims, and a launcher that sets any other variable of its own is not read as a shim. Through the command interpreter, `cmd_safe` now also holds the program's own path to the refused characters, and a spaced path may not hold `@` or be followed by an empty word.
+- **The rename.** The refusal is `CommandLineRefused`, still an `OSError`; the old name `StartRefused` was used only in the tests. Its message still says to pass long text through standard input or a file.
+- **The tests.** `tests/agents/test_windows_start.py` now expects `CommandLineRefused` and adds the letter case and trailing dots, pnpm and bun shims, a launcher that sets its own variables, the program path rule, the `@` and empty word rule, and the agent check reporting a refused start as found but not starting. Against the 1.0.2 file, 64 of them fail.
+
 ## 0.12.0 (2026-11-20): each Antigravity tab gets a folder of its own (`app/services/agent_programs.py` :: `open_tab_folder`, `close_tab_folder`, `_empty`, `_left_token`)
 
 - **What was wrong.** Every Antigravity tab ran in `AgentTabs/antigravity` and wrote its `formtools_tab` entry into that one `.agents/mcp_config.json`. A second tab open at the same time overwrote the first tab's token, and closing either took the entry away from the other.

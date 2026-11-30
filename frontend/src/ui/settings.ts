@@ -7,6 +7,7 @@ import { MENUS_IN_WINDOW_KEY, menusInWindow } from './native-menu';
 import { VERSION } from '../version';
 import { EnginePanels, ShortcutsPanel } from './settings/panels';
 import { OutsideAgentsRow, refreshAgentState } from './agent-access';
+import { thirdPartyNotices } from './settings/notices';
 import { buttonRow, colorRow, cols, grp, note, segmentedRow, selectRow, sliderRow, toggleRow, valueRow, type Row } from './settings/rows';
 
 const RAIL_KEY = 'formtools.prefsRailCollapsed';
@@ -166,7 +167,10 @@ export class SettingsDialog {
     this.add('About',
       grp('formtools', version.el,
         note('Copyright (C) 2026 NodeAgentc, Inc. Apache License 2.0.'),
-        note('Part of the Form family of tools; theme, accent and file hand-off are shared with the other apps.')));
+        note('Part of the Form family of tools; theme, accent and file hand-off are shared with the other apps.')),
+      grp('Licences and notices',
+        note('Every component and where it ships is listed in NOTICE.md. The full licence texts of the third-party software in this app follow.'),
+        thirdPartyNotices()));
 
     for (const [name] of SECTIONS) {
       const card = this.sections.get(name);

@@ -1,0 +1,7 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/Drakulix/gbm.rs
+Ref: 2b4047f8e5ab4d050d4ed88f5ee2515069478fac
+Package folder in the repository: gbm-sys
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE: https://github.com/Drakulix/gbm.rs/blob/2b4047f8e5ab4d050d4ed88f5ee2515069478fac/LICENSE

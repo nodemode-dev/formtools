@@ -85,7 +85,7 @@ CONTROLS = ["\x00", "\n", "\r", "\t", "\x1b", "\x1f", "\x7f"]
 def test_an_unknown_batch_file_refuses_interpreter_characters_with_or_without_spaces(plain_bat, word):
     from app.services import agent_lookup
 
-    with pytest.raises(agent_lookup.StartRefused) as refused:
+    with pytest.raises(agent_lookup.CommandLineRefused) as refused:
         start([plain_bat, "--", word])
     assert "& | < > ^ ( ) ! %" in str(refused.value)
     assert "standard input or a file" in str(refused.value)
@@ -96,16 +96,16 @@ def test_an_unknown_batch_file_refuses_interpreter_characters_with_or_without_sp
 def test_an_unknown_batch_file_refuses_control_characters(plain_bat, ch):
     from app.services import agent_lookup
 
-    with pytest.raises(agent_lookup.StartRefused) as refused:
+    with pytest.raises(agent_lookup.CommandLineRefused) as refused:
         start([plain_bat, "--", f"one{ch}two"])
-    assert "control characters" in str(refused.value)
+    assert "control character" in str(refused.value)
 
 
 @pytest.mark.parametrize("ch", SPECIALS)
 def test_an_unknown_batch_file_refuses_interpreter_characters_in_an_option_value(plain_bat, ch):
     from app.services import agent_lookup
 
-    with pytest.raises(agent_lookup.StartRefused):
+    with pytest.raises(agent_lookup.CommandLineRefused):
         start([plain_bat, f"--allowedTools=a{ch}b"])
 
 
@@ -140,7 +140,7 @@ def test_a_batch_file_in_a_folder_with_spaces_runs_when_the_other_words_are_plai
 def test_a_batch_file_in_a_folder_with_spaces_refuses_operators_and_other_words_with_spaces(spaced_bat, word):
     from app.services import agent_lookup
 
-    with pytest.raises(agent_lookup.StartRefused):
+    with pytest.raises(agent_lookup.CommandLineRefused):
         start([spaced_bat, "--", word])
 
 
@@ -153,3 +153,88 @@ def test_an_npm_shim_whose_node_on_the_path_is_a_batch_file_goes_through_the_che
     monkeypatch.setattr(agent_lookup.shutil, "which", lambda name, path=None: str(node))
     shim = str(folder / "claude.cmd")
     assert start([shim, "--version"]) == [ENV["COMSPEC"], "/c", shim, "--version"]
+
+
+@pytest.mark.parametrize("name", ["claude.CMD", "claude.Cmd", "claude.cmd.", "claude.cmd ", "claude.cmd. ."])
+def test_an_npm_shim_in_any_letter_case_or_with_trailing_dots_or_spaces_starts_node_directly(tmp_path, name):
+    script = tmp_path / "node_modules" / "@anthropic-ai" / "claude-code" / "cli.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("console.log('stand-in')\n", encoding="utf-8")
+    (tmp_path / "node.exe").write_bytes(b"")
+    (tmp_path / name).write_text(NPM_SHIM, encoding="utf-8")
+    assert start([str(tmp_path / name), "--", PROMPT]) == [str(tmp_path / "node.exe"), str(script), "--", PROMPT]
+
+
+@pytest.mark.parametrize("name", ["claude.BAT", "claude.cmd.", "claude.Cmd "])
+def test_a_batch_file_named_in_another_letter_case_or_with_trailing_dots_is_still_checked(tmp_path, name):
+    from app.services import agent_lookup
+
+    (tmp_path / name).write_text("@echo off\r\n", encoding="utf-8")
+    with pytest.raises(agent_lookup.CommandLineRefused):
+        start([str(tmp_path / name), "--", PROMPT])
+
+
+PNPM_SHIM = ('@SETLOCAL\r\n@IF NOT DEFINED NODE_PATH (\r\n  @SET "NODE_PATH=C:\\pnpm\\global\\5\\node_modules"\r\n) ELSE (\r\n'
+             '  @SET "NODE_PATH=%NODE_PATH%;C:\\pnpm\\global\\5\\node_modules"\r\n)\r\n@IF EXIST "%~dp0\\node.exe" (\r\n'
+             '  "%~dp0\\node.exe"  "%~dp0\\global\\5\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*\r\n) ELSE (\r\n'
+             '  @SET PATHEXT=%PATHEXT:;.JS;=;%\r\n  node  "%~dp0\\global\\5\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*\r\n)\r\n')
+
+
+def test_a_pnpm_shim_starts_node_and_its_script_with_the_prompt_untouched(tmp_path):
+    script = tmp_path / "global" / "5" / "node_modules" / "@anthropic-ai" / "claude-code" / "cli.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("console.log('stand-in')\n", encoding="utf-8")
+    (tmp_path / "node.exe").write_bytes(b"")
+    (tmp_path / "claude.cmd").write_text(PNPM_SHIM, encoding="utf-8")
+    assert start([str(tmp_path / "claude.cmd"), "--", PROMPT]) == [str(tmp_path / "node.exe"), str(script), "--", PROMPT]
+
+
+def test_a_bun_shim_starts_bun_and_its_script_with_the_prompt_untouched(tmp_path):
+    script = tmp_path / "install" / "global" / "node_modules" / "tool" / "cli.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("console.log('stand-in')\n", encoding="utf-8")
+    (tmp_path / "bun.exe").write_bytes(b"")
+    (tmp_path / "tool.cmd").write_text('@"%~dp0\\bun.exe" "%~dp0\\install\\global\\node_modules\\tool\\cli.js" %*\r\n', encoding="utf-8")
+    assert start([str(tmp_path / "tool.cmd"), "--", PROMPT]) == [str(tmp_path / "bun.exe"), str(script), "--", PROMPT]
+
+
+def test_a_launcher_that_sets_its_own_variables_goes_through_the_checked_interpreter(tmp_path):
+    from app.services import agent_lookup
+
+    (tmp_path / "App.exe").write_bytes(b"")
+    launcher = tmp_path / "agy.cmd"
+    launcher.write_text('@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0\\App.exe" %*\r\n', encoding="utf-8")
+    assert start([str(launcher), "--version"]) == [ENV["COMSPEC"], "/c", str(launcher), "--version"]
+    with pytest.raises(agent_lookup.CommandLineRefused):
+        start([str(launcher), "--", PROMPT])
+
+
+@pytest.mark.parametrize("ch", SPECIALS + ["\x01"])
+def test_a_batch_file_whose_own_path_holds_an_interpreter_character_is_refused(ch):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.CommandLineRefused) as refused:
+        start([f"C:\\to{ch}ol\\claude.cmd", "--version"])
+    assert "path of this program" in str(refused.value)
+
+
+@pytest.mark.parametrize("words", [["C:\\Program Files\\npm\\claude.cmd", ""], ["C:\\Users\\a@b c\\claude.cmd", "--version"]])
+def test_a_spaced_batch_file_path_is_refused_with_an_empty_word_or_an_at_sign(words):
+    from app.services import agent_lookup
+
+    with pytest.raises(agent_lookup.CommandLineRefused):
+        start(words)
+
+
+def test_an_unspaced_batch_file_path_passes_spaced_and_empty_words_through_the_interpreter():
+    words = ["C:\\npm\\claude.cmd", "two words", ""]
+    assert start(words) == [ENV["COMSPEC"], "/c", *words]
+
+
+def test_a_refused_start_is_reported_by_the_agent_check_as_found_but_not_starting():
+    from app.services import agent_lookup
+
+    found = agent_lookup.Found("claude", "Claude Code", path="C:\\a&b\\claude.cmd", state="found")
+    agent_lookup.forget()
+    assert agent_lookup.check(found, env=ENV, platform="win32").state == "broken"
+    assert "standard input or a file" in found.error

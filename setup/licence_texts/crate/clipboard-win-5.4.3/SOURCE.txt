@@ -1,0 +1,7 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/DoumanAsh/clipboard-win
+Ref: ed27008ae5d1f10cfbb266de039f0fb35fd05a56
+Package folder in the repository: (root)
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE: https://github.com/DoumanAsh/clipboard-win/blob/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE

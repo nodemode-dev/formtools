@@ -9,6 +9,8 @@ Licensed under the Apache License, Version 2.0 (see `LICENSE`).
 
 Every dependency gets a row here with its name, version, licence and where it ships, after it clears the licence policy in `docs/encyclopedia/engines/engine-licensing-matrix.md`. Rust crates resolve exactly through `src-tauri/Cargo.lock`, npm packages through `frontend/package-lock.json`.
 
+The full licence texts (copyright lines, conditions and disclaimers) of everything the app ships, the packages each row pulls in included, are in `THIRD-PARTY-NOTICES.txt`. It ships in every installer and inside the engine, and Settings, About shows it. `python3 setup/notices.py` writes it from the installed packages, the lock files and the cargo registry; `python3 setup/notices.py --check` (also in CI) fails when it does not cover what ships.
+
 | Component | Version | Licence | Ships in |
 | --- | --- | --- | --- |
 | formvis shared UI files (`themes.ts`, `icons.ts`, `dom.ts`, `caption-buttons.ts`, `tokens.css`, `fonts.css`, `scrollbars.css`, `light-mode.css`, the `index.html` theme boot, the splash and boot sequence, `native-menu.ts` pattern), Copyright (C) 2026 NodeAgentc, Inc. | 1.98.7 | Apache-2.0 | frontend, desktop shell |
@@ -53,6 +55,10 @@ Every dependency gets a row here with its name, version, licence and where it sh
 | pywinpty | 3.0.5 | MIT | engine, the same on Windows (ConPTY) |
 | keyring 25.7.0 by Jason R. Coombs, with jaraco.classes 3.4.0, jaraco.context 6.1.2, jaraco.functools 4.6.0 and more-itertools 11.2.1 (on Linux jeepney 0.9.0, on Windows pywin32-ctypes) | 25.7.0 | MIT | engine, keeps the key that seals the outside agents choice in the system keychain; imported only when needed, so an engine without a keychain still starts |
 | SecretStorage (Linux), pywin32-ctypes (Windows) | 3.5.0 | BSD-3-Clause | engine, keychain access for keyring |
+| cryptography (with its statically linked OpenSSL), cffi, pycparser | 50.x, 2.x, 3.x (resolved at build) | Apache-2.0 OR BSD-3-Clause, MIT-0, BSD-3-Clause | engine on Linux, needed by SecretStorage |
+| Packages FastAPI and uvicorn[standard] pull in: Starlette, Pydantic and pydantic-core, AnyIO, h11, httptools, uvloop (not on Windows), watchfiles, websockets, python-dotenv, PyYAML, click, idna, typing-extensions, typing-inspection, annotated-types, annotated-doc, attrs | resolved at build | MIT, BSD-3-Clause, Apache-2.0 OR MIT (per package, listed in `THIRD-PARTY-NOTICES.txt`) | engine |
+| Python runtime (CPython) | 3.12 | PSF-2.0 | engine (frozen with it) |
+| PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the bootloader exception | engine (starts the frozen engine); the exception allows it with a program under any licence |
 | Claude Code | the person's own install, not shipped | the person's own terms with its maker | the Claude Code tabs and the Chat tab run the `claude` program already installed on this computer as a separate process; formtools neither bundles it nor reads or stores its sign-in |
 | FFmpeg and ffprobe (LGPL build with libvpx and libopus, configured `--disable-gpl --disable-nonfree --disable-version3`) | 7.1.5 (record 7.1.5-2) | LGPL-2.1-or-later | not shipped in the app: an `ffmpeg` on PATH is used first; otherwise the frozen engine downloads the family's pinned build from `nodemode-dev/formai-binaries` (and, when that address does not answer, from the older `nodemode-dev/formcut-binaries` address that builds made before the rename use and that keeps working), checks every file's SHA-256, and keeps it in the per-person folder `formcut-binaries/ffmpeg-7.1.5-2` shared with formcut and formvis; the binaries are run as separate processes. Source: the offer published with formai-binaries and formcut-binaries |
 | formvis `ffmpeg_fetch.py` and `ffmpeg_record.py`, ported to `backend/app/tools/media/fetch.py` and `record.py`, Copyright (C) 2026 NodeAgentc, Inc. | 1.98.7 | Apache-2.0 | engine |
