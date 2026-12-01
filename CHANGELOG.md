@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1 · 2026-11-30
+
+A small fix release for Windows. 0.15.0 was never published, so this release also carries everything listed under 0.15.0.
+
+- Windows: the app builds again. The step that packs the engine stopped with "unrecognized arguments", because the licence notices file and the option after it ran together into one argument.
+
 ## 0.15.0 · 2026-11-30
 
 Menus that fit the window.
