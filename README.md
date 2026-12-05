@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formai.studio/"><b>Download FormTools on formai.studio</b></a> ·
+  <a href="https://formai.tools/"><b>Download FormTools on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -121,9 +121,9 @@ The `cli` commands talk to a running engine, so start formtools first (`./formto
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormTools for macOS](https://formai.studio/get/formtools/macos) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
-| Windows | [Download FormTools for Windows](https://formai.studio/get/formtools/windows) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
-| Linux | [Download FormTools for Linux](https://formai.studio/get/formtools/linux) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
+| macOS | [Download FormTools for macOS](https://formai.tools/get/formtools/macos) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
+| Windows | [Download FormTools for Windows](https://formai.tools/get/formtools/windows) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
+| Linux | [Download FormTools for Linux](https://formai.tools/get/formtools/linux) | [FormTools releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formtools-v&expanded=true) |
 
 All FormTools builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
