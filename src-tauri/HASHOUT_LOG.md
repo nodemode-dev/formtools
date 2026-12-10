@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-12-10 · 0.16.0 · the Windows installer stops the engine first
+
+`windows/hooks.nsh` (new), `tauri.conf.json` :: `bundle.windows.nsis.installerHooks` · formtools ships its engine as a separate program, `engine/formtools-engine.exe` in the resource folder (not `externalBin`, but the same problem). An engine still running from the last install held its files, so an install or uninstall over it stopped with an error about files in use. `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL` now run `"$SYSDIR\taskkill.exe" /F /T /IM formtools-engine.exe`, drop its exit code (`Pop $0`; nothing to stop is not an error) and wait 800 ms for Windows to let go of the files, the way formpdf does. Not built here: no NSIS installer was made or run.
+
 ## 2026-11-29 · Unreleased · the installers carry the licence and the notices
 
 `tauri.conf.json` :: `bundle.resources` · beside `engine/`, the bundle now carries `LICENSE`, `NOTICE.md` and `THIRD-PARTY-NOTICES.txt` from the repository root, in the app's resource folder on every platform. The last holds the full licence texts of every Python package, npm package, Rust crate and downloaded program the app uses (`setup/HASHOUT_LOG.md`, the entry of this date). Not built here: no bundle was made with this change.
