@@ -2,6 +2,11 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · install buttons and commands
+
+- `src/dock-adapter.ts` :: `install` · calls `POST /api/agents/install` and returns the tab record, so the dock shows an Install button for a missing program in More agents and in Claude Code's not-installed note (module 2.3.0).
+- `src/app.ts` :: the command list · "Install Claude Code", "Install Codex", "Install Cursor", "Install Antigravity" and "Install Grok" (`install-<kind>`, group View) run `Dock.install`, so the palette offers them too. They are window-only in the engine (`backend/HASHOUT_LOG.md`).
+
 ## 0.16.0 · 2026-12-10 · the shared dock is module 2.3.0
 
 - `src/dock/` · every file copied whole from the family's module 2.3.0, `MANIFEST.json` included. New in the module: Grok as a further agent kind, an Install button for a program that is not on the computer (when the adapter gives `install`), and Claude Code as the tab the dock opens on when it opens with no tab and Chat was not the last tab. An adapter written for 2.2.x compiles as before.

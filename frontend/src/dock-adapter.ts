@@ -158,6 +158,7 @@ export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
       close: (id) => api.closeTerminal(id),
       channel: (id) => socketChannel(socketTo(`/terminal/${encodeURIComponent(id)}/stream`)),
     },
+    install: async (kind, o) => readJson<DockTerminal<Own>>(await fetch('/api/agents/install', keyed({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, cols: o.cols, rows: o.rows }) }))),
     agentStatus: async () => {
       let now: Partial<Record<string, Told>>;
       try { now = await readJson<Partial<Record<string, Told>>>(await fetch('/api/agents/status', keyed())); } catch { return null; }

@@ -143,7 +143,7 @@ def _spawn(cwd: str, cols: int, rows: int, argv: list[str] | None = None, env: d
 
 
 def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title: str | None = None,
-                 argv: list[str] | None = None, env: dict | None = None, kind: str = "shell") -> Session:
+                 argv: list[str] | None = None, env: dict | None = None, kind: str = "shell", banner: str = "") -> Session:
     where = cwd or str(Path.home())
     if not os.path.isdir(where):
         raise FileNotFoundError(f"There is no folder {where}.")
@@ -152,6 +152,8 @@ def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title:
     shells = sum(1 for s in SESSIONS.values() if s.kind == "shell")
     session = Session(sid, title or f"Terminal {shells + 1}", where, proc, kind, argv, env)
     session.cols, session.rows = max(MIN_COLS, cols), max(MIN_ROWS, rows)
+    if banner:
+        session.keep(banner)
     SESSIONS[sid] = session
     threading.Thread(target=_pump, args=(session, proc, 0), name=f"pty-{sid}", daemon=True).start()
     return session

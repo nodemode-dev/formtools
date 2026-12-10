@@ -2,6 +2,13 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): install buttons for the five agent programs (`app/routers/agents.py` :: `install_agent`, `app/services/agent_programs.py` :: `install_tab`, `TITLES`, `_forget_when_done`; `app/services/terminal.py` :: `open_session` `banner`; `app/routers/mcp.py` :: `WINDOW_ONLY`)
+
+- **The change.** `POST /api/agents/install {kind, cols, rows}` (the window only: loopback origin and the window key, like the terminal routes) opens a shell-kind terminal tab titled "Install <Program>" in the home folder that runs the finder's `install_argv(kind)`: PowerShell with the maker's line on Windows, the login shell with it elsewhere. A kind with no line for this system is a 404; a second click while that install tab still runs answers the running tab. The answer carries the line as `install`.
+- **The command shows.** `open_session` takes a `banner` kept in the tab's scrollback before the program's first output, so the tab opens with `> <the line>` above what the installer prints.
+- **After.** When the install tab's program ends, the finder's memory and both status caches are cleared, so the dock's next status call finds the new program; the dock then opens it.
+- **Not for agents.** The window's `install-<kind>` commands are in `WINDOW_ONLY`: an agent cannot run an installer through `run_command`.
+
 ## 0.16.0 (2026-12-10): the terminal tab on Windows (`app/services/terminal.py` :: `login_shell`)
 
 - **Checked.** A shell tab starts the person's shell as the program itself, with no words of the app's after it, and its folder (which may hold spaces, such as `C:\Users\Jane Doe`) is the process's working folder, not a word on a command line, so the command interpreter reads nothing the app made.
