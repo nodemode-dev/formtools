@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-12-10 · 0.16.0 · the Linux AppImage uses the system's Wayland libraries
+
+`src/system_wayland.rs` (new), `src/main.rs` :: `main` · the file is FormVis 2.10.1's, with the opt-out named `FORMTOOLS_BUNDLED_WAYLAND` and its message starting `formtools:`. The AppImage carries libwayland-client, -cursor, -egl and -server from the build machine; a newer system's Mesa EGL driver needs its own newer libwayland-client, and with the bundled copy found first WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER". On Linux, `main` calls `use_system_wayland` before anything else: when `APPDIR` is set and the AppImage carries those libraries, the program starts itself again once with the system's copies in `LD_PRELOAD`. `FORMTOOLS_BUNDLED_WAYLAND=1` keeps the AppImage's copies. deb, rpm and Flatpak have no `APPDIR`, so nothing changes for them. Not run on a Wayland desktop here.
+
 ## 2026-12-10 · 0.16.0 · the Windows installer stops the engine first
 
 `windows/hooks.nsh` (new), `tauri.conf.json` :: `bundle.windows.nsis.installerHooks` · formtools ships its engine as a separate program, `engine/formtools-engine.exe` in the resource folder (not `externalBin`, but the same problem). An engine still running from the last install held its files, so an install or uninstall over it stopped with an error about files in use. `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL` now run `"$SYSDIR\taskkill.exe" /F /T /IM formtools-engine.exe`, drop its exit code (`Pop $0`; nothing to stop is not an error) and wait 800 ms for Windows to let go of the files, the way formpdf does. Not built here: no NSIS installer was made or run.
