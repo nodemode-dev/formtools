@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): the terminal tab on Windows (`app/services/terminal.py` :: `login_shell`)
+
+- **Checked.** A shell tab starts the person's shell as the program itself, with no words of the app's after it, and its folder (which may hold spaces, such as `C:\Users\Jane Doe`) is the process's working folder, not a word on a command line, so the command interpreter reads nothing the app made.
+- **The change.** `COMSPEC` is used only when it names a file that exists; otherwise the tab starts PowerShell (`powershell.exe -NoLogo`, found on PATH), and `cmd.exe` only when neither is there. Before, a `COMSPEC` that pointed nowhere left the tab unable to start.
+
 ## 0.16.0 (2026-12-10): Claude Code starts on Windows when its words would be refused (`app/services/claude_code.py` :: `chat_argv`, `chat_launch`, `terminal_argv`, `launch`, `windows_words`, `type_when_ready`; `app/services/agents.py` :: `note_file`, `beside`, `revoke`, `clear`)
 
 - **What was wrong.** Chat and the Claude Code tab passed the system note with `--append-system-prompt`. Chat's note holds parentheses, so where Claude Code is a batch file that is not an npm shim, `start_argv` refused the words for the command interpreter and Claude Code did not start on Windows.
