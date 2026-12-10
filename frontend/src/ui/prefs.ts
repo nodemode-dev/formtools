@@ -1,5 +1,5 @@
 import { setClass } from './dom';
-import { readChoice, setTheme, THEMES } from './themes';
+import { readChoice, setTheme, themeProfile, THEMES } from './themes';
 
 export type UiFontSize = 'small' | 'default' | 'large' | 'larger';
 export const UI_FONT_SIZES: ReadonlyArray<readonly [UiFontSize, string]> = [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['larger', 'Larger']];
@@ -47,7 +47,7 @@ export const DEFAULT_PREFS: Prefs = {
   animations: true,
   themeAuto: false,
   themeLight: 'light',
-  themeDark: 'studio',
+  themeDark: 'form-dark',
   favouriteThemes: [],
 };
 
@@ -82,7 +82,7 @@ function clean(raw: Partial<Prefs>): Prefs {
     animations: raw.animations !== false,
     themeAuto: raw.themeAuto === true,
     themeLight: typeof raw.themeLight === 'string' && THEMES[raw.themeLight]?.light ? raw.themeLight : d.themeLight,
-    themeDark: typeof raw.themeDark === 'string' && THEMES[raw.themeDark] && !THEMES[raw.themeDark].light ? raw.themeDark : d.themeDark,
+    themeDark: typeof raw.themeDark === 'string' && themeProfile(raw.themeDark) && !themeProfile(raw.themeDark)?.light ? raw.themeDark : d.themeDark,
     favouriteThemes: Array.isArray(raw.favouriteThemes) ? Array.from(new Set(raw.favouriteThemes.filter((x): x is string => typeof x === 'string' && !!THEMES[x]))).slice(0, 30) : [],
   };
 }

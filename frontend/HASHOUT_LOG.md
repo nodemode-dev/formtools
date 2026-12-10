@@ -2,6 +2,14 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · 26 themes, FORM-DARK and the FormTools accent for new people
+
+- `src/ui/themes.ts` :: `THEMES` · exactly 26, the family's count. formtools' own 13 (90s, Duck, the eleven Window looks from Pro Dark to Soft Dark) stay; from the family set it keeps FORM-DARK (new, first in the list, a copy of FormPortal's AMOLED theme) and the 12 it already had (Studio Dark, NodeMode Dark, Light, GitHub Dark, Midnight Blue, Forest, Ember, Violet Haze, Slate, Mono Ink, Sand, AMOLED Black). Nine of the 26 are light. Deep Ocean, Rose Noir, Terminal Green and High Contrast, the last family dark themes in the family's order that formtools had, leave the picker to make room.
+- `RETIRED`, `themeProfile` · those four stay as data: a person who saved one keeps it exactly, `applyTheme`, the head script and the Light or Dark preference still paint it, it is only not offered in the picker. Nothing about a saved choice is migrated or reset; `APPEARANCE` stays 3.
+- `DEFAULT_THEME` `form-dark` and `DEFAULT_ACCENT` `#de6c94` (FormTools' hue in FormPortal's `design/app-hues.json`), and `DEFAULT_PREFS.themeDark` `form-dark`: only for a window with no saved choice. User skins still fill missing colours from Studio Dark, as before, so a saved skin looks the same.
+- AMOLED Black is true black: its tertiary surface is `#000000` (it was `#141414`), and under `data-oled` the panels (`--surface-2`, `--surface-raised`, `--group-head`) are `#000000` too; the borders mark the edges.
+- Text on the accent: `accentInk` (the family's: black or white, whichever contrasts more) sets `--accent-contrast`, which primary buttons, the selected segment and the active Preferences tab use. The app's `--accent-ink` already names accent-coloured text, so the family's variable has this name here; `--text-on-accent` stays white for the red danger fills. `index.html` computes the same value before first paint, so there is no flash of the wrong ink.
+
 ## 0.16.0 · 2026-12-10 · the applications menu notice and switch (AppImage)
 
 - `src/ui/desktop-entry.ts` (new) :: `AppMenuRow` · asks the shell's `desktop_entry_status` once, after the window is revealed. When the outcome is `added` (the first start of an AppImage), one toast says FormTools was added to the applications menu, with a Remove button that calls `desktop_entry_set(false)`; it stays 15 seconds. The status is kept, so Preferences paints the switch from it with no wait.
