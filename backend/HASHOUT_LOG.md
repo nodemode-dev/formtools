@@ -2,6 +2,41 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): an Antigravity tab can be restarted (`app/services/terminal.py` :: `restart`)
+
+- **What was wrong.** `restart` let shell, Claude Code, Codex and Cursor tabs start again but refused an Antigravity tab with "The Claude terminal has no shell to restart.", so the dock's Restart did nothing there but show that sentence. An Antigravity tab keeps its own folder and entry until it closes, so starting `agy` again in it is the same as for the others.
+- **The change.** `antigravity` is in the list, beside `grok`.
+
+## 0.16.0 (2026-12-10): install buttons for the five agent programs (`app/routers/agents.py` :: `install_agent`, `app/services/agent_programs.py` :: `install_tab`, `TITLES`, `_forget_when_done`; `app/services/terminal.py` :: `open_session` `banner`; `app/routers/mcp.py` :: `WINDOW_ONLY`)
+
+- **The change.** `POST /api/agents/install {kind, cols, rows}` (the window only: loopback origin and the window key, like the terminal routes) opens a shell-kind terminal tab titled "Install <Program>" in the home folder that runs the finder's `install_argv(kind)`: PowerShell with the maker's line on Windows, the login shell with it elsewhere. A kind with no line for this system is a 404; a second click while that install tab still runs answers the running tab. The answer carries the line as `install`.
+- **The command shows.** `open_session` takes a `banner` kept in the tab's scrollback before the program's first output, so the tab opens with `> <the line>` above what the installer prints.
+- **After.** When the install tab's program ends, the finder's memory and both status caches are cleared, so the dock's next status call finds the new program; the dock then opens it.
+- **Not for agents.** The window's `install-<kind>` commands are in `WINDOW_ONLY`: an agent cannot run an installer through `run_command`.
+
+## 0.16.0 (2026-12-10): the terminal tab on Windows (`app/services/terminal.py` :: `login_shell`)
+
+- **Checked.** A shell tab starts the person's shell as the program itself, with no words of the app's after it, and its folder (which may hold spaces, such as `C:\Users\Jane Doe`) is the process's working folder, not a word on a command line, so the command interpreter reads nothing the app made.
+- **The change.** `COMSPEC` is used only when it names a file that exists; otherwise the tab starts PowerShell (`powershell.exe -NoLogo`, found on PATH), and `cmd.exe` only when neither is there. Before, a `COMSPEC` that pointed nowhere left the tab unable to start.
+
+## 0.16.0 (2026-12-10): Claude Code starts on Windows when its words would be refused (`app/services/claude_code.py` :: `chat_argv`, `chat_launch`, `terminal_argv`, `launch`, `windows_words`, `type_when_ready`; `app/services/agents.py` :: `note_file`, `beside`, `revoke`, `clear`)
+
+- **What was wrong.** Chat and the Claude Code tab passed the system note with `--append-system-prompt`. Chat's note holds parentheses, so where Claude Code is a batch file that is not an npm shim, `start_argv` refused the words for the command interpreter and Claude Code did not start on Windows.
+- **The change, formpdf's way.** Each start first builds the words as before. On Windows, when they are refused, the note goes into a private file (0600, `AgentTokens/note-*.txt`) given with `--append-system-prompt-file`, and the program, the MCP config and the note are given by their short names; when a short name still has a space, the config and the note are copied into `.formtools-tab` in the working folder and given by a relative path. When the tab's first prompt is still refused, the tab starts without it and the prompt is typed in as a bracketed paste once the program's output has been still for 1.5 seconds (at most 45 seconds). The note and copies belong to the tab's token and go when it is revoked; `clear` at start takes old notes away too.
+- **Already safe.** The connection settings were already a private file (`agents.issue`), Chat's messages already go on standard input as stream-json, and the Codex, Cursor, Antigravity and Grok tabs start with the program's path alone, their token and config in the environment.
+
+## 0.16.0 (2026-12-10): Grok is the fifth agent program (`app/services/agent_programs.py`, `app/services/claude_code.py` :: `OVERRIDES`, `app/routers/terminal.py` :: `AgentBody`, `app/services/terminal.py` :: `restart`)
+
+- **The change.** `PROGRAMS` gains `grok` (the `grok` program, Grok Build), so `GET /api/agents/status` reports it and `POST /api/terminal/agent` opens it with kind `grok`; `FORMTOOLS_GROK_BIN` is its development override. Every install line now comes from the finder, so Cursor's is the PowerShell line on Windows.
+- **Its MCP entry.** Grok Build reads a project's `.mcp.json` in Claude Code's format. A Grok tab gets a folder of its own under `AgentTabs/grok`, the way an Antigravity tab does, with `formtools_tab` (`type` http, the engine's `/mcp` address and the tab's token header) written 0600 into `.mcp.json` there; other entries are kept and the entry goes when the tab closes. `TAB_FILES` names the file per kind; the kind is the name of the folder above the tab folder.
+- **Restart.** A Grok tab can be restarted like the Codex and Cursor tabs.
+- **The tests.** `tests/test_agent_programs.py` expects Grok in the status call, with a stand-in `grok` that answers its version.
+
+## 0.16.0 (2026-12-10): the shared finder 1.2.0 (`app/services/agent_lookup.py`)
+
+- **The change.** The file is copied byte for byte from the family's version 1.2.0. Grok (`grok`) is the fifth entry of `PROGRAMS`, with its install lines (`curl -fsSL https://x.ai/cli/install.sh | bash`, Windows `irm https://x.ai/cli/install.ps1 | iex`) and folders (`~/.grok/bin`; Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`). Cursor gains its Windows install line. `install_argv` gives the words that run an install line in a terminal tab (PowerShell on Windows, the login shell elsewhere).
+- **Windows.** `start_argv` retries a refused batch-file start with the short (8.3) names of the words that have a space, so a program path and a data folder under `C:\Users\Jane Doe` no longer stop a start. The refusal stays when the short names are not enough.
+
 ## Unreleased (2026-11-29): the engine serves the third-party notices (`app/routers/system.py` :: `notices`, `app/core/config.py` :: `notices_path`)
 
 - **The change.** `GET /api/notices` answers `THIRD-PARTY-NOTICES.txt` as plain text with `no-store` and `nosniff`. `notices_path` is the file at the top of the frozen engine (`sys._MEIPASS`) or at the repository root in a source run. A build without the file answers 404 "The third-party notices are not in this build"; a file over 16 MiB is refused rather than read whole. Like every read, it is open to this computer's own window and agents only (the host and origin guard).

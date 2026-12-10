@@ -2,6 +2,47 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · the Home side panel header is FormDeck's
+
+- `src/ui/home/nav.ts`, `src/styles/home.css` :: `.cv-home-brand`, `.ft-brand-name`, `.ft-brand-by` · the header already carried the app's mark, its name and "by nodemode.ai"; it now has FormDeck's `fd-home-brand` measures: a 26 px mark (was 22), 10 px between the parts, a 36 px line, the name at 15 px weight 600, the byline at the 12 px muted weight 400. The header row keeps its 44 px height, so nothing under it moves.
+- About already shows the version from `src/version.ts` (`VERSION`), the constant the release bump writes; nothing changed there.
+
+## 0.16.0 · 2026-12-10 · Interface size in Preferences, the View menu and the keys
+
+- `src/ui/settings.ts` :: Appearance, Interface size · the presets 75, 90, 100, 110, 125 and 150% as a segmented row, and "Custom size (%)" from 50 to 200 in steps of 5 with its number box. The slider applies 250 ms after it stops moving, so the dialog does not resize under the pointer on every step. Both rows are painted from `readScale()` when Preferences opens and when the scale changes elsewhere (`formai:ui-scale`); a value that is no preset leaves no segment on.
+- `src/app.ts` · "Zoom In", "Zoom Out" and "Actual Size" (`zoom-in`, `zoom-out`, `zoom-reset`, group View) in the View menu and the palette, with `Mod+=`, `Mod+-` and `Mod+0`. The keys go through `scaleChord` in a keydown listener added before `bindKeys`; it marks the event handled, so the command list does not zoom a second time, and Cmd/Ctrl with `+` (Shift on many layouts) works too. No canvas zoom used these chords: the viewer zooms with `+`, `=` and `-` alone, the screen zoom overlay is its own window. `syncScale` at start copies the shell's saved scale into the window's storage.
+- Interface text size (the older text-only setting) stays beside it.
+
+## 0.16.0 · 2026-12-10 · the UI scale engine
+
+- `src/ui/ui-scale.ts` (new, the family's file unchanged) · presets, limits 50 to 200%, `setScale`, `zoomIn`, `zoomOut`, `zoomReset` (10% steps) and `scaleChord`. In the desktop app the shell owns the zoom (`src-tauri/HASHOUT_LOG.md`); in a browser tab the root gets CSS `zoom`, and the value is kept under `formai.uiScale`.
+- `src/main.ts` · `bootScale()` runs first, before the app module starts and long before `revealApp`, so a browser tab never paints at 100% and then jumps.
+
+## 0.16.0 · 2026-12-10 · 26 themes, FORM-DARK and the FormTools accent for new people
+
+- `src/ui/themes.ts` :: `THEMES` · exactly 26, the family's count. formtools' own 13 (90s, Duck, the eleven Window looks from Pro Dark to Soft Dark) stay; from the family set it keeps FORM-DARK (new, first in the list, a copy of FormPortal's AMOLED theme) and the 12 it already had (Studio Dark, NodeMode Dark, Light, GitHub Dark, Midnight Blue, Forest, Ember, Violet Haze, Slate, Mono Ink, Sand, AMOLED Black). Nine of the 26 are light. Deep Ocean, Rose Noir, Terminal Green and High Contrast, the last family dark themes in the family's order that formtools had, leave the picker to make room.
+- `RETIRED`, `themeProfile` · those four stay as data: a person who saved one keeps it exactly, `applyTheme`, the head script and the Light or Dark preference still paint it, it is only not offered in the picker. Nothing about a saved choice is migrated or reset; `APPEARANCE` stays 3.
+- `DEFAULT_THEME` `form-dark` and `DEFAULT_ACCENT` `#de6c94` (FormTools' hue in FormPortal's `design/app-hues.json`), and `DEFAULT_PREFS.themeDark` `form-dark`: only for a window with no saved choice. User skins still fill missing colours from Studio Dark, as before, so a saved skin looks the same.
+- AMOLED Black is true black: its tertiary surface is `#000000` (it was `#141414`), and under `data-oled` the panels (`--surface-2`, `--surface-raised`, `--group-head`) are `#000000` too; the borders mark the edges.
+- Text on the accent: `accentInk` (the family's: black or white, whichever contrasts more) sets `--accent-contrast`, which primary buttons, the selected segment and the active Preferences tab use. The app's `--accent-ink` already names accent-coloured text, so the family's variable has this name here; `--text-on-accent` stays white for the red danger fills. `index.html` computes the same value before first paint, so there is no flash of the wrong ink.
+
+## 0.16.0 · 2026-12-10 · the applications menu notice and switch (AppImage)
+
+- `src/ui/desktop-entry.ts` (new) :: `AppMenuRow` · asks the shell's `desktop_entry_status` once, after the window is revealed. When the outcome is `added` (the first start of an AppImage), one toast says FormTools was added to the applications menu, with a Remove button that calls `desktop_entry_set(false)`; it stays 15 seconds. The status is kept, so Preferences paints the switch from it with no wait.
+- `src/ui/settings.ts` :: Integration, Menus · the slot `appmenu` holds "Add to the applications menu (AppImage)", hidden unless the app runs from an AppImage. The row is in the page from the start and only its `hidden` changes, and it is set before the dialog shows.
+- `src/ui/toast.ts` :: `toast` · takes an optional `ToastAction` (label and run). Every toast node carries a hidden button; only its text, `hidden` and handler are written, so a toast with an action is the same component and the same single slot, not a new overlay. `.cv-toast-act` takes pointer events, which `#toast-root` turns off.
+- `src/io/host.ts` · `desktopEntryStatus`, `desktopEntrySet`.
+
+## 0.16.0 · 2026-12-10 · install buttons and commands
+
+- `src/dock-adapter.ts` :: `install` · calls `POST /api/agents/install` and returns the tab record, so the dock shows an Install button for a missing program in More agents and in Claude Code's not-installed note (module 2.3.0).
+- `src/app.ts` :: the command list · "Install Claude Code", "Install Codex", "Install Cursor", "Install Antigravity" and "Install Grok" (`install-<kind>`, group View) run `Dock.install`, so the palette offers them too. They are window-only in the engine (`backend/HASHOUT_LOG.md`).
+
+## 0.16.0 · 2026-12-10 · the shared dock is module 2.3.0
+
+- `src/dock/` · every file copied whole from the family's module 2.3.0, `MANIFEST.json` included. New in the module: Grok as a further agent kind, an Install button for a program that is not on the computer (when the adapter gives `install`), and Claude Code as the tab the dock opens on when it opens with no tab and Chat was not the last tab. An adapter written for 2.2.x compiles as before.
+- The module's `CONTRACT.md` still says "Module version 2.2.1." in its first lines while its sections run to "Module 2.3.0"; the file is shared and is not edited here, so `backend/tests/test_dock_manifest.py` now looks for the section heading of the manifest's version.
+
 ## 0.15.0 · 2026-11-30 · menu-bar menus keep under the bar, take a cap and show the more-below hint
 
 Ported from FormVis 2.8.3 and 2.8.4 (FORM-MENU-OVERLAP-FIX guide 1.2.0, group C).

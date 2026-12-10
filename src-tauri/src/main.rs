@@ -15,13 +15,18 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 mod desk;
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod files;
 mod osint;
 mod packaged;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod text_edit;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 mod window_state;
@@ -32,6 +37,38 @@ const SCREEN_FRACTION: f64 = 0.9;
 const DEV_ENGINE: &str = "http://127.0.0.1:8240";
 const OPEN_EVENT: &str = "open-paths";
 const TOOL_EVENT: &str = "open-tool";
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formtools",
+    name: "FormTools",
+    comment: "Viewers for almost any file, batch image tools, 3D viewing and desktop utilities in one window.",
+    categories: "Graphics;Viewer;Utility;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: tauri::AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: tauri::AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
 
 struct Backend(Mutex<Option<Child>>);
 
@@ -323,6 +360,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
     let builder = builder.on_page_load(|window, payload| {
+        ui_scale::apply(window.as_ref());
         if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
             traffic_lights::place(&window.as_ref().window());
             page_loaded(window.app_handle());
@@ -384,6 +422,8 @@ fn single_instance() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let builder = tauri::Builder::default();
     #[cfg(target_os = "macos")]
@@ -393,7 +433,10 @@ fn main() {
         .manage(OpenQueue(Mutex::new(Opens::default())))
         .manage(window_state::Memory::default())
         .manage(Backend(Mutex::new(None)))
-        .manage(desk::Desk::default())
+        .manage(desk::Desk::default());
+    #[cfg(target_os = "linux")]
+    let app = app.manage(desktop_entry::DesktopEntry::default());
+    let app = app
         .on_window_event(|window, event| {
             window_state::track(window, event);
             if window.label() == "main"
@@ -422,7 +465,11 @@ fn main() {
             desk::desk_shortcuts_set,
             osint::osint_menu_status,
             osint::osint_menu_install,
-            osint::osint_menu_remove
+            osint::osint_menu_remove,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
         ])
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -433,6 +480,8 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             reveal::round_splash(&handle);
+            #[cfg(target_os = "linux")]
+            desktop_entry::sync(&handle, &DESKTOP);
             let launch_args: Vec<String> = std::env::args().collect();
             open_launch(&handle, launch_from_args(&launch_args, None));
 

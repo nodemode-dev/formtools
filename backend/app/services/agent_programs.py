@@ -15,12 +15,14 @@ CONFIG_VAR = "FORMTOOLS_MCP_CONFIG"
 SIGN_IN = {"codex": ["login", "status"], "cursor": ["status"]}
 _cache: dict = {"at": 0.0, "value": None}
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex"},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash"},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
+    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
 }
 TAB_FOLDER = "AgentTabs"
 TAB_PREFIX = "tab-"
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
 _tab_lock = threading.Lock()
 _tab_folders: set[Path] = set()
 
@@ -36,7 +38,7 @@ def tab_folder(kind: str) -> Path:
 
 
 def _tab_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+    return folder.joinpath(*TAB_FILES[folder.parent.name])
 
 
 def _left_token(folder: Path) -> str:
@@ -53,7 +55,7 @@ def _empty(folder: Path, token: str) -> None:
     try:
         if path.exists() and _servers(path) == {"mcpServers": {}}:
             path.unlink()
-        if path.parent.is_dir():
+        if path.parent != folder and path.parent.is_dir():
             path.parent.rmdir()
         folder.rmdir()
     except (OSError, ValueError):
@@ -100,7 +102,8 @@ def _replace(path: Path, data: dict) -> None:
 def write_tab_entry(folder: Path, port: int, token: str) -> None:
     path = _tab_file(folder)
     data = _servers(path)
-    data.setdefault("mcpServers", {})[agents.SERVER] = {"serverUrl": f"http://127.0.0.1:{port}/mcp", "headers": {agents.INAPP_HEADER: token}}
+    url, headers = f"http://127.0.0.1:{port}/mcp", {agents.INAPP_HEADER: token}
+    data.setdefault("mcpServers", {})[agents.SERVER] = {"type": "http", "url": url, "headers": headers} if folder.parent.name == "grok" else {"serverUrl": url, "headers": headers}
     _replace(path, data)
 
 
@@ -174,7 +177,7 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30) -> dict
     env = claude_code.child_env(path, {TOKEN_VAR: token, CONFIG_VAR: mcp_file, "FORMTOOLS_MCP_URL": f"http://127.0.0.1:{port}/mcp"})
     own = None
     try:
-        if kind == "antigravity":
+        if kind in TAB_FILES:
             own = open_tab_folder(kind, port, token)
         session = terminal.open_session(str(own) if own else claude_code.workdir(), cols, rows, PROGRAMS[kind]["title"], argv, env, kind)
     except BaseException:
@@ -186,3 +189,32 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30) -> dict
     if own:
         session.on_close.append(lambda: close_tab_folder(own, token))
     return session.describe()
+
+
+TITLES = {"claude": "Claude Code", **{kind: p["title"] for kind, p in PROGRAMS.items()}}
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    if kind not in TITLES:
+        raise ValueError(f"There is no agent program called {kind}.")
+    env = terminal.base_env()
+    argv, line = agent_lookup.install_argv(kind, env), agent_lookup.install(kind)
+    if not argv:
+        raise LookupError(f"formtools has no install command for {TITLES[kind]} on this computer.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe() | {"install": line}
+    session = terminal.open_session(str(Path.home()), cols, rows, title, argv, env, "shell", f"\x1b[1m> {line}\x1b[0m\r\n")
+    _forget_when_done(session)
+    return session.describe() | {"install": line}

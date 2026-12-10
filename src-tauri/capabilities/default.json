@@ -35,6 +35,9 @@
     "allow-desk-awake-set",
     "allow-desk-topmost-toggle",
     "allow-desk-shortcuts-set",
+    "allow-ui-scale-get",
+    "allow-ui-scale-set",
+    "core:webview:allow-set-webview-zoom",
     "clipboard-manager:allow-write-text",
     "clipboard-manager:allow-write-image"
   ]

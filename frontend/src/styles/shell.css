@@ -88,6 +88,8 @@ button { font: inherit; }
 .cv-toast[hidden] { display: none; }
 .cv-toast[data-kind="error"] .cv-toast-icon { color: var(--danger); }
 .cv-toast-icon { display: inline-grid; color: var(--accent-color); }
+.cv-toast-act { flex: none; pointer-events: auto; }
+.cv-toast-act[hidden] { display: none; }
 
 .is-dragging-files .ft-stage-area::after { content: ''; position: absolute; inset: 8px; border: 2px dashed var(--accent-color); border-radius: 14px; pointer-events: none; z-index: var(--z-temp); }
 

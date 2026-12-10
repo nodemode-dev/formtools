@@ -11,7 +11,8 @@ const EFFECTS: Record<AgentRequest['effect'], string> = {
   adds: 'It adds new files and never replaces one that exists.',
   alters: 'It can delete, move or overwrite files.',
 };
-const PROGRAMS = ['claude', 'codex', 'cursor', 'antigravity'] as const;
+const PROGRAMS = ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const;
+type Own = 'antigravity' | 'grok';
 type Told = Partial<DockProgramStatus> & { finding?: string; said?: string };
 const adders: Array<(r: ConsentRequest) => void> = [];
 const withdrawers: Array<(id: string) => void> = [];
@@ -113,7 +114,7 @@ async function readJson<T>(res: Response): Promise<T> {
   return body;
 }
 
-export function formtoolsDock(openSettings: () => void): DockAdapter<'antigravity'> {
+export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
   return {
     words: {
       app: 'formtools', noun: 'files', start: './formtools', example: 'find the duplicates in this folder',
@@ -127,7 +128,7 @@ export function formtoolsDock(openSettings: () => void): DockAdapter<'antigravit
     isDockChord: (e) => platformMod(e) && !e.shiftKey && !e.altKey,
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => platformMod(e),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-hf-sort', note: 'cv-note' },
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
@@ -157,10 +158,11 @@ export function formtoolsDock(openSettings: () => void): DockAdapter<'antigravit
       close: (id) => api.closeTerminal(id),
       channel: (id) => socketChannel(socketTo(`/terminal/${encodeURIComponent(id)}/stream`)),
     },
+    install: async (kind, o) => readJson<DockTerminal<Own>>(await fetch('/api/agents/install', keyed({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, cols: o.cols, rows: o.rows }) }))),
     agentStatus: async () => {
       let now: Partial<Record<string, Told>>;
       try { now = await readJson<Partial<Record<string, Told>>>(await fetch('/api/agents/status', keyed())); } catch { return null; }
-      const out: DockAgentStatus<'antigravity'> = {};
+      const out: DockAgentStatus<Own> = {};
       for (const name of PROGRAMS) {
         const p = now[name];
         if (p) out[name] = { installed: p.installed === true, version: p.version ?? null, install: p.install ?? '', signedIn: p.signedIn ?? null, ...(p.finding !== undefined && p.finding !== 'runs' && typeof p.said === 'string' ? { note: p.said } : {}) };

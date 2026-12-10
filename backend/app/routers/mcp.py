@@ -15,7 +15,7 @@ router = APIRouter()
 
 SUPPORTED = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 WINDOW_MESSAGE = "The window runs commands. Open formtools, then ask again."
-WINDOW_ONLY = ("terminal-toggle", "terminal-new", "claude-code", "claude-chat")
+WINDOW_ONLY = ("terminal-toggle", "terminal-new", "claude-code", "claude-chat", "install-claude", "install-codex", "install-cursor", "install-antigravity", "install-grok")
 
 PATH_SCHEMA = {"type": "object", "properties": {"path": {"type": "string", "description": "Absolute local path"}}, "required": ["path"]}
 

@@ -46,7 +46,7 @@ formtools is the form* family's media and file utility belt: viewers, batch imag
 4. No emoji anywhere. No U+2014 in Markdown; use the interpunct.
 5. Near-zero comments in code. Context goes in the nearest `HASHOUT_LOG.md`.
 6. A new dependency is checked against `docs/encyclopedia/engines/engine-licensing-matrix.md` first and gets a `NOTICE.md` row in the same commit. Pin exact versions. GPL stays out of the distributed app, AGPL is used nowhere.
-7. Versions are `v*.*.*` with dots. The version sites are `frontend/package.json`, its lock file, `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, `setup/mcpb/manifest.json`, the fallback version strings in `setup/cli.py` and `setup/mcp_stdio.py`, and the README badge; bump them together.
+7. Versions are `v*.*.*` with dots. The version sites are `frontend/package.json`, its lock file, `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, `setup/mcpb/manifest.json`, the fallback version strings in `setup/cli.py` and `setup/mcp_stdio.py`, and the README's version badge and its status badge (`Live - v<version>`); bump them together.
 8. Do not duplicate a sibling app's job (transcoding, libraries, layered editing, PDF, video, audio, sculpting, boards, launching, installing). Hand off with "Open in ...".
 9. Never edit `.claude/settings.json`; it keeps Claude Code attribution off.
 

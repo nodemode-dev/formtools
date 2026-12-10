@@ -1,5 +1,21 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-12-10 · 0.16.0 · the interface size is the window's page zoom
+
+`src/ui_scale.rs` (new, the family's file unchanged), `src/main.rs` :: `mod ui_scale`, `invoke_handler`, the main window's `on_page_load`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · The scale is kept in `ui-scale.json` in the app's config folder (0.5 to 2). `ui_scale::apply` runs at every page load event of the main window, before the existing traffic-light and reveal work, so a reload paints at the saved size and the window, hidden until `app_ready`, never shows at 100% first. `ui_scale_set` writes the file and sets the zoom of every web view window; `ui_scale_get` reads it. Page zoom keeps text sharp, and each monitor's own scaling still applies on top. The two commands and `core:webview:allow-set-webview-zoom` are allowed for the splash and main windows.
+
+## 2026-12-10 · 0.16.0 · the AppImage adds itself to the applications menu
+
+`src/desktop_entry.rs` (new, the family's file unchanged), `src/main.rs` :: `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`, the builder and `setup`; `build.rs` :: `APP_COMMANDS`; `capabilities/menus.json` · On Linux, when the app runs from an AppImage (`APPIMAGE` set), `setup` calls `desktop_entry::sync` after the Wayland restart in `main` has happened: it writes `~/.local/share/applications/ai.nodemode.formtools.desktop` (Name FormTools, the catalogue summary as Comment, `Graphics;Viewer;Utility;`, Exec and TryExec at the AppImage, StartupWMClass the program's file name), copies the AppImage's hicolor icons beside it and refreshes the menu database; a moved AppImage gets its entry rewritten. `desktop_entry_status` tells the window what happened at start and whether the switch is on; `desktop_entry_set(false)` removes the entry and its icons and keeps them off with a file in the config folder, `true` writes them again. On macOS and Windows the two commands answer `{ "outcome": "none", "appimage": false, "enabled": false, "path": "" }`. Both are allowed for the main window only, beside the file manager menu commands. The deb and rpm keep their own entry from `formtools.desktop.hbs`.
+
+## 2026-12-10 · 0.16.0 · the Linux AppImage uses the system's Wayland libraries
+
+`src/system_wayland.rs` (new), `src/main.rs` :: `main` · the file is FormVis 2.10.1's, with the opt-out named `FORMTOOLS_BUNDLED_WAYLAND` and its message starting `formtools:`. The AppImage carries libwayland-client, -cursor, -egl and -server from the build machine; a newer system's Mesa EGL driver needs its own newer libwayland-client, and with the bundled copy found first WebKitGTK stopped at start with "Could not create default EGL display: EGL_BAD_PARAMETER". On Linux, `main` calls `use_system_wayland` before anything else: when `APPDIR` is set and the AppImage carries those libraries, the program starts itself again once with the system's copies in `LD_PRELOAD`. `FORMTOOLS_BUNDLED_WAYLAND=1` keeps the AppImage's copies. deb, rpm and Flatpak have no `APPDIR`, so nothing changes for them. Not run on a Wayland desktop here.
+
+## 2026-12-10 · 0.16.0 · the Windows installer stops the engine first
+
+`windows/hooks.nsh` (new), `tauri.conf.json` :: `bundle.windows.nsis.installerHooks` · formtools ships its engine as a separate program, `engine/formtools-engine.exe` in the resource folder (not `externalBin`, but the same problem). An engine still running from the last install held its files, so an install or uninstall over it stopped with an error about files in use. `NSIS_HOOK_PREINSTALL` and `NSIS_HOOK_PREUNINSTALL` now run `"$SYSDIR\taskkill.exe" /F /T /IM formtools-engine.exe`, drop its exit code (`Pop $0`; nothing to stop is not an error) and wait 800 ms for Windows to let go of the files, the way formpdf does. Not built here: no NSIS installer was made or run.
+
 ## 2026-11-29 · Unreleased · the installers carry the licence and the notices
 
 `tauri.conf.json` :: `bundle.resources` · beside `engine/`, the bundle now carries `LICENSE`, `NOTICE.md` and `THIRD-PARTY-NOTICES.txt` from the repository root, in the app's resource folder on every platform. The last holds the full licence texts of every Python package, npm package, Rust crate and downloaded program the app uses (`setup/HASHOUT_LOG.md`, the entry of this date). Not built here: no bundle was made with this change.
