@@ -29,7 +29,7 @@
       "type": "string",
       "title": "Engine address",
       "description": "The formtools engine's MCP address on this computer.",
-      "default": "http://127.0.0.1:8240/mcp",
+      "default": "http://127.0.0.1:8360/mcp",
       "required": false
     }
   },

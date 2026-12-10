@@ -34,7 +34,7 @@ mod window_state;
 const FALLBACK_SIZE: (f64, f64) = (1280.0, 820.0);
 const MIN_SIZE: (f64, f64) = (980.0, 640.0);
 const SCREEN_FRACTION: f64 = 0.9;
-const DEV_ENGINE: &str = "http://127.0.0.1:8240";
+const DEV_ENGINE: &str = "http://127.0.0.1:8360";
 const OPEN_EVENT: &str = "open-paths";
 const TOOL_EVENT: &str = "open-tool";
 #[cfg(target_os = "linux")]

@@ -10,8 +10,8 @@ import pytest
 from app.core import config, runtime, seal
 
 
-@pytest.mark.parametrize("raw,port", [("", 8240), ("9123", 9123), ("0", 0), ("65535", 65535), ("65536", 8240), ("-1", 8240), ("abc", 8240), (" 7000 ", 7000)])
-def test_engine_port_reads_the_environment_and_falls_back_to_8240(monkeypatch, raw, port):
+@pytest.mark.parametrize("raw,port", [("", 8360), ("9123", 9123), ("0", 0), ("65535", 65535), ("65536", 8360), ("-1", 8360), ("abc", 8360), (" 7000 ", 7000)])
+def test_engine_port_reads_the_environment_and_falls_back_to_8360(monkeypatch, raw, port):
     monkeypatch.setenv("FORMTOOLS_PORT", raw)
     assert config.engine_port() == port
 

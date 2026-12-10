@@ -5,7 +5,7 @@ description: Use formtools, the media and file utility belt, through its MCP too
 
 # formtools-driving
 
-formtools runs on this computer as an engine with a window. Its MCP server, named `formtools`, is started by `./formtools mcp` (a stdio bridge to the engine's `/mcp` on 127.0.0.1:8240). If the engine is not running the bridge starts it. `./formtools mcp --where` prints the address and the config for a client.
+formtools runs on this computer as an engine with a window. Its MCP server, named `formtools`, is started by `./formtools mcp` (a stdio bridge to the engine's `/mcp` on 127.0.0.1:8360). If the engine is not running the bridge starts it. `./formtools mcp --where` prints the address and the config for a client.
 
 ## Tools
 

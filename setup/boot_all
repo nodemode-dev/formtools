@@ -8,5 +8,5 @@ pids+=($!)
 setup/boot_frontend &
 pids+=($!)
 trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
-ft_say "frontend http://127.0.0.1:5240 · engine http://127.0.0.1:$(ft_port)"
+ft_say "frontend http://127.0.0.1:5360 · engine http://127.0.0.1:$(ft_port)"
 wait

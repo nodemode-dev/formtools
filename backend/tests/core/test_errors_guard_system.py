@@ -49,13 +49,13 @@ def test_engine_refuses_its_own_name_on_another_port(bare):
     assert reply.status_code == 403 and reply.json()["error"] == REFUSAL_TEXT
 
 
-@pytest.mark.parametrize("origin", ["http://evil.example", "https://127.0.0.1:5240", "http://127.0.0.1:5999", "null", "http://192.168.1.2:5240"])
+@pytest.mark.parametrize("origin", ["http://evil.example", "https://127.0.0.1:5360", "http://127.0.0.1:5999", "null", "http://192.168.1.2:5360"])
 def test_engine_refuses_pages_from_other_origins(bare, origin):
     reply = bare.get("/api/health", headers={"origin": origin})
     assert reply.status_code == 403 and reply.json()["error"] == REFUSAL_TEXT
 
 
-@pytest.mark.parametrize("origin", ["http://127.0.0.1:5240", "http://localhost:5241", ORIGIN, f"http://localhost:{PORT}"])
+@pytest.mark.parametrize("origin", ["http://127.0.0.1:5360", "http://localhost:5361", ORIGIN, f"http://localhost:{PORT}"])
 def test_engine_answers_its_own_window_origins(bare, origin):
     reply = bare.get("/api/health", headers={"origin": origin})
     assert reply.status_code == 200 and reply.json()["ok"] is True
@@ -67,7 +67,7 @@ def test_localhost_name_is_accepted_as_the_host(bare):
 
 @pytest.mark.parametrize(
     "host,port,allowed",
-    [("127.0.0.1:8240", 8240, True), ("LOCALHOST:8240", 8240, True), ("127.0.0.1", 8240, False), ("127.0.0.1:8240", None, False), ("127.0.0.2:8240", 8240, False), ("127.0.0.1:x", 8240, False)],
+    [("127.0.0.1:8360", 8360, True), ("LOCALHOST:8360", 8360, True), ("127.0.0.1", 8360, False), ("127.0.0.1:8360", None, False), ("127.0.0.2:8360", 8360, False), ("127.0.0.1:x", 8360, False)],
 )
 def test_host_rule_needs_a_loopback_name_and_the_listening_port(host, port, allowed):
     from app.core import guard

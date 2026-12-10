@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = os.environ.get("FORMTOOLS_PORT", "8240")
+PORT = os.environ.get("FORMTOOLS_PORT", "8360")
 DEFAULT_URL = f"http://127.0.0.1:{PORT}/mcp"
 URL = os.environ.get("FORMTOOLS_MCP_URL", DEFAULT_URL)
 session = ""

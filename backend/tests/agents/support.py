@@ -47,7 +47,7 @@ def is_sentence(text):
 def tab_token():
     from app.services import agents
 
-    token, _ = agents.issue(8240)
+    token, _ = agents.issue(8360)
     try:
         yield {agents.INAPP_HEADER: token}
     finally:

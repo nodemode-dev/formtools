@@ -14,13 +14,13 @@ usage() {
 
 usage: ./formtools [command] [options]
 
-  (none) | boot       boot the engine (8240) and the frontend (5240) together
+  (none) | boot       boot the engine (8360) and the frontend (5360) together
   install [--lite]    install the backend and the frontend (--lite is accepted and changes nothing yet)
   install-desktop     install PyInstaller and check the Rust and Tauri toolchain
   backend             boot the engine only
   frontend            boot the frontend only
   build               production build of the frontend into frontend/dist
-  serve               serve the built frontend from the engine on 127.0.0.1:8240
+  serve               serve the built frontend from the engine on 127.0.0.1:8360
   freeze              freeze the engine into the Tauri sidecar or engine folder
   desktop dev         run the desktop app
   desktop build [--config F] [--target T]  bundle the desktop app (arguments go to tauri build)

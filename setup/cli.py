@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE = os.environ.get("FORMTOOLS_URL", "http://127.0.0.1:" + os.environ.get("FORMTOOLS_PORT", "8240")).rstrip("/")
+BASE = os.environ.get("FORMTOOLS_URL", "http://127.0.0.1:" + os.environ.get("FORMTOOLS_PORT", "8360")).rstrip("/")
 USAGE = """usage: ./formtools cli COMMAND
 
   info PATH    image facts from the engine (size, format, colour profile, EXIF)
@@ -23,7 +23,7 @@ USAGE = """usage: ./formtools cli COMMAND
                print the rename plan, or apply it with --apply (prints an undo id)
   version      the launcher version and the engine's, when it is running
 
-The engine must be running (./formtools boot). FORMTOOLS_URL overrides http://127.0.0.1:8240."""
+The engine must be running (./formtools boot). FORMTOOLS_URL overrides http://127.0.0.1:8360."""
 
 
 def read_version():

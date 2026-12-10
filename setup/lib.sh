@@ -37,7 +37,7 @@ ft_target_triple() {
   rustc -vV | awk '/^host:/ {print $2}'
 }
 ft_exe() { [ "$(ft_os)" = windows ] && echo ".exe" || echo ""; }
-ft_port() { printf '%s' "${FORMTOOLS_PORT:-8240}"; }
+ft_port() { printf '%s' "${FORMTOOLS_PORT:-8360}"; }
 ft_rust_env() {
   [ -d "$HOME/.cargo/bin" ] && PATH="$HOME/.cargo/bin:$PATH"
   export PATH

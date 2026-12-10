@@ -11,8 +11,8 @@ formtools is the form* family's media and file utility belt: viewers, batch imag
 
 | Path | What lives there |
 | --- | --- |
-| `frontend/` | vanilla TypeScript and Vite window; dev server `127.0.0.1:5240`, `/api` proxied to the engine; `src/version.ts` holds the version |
-| `backend/` | Python and FastAPI engine; entry `formtools_engine.py` (`--selfcheck`, `--version`); routes under `app/`; dev port 8240 |
+| `frontend/` | vanilla TypeScript and Vite window; dev server `127.0.0.1:5360`, `/api` proxied to the engine; `src/version.ts` holds the version |
+| `backend/` | Python and FastAPI engine; entry `formtools_engine.py` (`--selfcheck`, `--version`); routes under `app/`; dev port 8360 |
 | `src-tauri/` | Tauri 2 shell: splash and main windows, commands the page may invoke, plugins, bundle config |
 | `setup/` | launcher helpers: `lib.sh` (functions prefixed `ft_`), install, boot, build, freeze, desktop, doctor, clean, `mcp_stdio.py`, `cli.py`, each with a `.bat` twin |
 | `docs/encyclopedia/` | research only: how other products work, paraphrased, with sources |
@@ -33,7 +33,7 @@ formtools is the form* family's media and file utility belt: viewers, batch imag
 
 ## Fixed values
 
-- Vite port 5240 with `server.host: false` and `strictPort: true`; engine port 8240 from `FORMTOOLS_PORT`; `FORMTOOLS_PORT=0` in the desktop app picks a free port.
+- Vite port 5360 with `server.host: false` and `strictPort: true`; engine port 8360 from `FORMTOOLS_PORT`; `FORMTOOLS_PORT=0` in the desktop app picks a free port.
 - Data lives in `FORMTOOLS_DATA_DIR` or the OS app-data folder, never beside the install.
 - Frozen engine: PyInstaller from `backend/formtools_engine.py`, one folder on every OS (`src-tauri/engine`, program `formtools-engine` or `formtools-engine.exe` plus `_internal/`), `frontend/dist` bundled as `ui`.
 - The release contract uses only `./formtools install`, `./formtools install-desktop` and `./formtools desktop build [--config F] [--target T]`.

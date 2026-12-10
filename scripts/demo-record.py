@@ -4,7 +4,7 @@
 Run the engine (./formtools backend, or any port with FORMTOOLS_PORT), then from the
 repository root, with the engine's Python:
 
-    python -B scripts/demo-record.py --engine http://127.0.0.1:8240
+    python -B scripts/demo-record.py --engine http://127.0.0.1:8360
 
 The engine makes its demo folders if they are missing. For each demo the script asks the
 engine what the window asks when the folder is browsed, its files are opened and the
@@ -270,7 +270,7 @@ def write(rec: Recording) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="demo-record", description="record the engine's answers for the browser demo pages")
-    parser.add_argument("--engine", default=f"http://127.0.0.1:{os.environ.get('FORMTOOLS_PORT', '8240')}")
+    parser.add_argument("--engine", default=f"http://127.0.0.1:{os.environ.get('FORMTOOLS_PORT', '8360')}")
     parser.add_argument("demos", nargs="*", help=f"any of {', '.join(PAGES)} (all when none is named)")
     args = parser.parse_args()
     unknown = [d for d in args.demos if d not in PAGES]

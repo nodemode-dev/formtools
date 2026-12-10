@@ -7,7 +7,7 @@ import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
-PORT = 8240
+PORT = 8360
 ORIGIN = f"http://127.0.0.1:{PORT}"
 
 _SANDBOX = Path(tempfile.mkdtemp(prefix="formtools-tests-"))
