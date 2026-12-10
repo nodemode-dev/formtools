@@ -2,6 +2,11 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · the UI scale engine
+
+- `src/ui/ui-scale.ts` (new, the family's file unchanged) · presets, limits 50 to 200%, `setScale`, `zoomIn`, `zoomOut`, `zoomReset` (10% steps) and `scaleChord`. In the desktop app the shell owns the zoom (`src-tauri/HASHOUT_LOG.md`); in a browser tab the root gets CSS `zoom`, and the value is kept under `formai.uiScale`.
+- `src/main.ts` · `bootScale()` runs first, before the app module starts and long before `revealApp`, so a browser tab never paints at 100% and then jumps.
+
 ## 0.16.0 · 2026-12-10 · 26 themes, FORM-DARK and the FormTools accent for new people
 
 - `src/ui/themes.ts` :: `THEMES` · exactly 26, the family's count. formtools' own 13 (90s, Duck, the eleven Window looks from Pro Dark to Soft Dark) stay; from the family set it keeps FORM-DARK (new, first in the list, a copy of FormPortal's AMOLED theme) and the 12 it already had (Studio Dark, NodeMode Dark, Light, GitHub Dark, Midnight Blue, Forest, Ember, Violet Haze, Slate, Mono Ink, Sand, AMOLED Black). Nine of the 26 are light. Deep Ocean, Rose Noir, Terminal Green and High Contrast, the last family dark themes in the family's order that formtools had, leave the picker to make room.
