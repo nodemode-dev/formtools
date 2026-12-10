@@ -16,7 +16,7 @@
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.16.0" src="https://img.shields.io/badge/status-Live%20--%20v0.16.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -90,23 +90,23 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 
 35 MCP tools, one engine; the window, the CLI and the MCP server call the same code.
 
-**Outside agents ask first.** A program outside formtools, whether an AI agent, the command line or a stdio bridge, is asked about in the formtools window before any tool that is not read-only runs. Settings, Integration, Outside agents is Ask each time (the default), Allowed or Blocked. Under Ask the window shows Deny, Allow once and Always allow, and a call nobody answers within two minutes is refused. With no formtools window open there is nobody to ask, so under Ask each time such a call is refused at once with a sentence that says why: open formtools, or choose Allowed there. Reading always works. Only the window can change the choice; it is sealed with a key in the system keychain, and a choice changed outside the app turns back into Ask, which the app says once. With no system keychain Allowed is not kept and formtools asks each time. The Claude Code, Codex, Cursor, Antigravity and Chat tabs inside formtools are not asked. Blocked stops every agent, those tabs included: under Blocked no tool that is not read-only runs for anyone.
+**Outside agents ask first.** A program outside formtools, whether an AI agent, the command line or a stdio bridge, is asked about in the formtools window before any tool that is not read-only runs. Settings, Integration, Outside agents is Ask each time (the default), Allowed or Blocked. Under Ask the window shows Deny, Allow once and Always allow, and a call nobody answers within two minutes is refused. With no formtools window open there is nobody to ask, so under Ask each time such a call is refused at once with a sentence that says why: open formtools, or choose Allowed there. Reading always works. Only the window can change the choice; it is sealed with a key in the system keychain, and a choice changed outside the app turns back into Ask, which the app says once. With no system keychain Allowed is not kept and formtools asks each time. The Claude Code, Codex, Cursor, Antigravity, Grok and Chat tabs inside formtools are not asked. Blocked stops every agent, those tabs included: under Blocked no tool that is not read-only runs for anyone.
 
 ```sh
 ./formtools cli convert --format webp --out ~/Pictures/web ~/Pictures/trip   # batch convert
 ./formtools cli resize --longest 2048 ~/Pictures/trip                        # resize
 ./formtools cli rename --find IMG --replace trip --counter ~/Pictures/trip/* # print the plan; add --apply
-./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ./formtools agents install                                                   # connect Claude Code, Codex, Cursor and Antigravity for your user account
 ```
 
 The `cli` commands talk to a running engine, so start formtools first (`./formtools`, then open http://127.0.0.1:5240) and keep that window open. `convert`, `resize` and `rename --apply` change files, so each one waits for your answer in the window unless Outside agents is Allowed; `info`, `list` and a rename plan only read and run without asking.
 
-`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json` (read by Claude Code and Grok), `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
 **Terminal.** A dock above the status bar holds real terminals run by the engine: your login shell in as many tabs as you like, kept running while the dock is hidden. Open it with the Terminal button in the title bar or View > Terminal (Mod+J).
 
-**Claude Code.** If Claude Code is installed, a Claude Code tab (Mod+Shift+J) starts your own `claude` with formtools' MCP tools attached (the ones that only look at files or add new ones run on their own; the ones that can delete, move or overwrite files ask in Claude Code's own prompt), and the Chat tab (Mod+Alt+J) talks to it in a chat with Allow and Deny cards for each step, then hands the conversation to a Claude Code tab when you want the full terminal. formtools does not bundle Claude Code and never reads or stores its sign-in; if it is missing, the dock shows the one-line install. Agents cannot open terminals or Claude Code through MCP: those stay yours.
+**Claude Code.** If Claude Code is installed, a Claude Code tab (Mod+Shift+J) starts your own `claude` with formtools' MCP tools attached (the ones that only look at files or add new ones run on their own; the ones that can delete, move or overwrite files ask in Claude Code's own prompt), and the Chat tab (Mod+Alt+J) talks to it in a chat with Allow and Deny cards for each step, then hands the conversation to a Claude Code tab when you want the full terminal. formtools does not bundle Claude Code and never reads or stores its sign-in; if it is missing, the dock's Install button runs the maker's own installer in a terminal tab that shows the command. Codex, Cursor, Antigravity and Grok get tabs of their own the same way, each with formtools' tools attached, and More agents installs a missing one with one click. Agents cannot open terminals, Claude Code or an installer through MCP: those stay yours.
 
 ## Under the hood
 
@@ -152,7 +152,7 @@ cd formtools
 The engine listens on 127.0.0.1:8240 (`FORMTOOLS_PORT`). `./formtools desktop dev` opens the desktop window instead (run `./formtools install-desktop` first). On Windows use `formtools_oc_install.bat` and `formtools.bat`.
 
 > [!IMPORTANT]
-> **Status:** released. FormTools is built and bundled for macOS, Windows and Linux and has been tested on all three. The 3D viewer needs WebGL. See [`CHANGELOG.md`](CHANGELOG.md).
+> **Status:** live. FormTools is built and released for macOS, Windows and Linux. The 3D viewer needs WebGL. See [`CHANGELOG.md`](CHANGELOG.md).
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`AGENTS.md`](AGENTS.md).
 
