@@ -23,6 +23,7 @@ import './ui/desk/icons';
 import { DeskPage } from './ui/desk/page';
 import { DeskPrefs } from './ui/desk/prefs';
 import { ContextMenuPanel } from './ui/osmenu';
+import { AppMenuRow } from './ui/desktop-entry';
 import { desk, type DeskCaps } from './io/desk';
 import { addRecent, loadPrefs } from './ui/prefs';
 import { applyTheme, readChoice, setTheme, THEMES } from './ui/themes';
@@ -187,6 +188,8 @@ export function startApp(): void {
   settings.mount('desk', deskPrefs.root, () => deskPrefs.refresh());
   const osMenu = new ContextMenuPanel();
   settings.mount('osmenu', osMenu.root, () => osMenu.refresh());
+  const appMenu = new AppMenuRow();
+  settings.mount('appmenu', appMenu.root, () => appMenu.refresh());
   const openDesk = (section: string): void => {
     if (page !== 'tool' && page !== 'util' && page !== 'desk') toolReturn = page;
     deskPage.show(section);
@@ -369,5 +372,5 @@ export function startApp(): void {
   }
 
   const fonts = document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]) : Promise.resolve();
-  void Promise.all([fonts, caps]).then(() => revealApp());
+  void Promise.all([fonts, caps]).then(() => { revealApp(); void appMenu.announce(); });
 }

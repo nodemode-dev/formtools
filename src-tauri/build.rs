@@ -16,6 +16,8 @@ const APP_COMMANDS: &[&str] = &[
     "osint_menu_status",
     "osint_menu_install",
     "osint_menu_remove",
+    "desktop_entry_status",
+    "desktop_entry_set",
 ];
 
 fn main() {

@@ -3,6 +3,7 @@ export const inDesktop = (): boolean => '__TAURI_INTERNALS__' in window;
 export type MenuEntry = 'view' | 'convert' | 'resize' | 'rename' | 'hash';
 export const MENU_ENTRIES: Array<[MenuEntry, string]> = [['view', 'Open in formtools'], ['convert', 'Convert'], ['resize', 'Resize'], ['rename', 'Rename'], ['hash', 'Checksums']];
 export interface MenuStatus { supported: boolean; installed: string[]; where: string; reason: string }
+export interface DesktopEntryStatus { outcome: 'none' | 'added' | 'updated' | 'kept' | 'off' | 'failed'; appimage: boolean; enabled: boolean; path: string }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T | null> {
   if (!inDesktop()) return null;
@@ -22,6 +23,8 @@ export const host = {
   menuStatus: () => invoke<MenuStatus>('osint_menu_status'),
   menuInstall: (ids: MenuEntry[]) => invoke<MenuStatus>('osint_menu_install', { ids }),
   menuRemove: () => invoke<MenuStatus>('osint_menu_remove'),
+  desktopEntryStatus: () => invoke<DesktopEntryStatus>('desktop_entry_status'),
+  desktopEntrySet: (on: boolean) => invoke<unknown>('desktop_entry_set', { on }),
   async onOpenTool(handler: (tool: string, paths: string[]) => void): Promise<void> {
     if (!inDesktop()) return;
     try {

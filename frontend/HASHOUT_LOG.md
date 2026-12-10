@@ -2,6 +2,13 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · the applications menu notice and switch (AppImage)
+
+- `src/ui/desktop-entry.ts` (new) :: `AppMenuRow` · asks the shell's `desktop_entry_status` once, after the window is revealed. When the outcome is `added` (the first start of an AppImage), one toast says FormTools was added to the applications menu, with a Remove button that calls `desktop_entry_set(false)`; it stays 15 seconds. The status is kept, so Preferences paints the switch from it with no wait.
+- `src/ui/settings.ts` :: Integration, Menus · the slot `appmenu` holds "Add to the applications menu (AppImage)", hidden unless the app runs from an AppImage. The row is in the page from the start and only its `hidden` changes, and it is set before the dialog shows.
+- `src/ui/toast.ts` :: `toast` · takes an optional `ToastAction` (label and run). Every toast node carries a hidden button; only its text, `hidden` and handler are written, so a toast with an action is the same component and the same single slot, not a new overlay. `.cv-toast-act` takes pointer events, which `#toast-root` turns off.
+- `src/io/host.ts` · `desktopEntryStatus`, `desktopEntrySet`.
+
 ## 0.16.0 · 2026-12-10 · install buttons and commands
 
 - `src/dock-adapter.ts` :: `install` · calls `POST /api/agents/install` and returns the tab record, so the dock shows an Install button for a missing program in More agents and in Claude Code's not-installed note (module 2.3.0).

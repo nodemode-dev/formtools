@@ -145,7 +145,7 @@ export class SettingsDialog {
       grp('Global shortcuts and screen tools', slot('desk')));
 
     this.add('Integration',
-      grp('Menus', this.menusRow.el),
+      grp('Menus', this.menusRow.el, slot('appmenu')),
       grp('Outside agents', this.agents.el),
       grp('Open in its app', note('Open in its app hands a file to the Form app that makes it through FormPortal when FormPortal is installed, and to the system\'s default app otherwise.')),
       grp('File manager menu', slot('osmenu')));
