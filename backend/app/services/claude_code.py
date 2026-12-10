@@ -28,6 +28,7 @@ TERMINAL_NOTE = ("You are Claude Code running in the terminal dock inside formto
                  "Use the formtools-driving skill when it is available.")
 PERMISSION_WAIT = 600
 LOG_KEEP = 3000
+PASTE = ("\x1b[200~", "\x1b[201~")
 _cache: dict = {"at": 0.0, "value": None}
 _open_lock = threading.Lock()
 
@@ -304,6 +305,51 @@ def allowed_tools() -> str:
     return ",".join(pre_approved_names())
 
 
+def spaced(word: str) -> bool:
+    return any(c in word for c in " \t")
+
+
+def windows_words(path: str, mcp_file: str, token: str, folder: Path, text: str) -> tuple[str, str, str]:
+    note = agents.note_file(token, text)
+    path, mcp_file, note = agent_lookup.short_name(path), agent_lookup.short_name(mcp_file), agent_lookup.short_name(note)
+    if spaced(mcp_file) or spaced(note):
+        mcp_file, note = agents.beside(folder, token, mcp_file, note)
+    return path, mcp_file, note
+
+
+def type_when_ready(session: terminal.Session, text: str, limit: float = 45.0) -> None:
+    def wait() -> None:
+        started, seen, still = time.time(), "", 0.0
+        while session.alive and time.time() - started < limit:
+            time.sleep(0.3)
+            now = session.scrollback()[-2000:]
+            still = still + 0.3 if now and now == seen else 0.0
+            seen = now
+            if still >= 1.5:
+                terminal.write(session.id, PASTE[0] + text + PASTE[1] + "\r")
+                return
+    threading.Thread(target=wait, name=f"first-message-{session.id}", daemon=True).start()
+
+
+def chat_argv(path: str, mode: str, mcp_file: str, note: str | None = None) -> list[str]:
+    args = [path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], *(["--append-system-prompt-file", note] if note else ["--append-system-prompt", NOTE]),
+            "--mcp-config", mcp_file, "--strict-mcp-config"]
+    if AGENT.session:
+        args += ["--resume", AGENT.session]
+    return agent_lookup.start_argv(args)
+
+
+def chat_launch(path: str, mode: str, mcp_file: str, token: str) -> list[str]:
+    try:
+        return chat_argv(path, mode, mcp_file)
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    path, mcp_file, note = windows_words(path, mcp_file, token, Path(workdir()), NOTE)
+    return chat_argv(path, mode, mcp_file, note)
+
+
 def start(mode: str = "ask", fresh: bool = False, port: int = config.BACKEND_PORT) -> dict:
     if mode not in MODES:
         raise ValueError("The mode is ask, auto-edits or plan.")
@@ -322,11 +368,6 @@ def start(mode: str = "ask", fresh: bool = False, port: int = config.BACKEND_POR
     AGENT.mode = mode
     token, mcp_file = agents.issue(port)
     AGENT.token = token
-    args = [found["path"], "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-prompt-tool", "stdio", "--permission-mode", MODES[mode], "--append-system-prompt", NOTE,
-            "--mcp-config", mcp_file, "--strict-mcp-config"]
-    if AGENT.session:
-        args += ["--resume", AGENT.session]
     AGENT.gen += 1
     gen = AGENT.gen
     AGENT.stderr_tail.clear()
@@ -334,7 +375,7 @@ def start(mode: str = "ask", fresh: bool = False, port: int = config.BACKEND_POR
     AGENT.names.clear()
     set_state("starting")
     try:
-        proc = subprocess.Popen(agent_lookup.start_argv(args), cwd=workdir(), env=child_env(found["path"]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+        proc = subprocess.Popen(chat_launch(found["path"], mode, mcp_file, token), cwd=workdir(), env=child_env(found["path"]), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     except OSError as exc:
         agents.revoke(token)
         AGENT.token = None
@@ -386,13 +427,28 @@ def program() -> str | None:
     return found.path if found.state == "runs" else None
 
 
-def terminal_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None) -> list[str]:
-    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", allowed_tools(), "--append-system-prompt", TERMINAL_NOTE]
+def terminal_argv(path: str, mcp_file: str, prompt: str | None, resume: str | None, note: str | None = None) -> list[str]:
+    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", allowed_tools(), *(["--append-system-prompt-file", note] if note else ["--append-system-prompt", TERMINAL_NOTE])]
     if resume:
         cmd += ["--strict-mcp-config", "--resume", resume]
     if prompt:
         cmd += ["--", prompt]
     return agent_lookup.start_argv(cmd)
+
+
+def launch(path: str, prompt: str | None, resume: str | None, mcp_file: str, token: str, folder: Path) -> tuple[list[str], str | None]:
+    try:
+        return terminal_argv(path, mcp_file, prompt, resume), None
+    except agent_lookup.CommandLineRefused:
+        if not agent_lookup.windows():
+            raise
+    path, mcp_file, note = windows_words(path, mcp_file, token, folder, TERMINAL_NOTE)
+    try:
+        return terminal_argv(path, mcp_file, prompt, resume, note), None
+    except agent_lookup.CommandLineRefused:
+        if not prompt:
+            raise
+    return terminal_argv(path, mcp_file, None, resume, note), prompt
 
 
 def open_terminal(port: int, prompt: str | None = None, resume: str | None = None, cols: int = 100, rows: int = 30, fresh: bool = False) -> dict:
@@ -409,9 +465,13 @@ def open_terminal(port: int, prompt: str | None = None, resume: str | None = Non
         title = "Claude Code (from Chat)" if resume else "Claude Code"
         token, mcp_file = agents.issue(port)
         try:
-            session = terminal.open_session(workdir(), cols, rows, title, terminal_argv(path, mcp_file, prompt, resume), child_env(path), "claude")
+            folder = workdir()
+            argv, later = launch(path, prompt, resume, mcp_file, token, Path(folder))
+            session = terminal.open_session(folder, cols, rows, title, argv, child_env(path), "claude")
         except BaseException:
             agents.revoke(token)
             raise
         session.on_close.append(lambda: agents.revoke(token))
+        if later:
+            type_when_ready(session, later.replace("\r\n", "\n").replace("\r", "\n"))
         return session.describe()

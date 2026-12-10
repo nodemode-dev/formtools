@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): Claude Code starts on Windows when its words would be refused (`app/services/claude_code.py` :: `chat_argv`, `chat_launch`, `terminal_argv`, `launch`, `windows_words`, `type_when_ready`; `app/services/agents.py` :: `note_file`, `beside`, `revoke`, `clear`)
+
+- **What was wrong.** Chat and the Claude Code tab passed the system note with `--append-system-prompt`. Chat's note holds parentheses, so where Claude Code is a batch file that is not an npm shim, `start_argv` refused the words for the command interpreter and Claude Code did not start on Windows.
+- **The change, formpdf's way.** Each start first builds the words as before. On Windows, when they are refused, the note goes into a private file (0600, `AgentTokens/note-*.txt`) given with `--append-system-prompt-file`, and the program, the MCP config and the note are given by their short names; when a short name still has a space, the config and the note are copied into `.formtools-tab` in the working folder and given by a relative path. When the tab's first prompt is still refused, the tab starts without it and the prompt is typed in as a bracketed paste once the program's output has been still for 1.5 seconds (at most 45 seconds). The note and copies belong to the tab's token and go when it is revoked; `clear` at start takes old notes away too.
+- **Already safe.** The connection settings were already a private file (`agents.issue`), Chat's messages already go on standard input as stream-json, and the Codex, Cursor, Antigravity and Grok tabs start with the program's path alone, their token and config in the environment.
+
 ## 0.16.0 (2026-12-10): Grok is the fifth agent program (`app/services/agent_programs.py`, `app/services/claude_code.py` :: `OVERRIDES`, `app/routers/terminal.py` :: `AgentBody`, `app/services/terminal.py` :: `restart`)
 
 - **The change.** `PROGRAMS` gains `grok` (the `grok` program, Grok Build), so `GET /api/agents/status` reports it and `POST /api/terminal/agent` opens it with kind `grok`; `FORMTOOLS_GROK_BIN` is its development override. Every install line now comes from the finder, so Cursor's is the PowerShell line on Windows.

@@ -16,8 +16,11 @@ MAX_SEEN = 40
 MAX_SESSIONS = 200
 UNNAMED = "an outside agent"
 
+BESIDE = ".formtools-tab"
+
 SESSIONS: dict[str, str] = {}
 TOKENS: dict[str, Path] = {}
+FILES: dict[str, list[Path]] = {}
 _seen: dict[str, dict] = {}
 _lock = threading.Lock()
 
@@ -42,12 +45,42 @@ def issue(port: int) -> tuple[str, str]:
     return token, str(path)
 
 
+def _private_file(path: Path, text: str) -> Path:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return path
+
+
+def note_file(token: str, text: str) -> str:
+    path = _private_file(token_folder() / f"note-{secrets.token_hex(8)}.txt", text)
+    with _lock:
+        FILES.setdefault(token, []).append(path)
+    return str(path)
+
+
+def beside(folder: Path, token: str, *paths: str) -> list[str]:
+    home = folder / BESIDE
+    home.mkdir(mode=0o700, exist_ok=True)
+    out = []
+    for path in paths:
+        source = Path(path)
+        copy = _private_file(home / f"{secrets.token_hex(8)}{source.suffix}", source.read_text(encoding="utf-8"))
+        with _lock:
+            FILES.setdefault(token, []).append(copy)
+        out.append(os.path.join(BESIDE, copy.name))
+    return out
+
+
 def revoke(token: str) -> None:
     with _lock:
         path = TOKENS.pop(token, None)
-    if path is not None:
+        extra = FILES.pop(token, [])
+    for gone in ([path] if path is not None else []) + extra:
         try:
-            path.unlink()
+            gone.unlink()
+            if gone.parent.name == BESIDE:
+                gone.parent.rmdir()
         except OSError:
             pass
 
@@ -55,11 +88,13 @@ def revoke(token: str) -> None:
 def clear() -> None:
     with _lock:
         TOKENS.clear()
-    for path in token_folder().glob("mcp-*.json"):
-        try:
-            path.unlink()
-        except OSError:
-            pass
+        FILES.clear()
+    for pattern in ("mcp-*.json", "note-*.txt"):
+        for path in token_folder().glob(pattern):
+            try:
+                path.unlink()
+            except OSError:
+                pass
 
 
 def is_inapp(token: str | None) -> bool:
