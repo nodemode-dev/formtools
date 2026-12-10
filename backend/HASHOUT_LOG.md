@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): the shared finder 1.2.0 (`app/services/agent_lookup.py`)
+
+- **The change.** The file is copied byte for byte from the family's version 1.2.0. Grok (`grok`) is the fifth entry of `PROGRAMS`, with its install lines (`curl -fsSL https://x.ai/cli/install.sh | bash`, Windows `irm https://x.ai/cli/install.ps1 | iex`) and folders (`~/.grok/bin`; Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`). Cursor gains its Windows install line. `install_argv` gives the words that run an install line in a terminal tab (PowerShell on Windows, the login shell elsewhere).
+- **Windows.** `start_argv` retries a refused batch-file start with the short (8.3) names of the words that have a space, so a program path and a data folder under `C:\Users\Jane Doe` no longer stop a start. The refusal stays when the short names are not enough.
+
 ## Unreleased (2026-11-29): the engine serves the third-party notices (`app/routers/system.py` :: `notices`, `app/core/config.py` :: `notices_path`)
 
 - **The change.** `GET /api/notices` answers `THIRD-PARTY-NOTICES.txt` as plain text with `no-store` and `nosniff`. `notices_path` is the file at the top of the frozen engine (`sys._MEIPASS`) or at the repository root in a source run. A build without the file answers 404 "The third-party notices are not in this build"; a file over 16 MiB is refused rather than read whole. Like every read, it is open to this computer's own window and agents only (the host and origin guard).

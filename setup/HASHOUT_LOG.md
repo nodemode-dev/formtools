@@ -1,5 +1,9 @@
 # setup HASHOUT_LOG
 
+## 2026-12-10 · 0.16.0 · the shared finder is version 1.2.0
+
+- `agents.py` :: `LOOKUP_HASHES` · gains `1.2.0` with `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, the hash of `backend/app/services/agent_lookup.py` at 1.2.0 (`backend/HASHOUT_LOG.md`, the entry of this date). The older versions stay.
+
 ## 2026-11-29 · Unreleased · THIRD-PARTY-NOTICES.txt, written and checked
 
 - `notices.py`, `notices_python.py`, `notices_crates.py` (new), on FormDAM's model · `python3 setup/notices.py` writes `THIRD-PARTY-NOTICES.txt` at the root: the Python runtime's `LICENSE.txt`; the PyInstaller bootloader's `COPYING.txt` (GPL-2.0-or-later with the bootloader exception; the rest of PyInstaller does not ship); every Python package the engine requirements pull in on any of macOS arm64, macOS x64, Linux and Windows, extras such as `uvicorn[standard]` followed, with the licence files from its installed metadata; every production npm package in `frontend/package-lock.json` (optional native modules for Node, which the window never loads, left out) with the licence files in `node_modules`; every crate `Cargo.lock` resolves from the `formtools` crate, with the licence files from `cargo metadata` or the registry folder, and the SPDX licence and repository when a crate ships none; and FFmpeg and ExifTool, which are downloaded on request and not bundled, by reference to their own notices and licence texts. Texts that are identical are printed once at the end and referred to by number.
