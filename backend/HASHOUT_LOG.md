@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): an Antigravity tab can be restarted (`app/services/terminal.py` :: `restart`)
+
+- **What was wrong.** `restart` let shell, Claude Code, Codex and Cursor tabs start again but refused an Antigravity tab with "The Claude terminal has no shell to restart.", so the dock's Restart did nothing there but show that sentence. An Antigravity tab keeps its own folder and entry until it closes, so starting `agy` again in it is the same as for the others.
+- **The change.** `antigravity` is in the list, beside `grok`.
+
 ## 0.16.0 (2026-12-10): install buttons for the five agent programs (`app/routers/agents.py` :: `install_agent`, `app/services/agent_programs.py` :: `install_tab`, `TITLES`, `_forget_when_done`; `app/services/terminal.py` :: `open_session` `banner`; `app/routers/mcp.py` :: `WINDOW_ONLY`)
 
 - **The change.** `POST /api/agents/install {kind, cols, rows}` (the window only: loopback origin and the window key, like the terminal routes) opens a shell-kind terminal tab titled "Install <Program>" in the home folder that runs the finder's `install_argv(kind)`: PowerShell with the maker's line on Windows, the login shell with it elsewhere. A kind with no line for this system is a 404; a second click while that install tab still runs answers the running tab. The answer carries the line as `install`.
