@@ -24,6 +24,7 @@ import { DeskPage } from './ui/desk/page';
 import { DeskPrefs } from './ui/desk/prefs';
 import { ContextMenuPanel } from './ui/osmenu';
 import { AppMenuRow } from './ui/desktop-entry';
+import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { desk, type DeskCaps } from './io/desk';
 import { addRecent, loadPrefs } from './ui/prefs';
 import { applyTheme, readChoice, setTheme, THEMES } from './ui/themes';
@@ -265,6 +266,9 @@ export function startApp(): void {
     { id: 'previous', label: 'Previous Item', group: 'View', description: 'Show the previous file in the folder.', useWhen: 'Use when stepping back through images.', enabled: () => page === 'view', run: () => viewer.step(-1) },
     { id: 'palette', label: 'Commands...', group: 'View', description: 'Search every command.', useWhen: 'Use when the person does not know where a command lives.', keys: ['Mod+K'], run: () => palette.open() },
     { id: 'toggle-light', label: 'Light or Dark', group: 'View', description: 'Switch between the dark and light themes.', useWhen: 'Use when the person asks for light or dark mode.', keys: ['Mod+Shift+L'], run: () => { const p = loadPrefs(); setTheme(THEMES[readChoice().theme]?.light ? p.themeDark : p.themeLight); } },
+    { id: 'zoom-in', label: 'Zoom In', group: 'View', description: 'Make the whole interface 10% larger, up to 200%.', useWhen: 'Use when the person finds the interface too small.', keys: ['Mod+='], run: () => void zoomIn() },
+    { id: 'zoom-out', label: 'Zoom Out', group: 'View', description: 'Make the whole interface 10% smaller, down to 50%.', useWhen: 'Use when the person wants more on screen.', keys: ['Mod+-'], run: () => void zoomOut() },
+    { id: 'zoom-reset', label: 'Actual Size', group: 'View', description: 'Set the interface back to 100%.', useWhen: 'Use when the person wants the normal size back.', keys: ['Mod+0'], run: () => void zoomReset() },
     { id: 'terminal-toggle', label: 'Terminal', group: 'View', description: 'Show or hide the terminal dock; programs in it keep running while it is hidden.', useWhen: 'Use when the person wants a shell or the dock.', keys: ['Mod+J'], checked: () => termDock.isOpen(), run: () => termDock.toggle() },
     { id: 'terminal-new', label: 'New Terminal', group: 'View', description: 'Open a new shell tab in the terminal dock.', useWhen: 'Use when the person wants another shell.', run: () => void termDock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', description: 'Show Claude Code in a terminal tab with formtools connected, or hide the dock while it is showing.', useWhen: 'Use when the person wants Claude Code to work on their files.', keys: ['Mod+Shift+J'], checked: () => termDock.isShowing('claude'), run: () => void termDock.toggleKind('claude') },
@@ -289,7 +293,7 @@ export function startApp(): void {
   const MENUS: MenuDef[] = [
     { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', 'open-in', 'reveal'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings'] },
-    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat'] },
+    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },
     { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'go-desk'] },
     { label: 'Help', items: [{ label: 'Demos', items: DEMOS.map((d) => demoCommand(d.id)) }, '-', 'palette'] },
@@ -306,6 +310,8 @@ export function startApp(): void {
   new ResizeObserver(() => header.style.setProperty('--cv-tb-lead', `${brand.offsetWidth + bar.root.offsetWidth}px`)).observe(bar.root);
   new CaptionButtons(header, () => true);
 
+  window.addEventListener('keydown', (e) => { if (!e.defaultPrevented && scaleChord(e)) e.preventDefault(); });
+  void syncScale();
   commands.bindKeys(window, (e) => anyOverlay() || (isText(e.target) && !(e.metaKey || e.ctrlKey)) || bar.isOpen);
   header.addEventListener('click', (e) => {
     const cmd = (e.target instanceof Element ? e.target.closest<HTMLElement>('[data-cmd]') : null)?.dataset.cmd;

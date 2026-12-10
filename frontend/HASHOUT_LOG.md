@@ -2,6 +2,12 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · Interface size in Preferences, the View menu and the keys
+
+- `src/ui/settings.ts` :: Appearance, Interface size · the presets 75, 90, 100, 110, 125 and 150% as a segmented row, and "Custom size (%)" from 50 to 200 in steps of 5 with its number box. The slider applies 250 ms after it stops moving, so the dialog does not resize under the pointer on every step. Both rows are painted from `readScale()` when Preferences opens and when the scale changes elsewhere (`formai:ui-scale`); a value that is no preset leaves no segment on.
+- `src/app.ts` · "Zoom In", "Zoom Out" and "Actual Size" (`zoom-in`, `zoom-out`, `zoom-reset`, group View) in the View menu and the palette, with `Mod+=`, `Mod+-` and `Mod+0`. The keys go through `scaleChord` in a keydown listener added before `bindKeys`; it marks the event handled, so the command list does not zoom a second time, and Cmd/Ctrl with `+` (Shift on many layouts) works too. No canvas zoom used these chords: the viewer zooms with `+`, `=` and `-` alone, the screen zoom overlay is its own window. `syncScale` at start copies the shell's saved scale into the window's storage.
+- Interface text size (the older text-only setting) stays beside it.
+
 ## 0.16.0 · 2026-12-10 · the UI scale engine
 
 - `src/ui/ui-scale.ts` (new, the family's file unchanged) · presets, limits 50 to 200%, `setScale`, `zoomIn`, `zoomOut`, `zoomReset` (10% steps) and `scaleChord`. In the desktop app the shell owns the zoom (`src-tauri/HASHOUT_LOG.md`); in a browser tab the root gets CSS `zoom`, and the value is kept under `formai.uiScale`.

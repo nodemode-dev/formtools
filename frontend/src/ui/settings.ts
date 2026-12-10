@@ -8,6 +8,7 @@ import { VERSION } from '../version';
 import { EnginePanels, ShortcutsPanel } from './settings/panels';
 import { OutsideAgentsRow, refreshAgentState } from './agent-access';
 import { thirdPartyNotices } from './settings/notices';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { buttonRow, colorRow, cols, grp, note, segmentedRow, selectRow, sliderRow, toggleRow, valueRow, type Row } from './settings/rows';
 
 const RAIL_KEY = 'formtools.prefsRailCollapsed';
@@ -52,6 +53,9 @@ export class SettingsDialog {
   private readonly accent: Row<string>;
   private readonly intensity: Row<number>;
   private readonly menusRow: Row<boolean>;
+  private readonly scalePreset: Row<string>;
+  private readonly scaleCustom: Row<number>;
+  private scaleTimer = 0;
   private readonly shortcuts: ShortcutsPanel;
   private readonly engine = new EnginePanels();
   private readonly agents = new OutsideAgentsRow();
@@ -93,6 +97,11 @@ export class SettingsDialog {
     this.menusRow = toggleRow('On macOS, keep the menus in the window (next start)', (v) => {
       try { localStorage.setItem(MENUS_IN_WINDOW_KEY, v ? '1' : '0'); } catch { return; }
     }, 'menusInWindow');
+    this.scalePreset = segmentedRow('Interface size', UI_SCALE_PRESETS.map((s) => [String(Math.round(s * 100)), `${Math.round(s * 100)}%`] as const), (v) => void setScale(Number(v) / 100), 'uiScale');
+    this.scaleCustom = sliderRow('Custom size (%)', UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5, (v) => {
+      window.clearTimeout(this.scaleTimer);
+      this.scaleTimer = window.setTimeout(() => void setScale(v / 100), 250);
+    }, 'uiScaleCustom', 100);
     const lightThemes = Object.entries(THEMES).filter(([, t]) => t.light).map(([id, t]) => [id, t.label] as const);
     const darkThemes = Object.entries(THEMES).filter(([, t]) => !t.light).map(([id, t]) => [id, t.label] as const);
 
@@ -115,6 +124,8 @@ export class SettingsDialog {
           bind(selectRow('Light theme', lightThemes, (v) => this.change({ themeLight: v }), 'themeLight'), (p) => p.themeLight),
           bind(selectRow('Dark theme', darkThemes, (v) => this.change({ themeDark: v }), 'themeDark'), (p) => p.themeDark)),
         note('Match System Appearance switches between the light and dark theme chosen here when the appearance of the system changes.')),
+      grp('Interface size', this.scalePreset.el, this.scaleCustom.el,
+        note('Makes the whole window larger or smaller, from 50 to 200%. Ctrl or Cmd with +, - and 0 do the same, and the View menu has Zoom In, Zoom Out and Actual Size.')),
       grp('Text',
         bind(selectRow('Interface text size', UI_FONT_SIZES, (v) => this.change({ uiFontSize: v as UiFontSize }), 'uiFontSize'), (p) => p.uiFontSize)),
       grp('Motion',
@@ -247,6 +258,7 @@ export class SettingsDialog {
       this.syncTheme();
     });
     document.addEventListener('nm:ui-settings-changed', () => { if (this.isOpen) this.syncTheme(); });
+    document.addEventListener(UI_SCALE_EVENT, () => { if (this.isOpen) this.syncScale(); });
     this.nav.addEventListener('keydown', (e) => {
       const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
       if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -348,8 +360,15 @@ export class SettingsDialog {
     this.prefs = loadPrefs();
     for (const set of this.setters) set(this.prefs);
     this.menusRow.set(menusInWindow());
+    this.syncScale();
     this.syncTheme();
     this.disarmReset();
+  }
+
+  private syncScale(): void {
+    const pct = Math.round(readScale() * 100);
+    this.scalePreset.set(String(pct));
+    this.scaleCustom.set(pct);
   }
 
   private resolve(section?: string): string {
