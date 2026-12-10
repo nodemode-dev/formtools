@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.16.0 · 2026-12-10
+
+Grok as a fifth agent, one-click installs, sturdier starts on Windows, an interface size, new themes and a Linux menu entry.
+
+### Added
+
+- Grok (xAI's `grok` program, Grok Build) is the fifth agent beside Claude Code, Codex, Cursor and Antigravity: the dock finds it, reports its version and opens it in a tab of its own with formtools' tools attached.
+- Install buttons: a program that is not on this computer gets an Install button in the dock (More agents, and Claude Code's not-installed note) and an "Install <Program>" command in the palette. One click runs the maker's own install command in a new terminal tab that shows the command; when it ends, the dock looks again and opens the program.
+- The dock opens on Claude Code when it is installed and no tab was open.
+- Interface size: Settings, Appearance has presets of 75, 90, 100, 110, 125 and 150% and a custom size from 50 to 200%. The View menu has Zoom In, Zoom Out and Actual Size, on Ctrl or Cmd with +, - and 0. The desktop app uses the window's own page zoom, so text stays sharp, and the size is applied before the window shows.
+- Themes: formtools offers 26 themes, FORM-DARK among them, with nine light ones. For someone starting formtools for the first time the theme is FORM-DARK and the accent is FormTools' own pink (#de6c94). Everyone who already chose a theme or an accent keeps it exactly, Deep Ocean, Rose Noir, Terminal Green and High Contrast included, which leave the picker; anyone can switch to the new ones in Settings.
+- Text on the accent colour (primary buttons, the selected choice, the open Settings tab) turns black or white by contrast, so it stays readable with any accent.
+- Linux AppImage: formtools adds itself to the applications menu, with its icons, the first time it starts, says so once with a Remove button, and Settings, Integration has "Add to the applications menu (AppImage)" to turn it off or on at any time.
+- The Home side panel header has the family's layout: the FormTools mark, its name and "by nodemode.ai". About shows the version.
+
+### Fixed
+
+- Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMTOOLS_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- Windows: Claude Code starts in Chat and in its tab when it is installed as a batch file. Its instructions now go in a private file, paths with spaces are given by their short names, and a first prompt the command interpreter would refuse is typed into the tab once it is ready.
+- Windows: the terminal tab starts PowerShell when the system's command interpreter setting points nowhere.
+- Windows: the installer stops a running formtools engine before it replaces or removes files.
+- AMOLED Black is true black on every surface, panels included.
+- Restart works in an Antigravity tab.
+- The shared agent finder is version 1.2.0 and the shared dock is module 2.3.0.
+
 ## 0.15.1 · 2026-11-30
 
 A small fix release for Windows. 0.15.0 was never published, so this release also carries everything listed under 0.15.0.
