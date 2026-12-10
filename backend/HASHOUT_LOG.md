@@ -2,6 +2,13 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): Grok is the fifth agent program (`app/services/agent_programs.py`, `app/services/claude_code.py` :: `OVERRIDES`, `app/routers/terminal.py` :: `AgentBody`, `app/services/terminal.py` :: `restart`)
+
+- **The change.** `PROGRAMS` gains `grok` (the `grok` program, Grok Build), so `GET /api/agents/status` reports it and `POST /api/terminal/agent` opens it with kind `grok`; `FORMTOOLS_GROK_BIN` is its development override. Every install line now comes from the finder, so Cursor's is the PowerShell line on Windows.
+- **Its MCP entry.** Grok Build reads a project's `.mcp.json` in Claude Code's format. A Grok tab gets a folder of its own under `AgentTabs/grok`, the way an Antigravity tab does, with `formtools_tab` (`type` http, the engine's `/mcp` address and the tab's token header) written 0600 into `.mcp.json` there; other entries are kept and the entry goes when the tab closes. `TAB_FILES` names the file per kind; the kind is the name of the folder above the tab folder.
+- **Restart.** A Grok tab can be restarted like the Codex and Cursor tabs.
+- **The tests.** `tests/test_agent_programs.py` expects Grok in the status call, with a stand-in `grok` that answers its version.
+
 ## 0.16.0 (2026-12-10): the shared finder 1.2.0 (`app/services/agent_lookup.py`)
 
 - **The change.** The file is copied byte for byte from the family's version 1.2.0. Grok (`grok`) is the fifth entry of `PROGRAMS`, with its install lines (`curl -fsSL https://x.ai/cli/install.sh | bash`, Windows `irm https://x.ai/cli/install.ps1 | iex`) and folders (`~/.grok/bin`; Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`). Cursor gains its Windows install line. `install_argv` gives the words that run an install line in a terminal tab (PowerShell on Windows, the login shell elsewhere).

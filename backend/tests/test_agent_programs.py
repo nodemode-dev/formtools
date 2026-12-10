@@ -34,7 +34,7 @@ def no_programs(monkeypatch):
 
 def test_status_reports_missing_programs_with_their_install_line(client, no_programs):
     agents = client.get("/api/claude-code/status").json()["agents"]
-    assert set(agents) == {"codex", "cursor", "antigravity"}
+    assert set(agents) == {"codex", "cursor", "antigravity", "grok"}
     for kind in agents:
         assert agents[kind]["installed"] is False and agents[kind]["install"]
         assert agents[kind]["finding"] == "missing" and agents[kind]["looked"] and "was not found" in agents[kind]["said"]
@@ -193,6 +193,7 @@ ANSWERS = {
     "codex": 'case "$*" in "--version") echo "codex-cli 0.55.1";; "login status") echo "Not logged in"; exit 1;; esac',
     "cursor-agent": 'case "$*" in "--version") echo "2026.11.02-abc123";; "status") echo "Logged in as someone@example.com";; esac',
     "agy": 'case "$*" in "--version") echo "agy 1.4.2";; *) exit 1;; esac',
+    "grok": 'case "$*" in "--version") echo "grok 0.3.1";; *) exit 1;; esac',
 }
 
 
@@ -216,9 +217,10 @@ def answering(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="the stand-in programs are shell scripts")
-def test_one_call_reports_the_four_programs_with_version_and_sign_in(client, answering):
+def test_one_call_reports_the_five_programs_with_version_and_sign_in(client, answering):
     found = client.get("/api/agents/status", params={"fresh": "true"}).json()
-    assert set(found) == {"claude", "codex", "cursor", "antigravity"}
+    assert set(found) == {"claude", "codex", "cursor", "antigravity", "grok"}
+    assert (found["grok"]["installed"], found["grok"]["version"], found["grok"]["signedIn"]) == (True, "0.3.1", None)
     assert (found["claude"]["installed"], found["claude"]["version"], found["claude"]["signedIn"]) == (True, "9.8.7", True)
     assert (found["codex"]["installed"], found["codex"]["version"], found["codex"]["signedIn"]) == (True, "0.55.1", False)
     assert (found["cursor"]["installed"], found["cursor"]["version"], found["cursor"]["signedIn"]) == (True, "2026.11.02-abc123", True)
@@ -228,7 +230,7 @@ def test_one_call_reports_the_four_programs_with_version_and_sign_in(client, ans
 
 def test_one_call_reports_missing_programs_with_their_install_lines(client, no_programs):
     found = client.get("/api/agents/status", params={"fresh": "true"}).json()
-    for kind in ("claude", "codex", "cursor", "antigravity"):
+    for kind in ("claude", "codex", "cursor", "antigravity", "grok"):
         assert found[kind]["installed"] is False and found[kind]["version"] is None and found[kind]["signedIn"] is None
         assert found[kind]["install"] and found[kind]["finding"] == "missing"
 

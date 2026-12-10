@@ -12,7 +12,7 @@ from app.routers.mcp import pre_approved_names, refused_inside
 from app.services import agent_lookup, agents, terminal
 
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMTOOLS_CLAUDE_BIN",), "codex": ("FORMTOOLS_CODEX_BIN",), "cursor": ("FORMTOOLS_CURSOR_BIN",), "antigravity": ("FORMTOOLS_ANTIGRAVITY_BIN",)}
+OVERRIDES = {"claude": ("FORMTOOLS_CLAUDE_BIN",), "codex": ("FORMTOOLS_CODEX_BIN",), "cursor": ("FORMTOOLS_CURSOR_BIN",), "antigravity": ("FORMTOOLS_ANTIGRAVITY_BIN",), "grok": ("FORMTOOLS_GROK_BIN",)}
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 OTHERWISE = ""
