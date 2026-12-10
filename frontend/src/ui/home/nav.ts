@@ -83,7 +83,7 @@ export class HomeNav {
       <div class="ft-nav-wrap">
         <nav class="cv-home-nav" aria-label="Home navigation">
           <div class="ft-nav-head">
-            <div class="cv-home-brand">${brandMark(22)}<span class="ft-brand-name">formtools</span><span class="ft-brand-by" translate="no">by nodemode.ai</span></div>
+            <div class="cv-home-brand">${brandMark(26)}<span class="ft-brand-name">formtools</span><span class="ft-brand-by" translate="no">by nodemode.ai</span></div>
           </div>
           <div class="ft-nav-main">
             <button class="cv-home-nav-item is-active" type="button" data-cmd="go-home" data-tip="Home">${icon('ftHome', 16)}<span class="ft-nav-text">Home</span></button>

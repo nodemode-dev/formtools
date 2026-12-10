@@ -2,6 +2,11 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · the Home side panel header is FormDeck's
+
+- `src/ui/home/nav.ts`, `src/styles/home.css` :: `.cv-home-brand`, `.ft-brand-name`, `.ft-brand-by` · the header already carried the app's mark, its name and "by nodemode.ai"; it now has FormDeck's `fd-home-brand` measures: a 26 px mark (was 22), 10 px between the parts, a 36 px line, the name at 15 px weight 600, the byline at the 12 px muted weight 400. The header row keeps its 44 px height, so nothing under it moves.
+- About already shows the version from `src/version.ts` (`VERSION`), the constant the release bump writes; nothing changed there.
+
 ## 0.16.0 · 2026-12-10 · Interface size in Preferences, the View menu and the keys
 
 - `src/ui/settings.ts` :: Appearance, Interface size · the presets 75, 90, 100, 110, 125 and 150% as a segmented row, and "Custom size (%)" from 50 to 200 in steps of 5 with its number box. The slider applies 250 ms after it stops moving, so the dialog does not resize under the pointer on every step. Both rows are painted from `readScale()` when Preferences opens and when the scale changes elsewhere (`formai:ui-scale`); a value that is no preset leaves no segment on.
