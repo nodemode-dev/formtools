@@ -2,6 +2,11 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.16.0 · 2026-12-10 · the shared dock is module 2.3.0
+
+- `src/dock/` · every file copied whole from the family's module 2.3.0, `MANIFEST.json` included. New in the module: Grok as a further agent kind, an Install button for a program that is not on the computer (when the adapter gives `install`), and Claude Code as the tab the dock opens on when it opens with no tab and Chat was not the last tab. An adapter written for 2.2.x compiles as before.
+- The module's `CONTRACT.md` still says "Module version 2.2.1." in its first lines while its sections run to "Module 2.3.0"; the file is shared and is not edited here, so `backend/tests/test_dock_manifest.py` now looks for the section heading of the manifest's version.
+
 ## 0.15.0 · 2026-11-30 · menu-bar menus keep under the bar, take a cap and show the more-below hint
 
 Ported from FormVis 2.8.3 and 2.8.4 (FORM-MENU-OVERLAP-FIX guide 1.2.0, group C).
