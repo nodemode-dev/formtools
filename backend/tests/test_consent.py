@@ -173,7 +173,7 @@ def test_a_window_that_goes_away_while_asking_refuses(keychain, monkeypatch):
 def test_the_agents_inside_formtools_are_not_asked(keychain):
     from app.services import agents
 
-    token, path = agents.issue(8240)
+    token, path = agents.issue(8360)
     try:
         assert result(dispatch(CALL, token))[0] is False
         assert result(dispatch(CALL, "x" * 43))[0] is True
@@ -184,7 +184,7 @@ def test_the_agents_inside_formtools_are_not_asked(keychain):
 def test_blocked_stops_a_tab_of_the_app_too_and_its_reads_still_work(keychain):
     from app.services import agents, consent
 
-    token, path = agents.issue(8240)
+    token, path = agents.issue(8360)
     try:
         consent.set_access("blocked")
         error, text = result(dispatch(CALL, token))

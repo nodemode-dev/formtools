@@ -1,5 +1,5 @@
 LOOPBACK_NAMES = ("127.0.0.1", "localhost")
-WINDOW_PORTS = (5240, 5241)
+WINDOW_PORTS = (5360, 5361)
 
 REFUSAL = b'{"ok":false,"error":"formtools answers this computer\'s own window and agents only"}'
 

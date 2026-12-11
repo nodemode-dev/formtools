@@ -6,8 +6,8 @@ from app import __version__
 
 APP_NAME = "formtools"
 VERSION = __version__
-FRONTEND_PORT = 5240
-BACKEND_PORT = 8240
+FRONTEND_PORT = 5360
+BACKEND_PORT = 8360
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
 

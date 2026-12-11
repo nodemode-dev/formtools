@@ -2,8 +2,8 @@ import { cpSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
-const port = 5240;
-const engine = `http://127.0.0.1:${process.env.FORMTOOLS_PORT || '8240'}`;
+const port = 5360;
+const engine = `http://127.0.0.1:${process.env.FORMTOOLS_PORT || '8360'}`;
 const PDF_ASSETS = ['cmaps', 'standard_fonts', 'wasm'];
 const pdfRoot = resolve(__dirname, 'node_modules/pdfjs-dist');
 
@@ -40,7 +40,7 @@ export default defineConfig({
       '/mcp': { target: engine, changeOrigin: true },
     },
   },
-  preview: { host: false, port: 5241, strictPort: true },
+  preview: { host: false, port: 5361, strictPort: true },
   build: {
     target: 'es2022',
     sourcemap: true,

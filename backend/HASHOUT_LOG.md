@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.16.0 (2026-12-10): formtools moves to ports 5360, 5361 and 8360 (`app/core/config.py` :: `FRONTEND_PORT`, `BACKEND_PORT`; `app/core/guard.py` :: `WINDOW_PORTS`)
+
+- **Why.** The owner's rule: no two Form apps share a port. formtools and FormWeb both used 5240, 5241 and 8240, and FormPublisher already talks to FormWeb on 8240, so formtools is the one that moves (the family's ports list).
+- **The change.** The engine's default port is 8360 (`FORMTOOLS_PORT` still overrides it, 0 still picks a free one), the Vite window 5360 and its preview 5361, and the window-origin guard accepts those two. Every other place the numbers were written moved with them: the launcher's help, `setup/lib.sh` and the `.bat` boot, serve and doctor scripts, `setup/cli.py`, `setup/mcp_stdio.py`, the Claude Desktop extension's default URL, the desktop shell's development engine address, the demo recorder, CI's engine probe, the tests, README, CONTRIBUTING and the skills. The MCP configs in the repository and the ones `agents install` writes start `./formtools mcp` over stdio, so they hold no port and need no change. The older entries in these logs keep the ports they were written with.
+
 ## 0.16.0 (2026-12-10): an Antigravity tab can be restarted (`app/services/terminal.py` :: `restart`)
 
 - **What was wrong.** `restart` let shell, Claude Code, Codex and Cursor tabs start again but refused an Antigravity tab with "The Claude terminal has no shell to restart.", so the dock's Restart did nothing there but show that sentence. An Antigravity tab keeps its own folder and entry until it closes, so starting `agy` again in it is the same as for the others.

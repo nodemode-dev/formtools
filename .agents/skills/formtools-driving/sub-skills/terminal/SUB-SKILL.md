@@ -23,7 +23,7 @@ Commands for the person to run in the formtools folder, or for you to run in you
 | Run the MCP server as a client does (stdio) | `./formtools mcp` (starts the engine if none is running) |
 | Windows | the same commands through `formtools.bat` |
 
-Inside the formtools repository `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` already run `./formtools mcp`. `GET http://127.0.0.1:8240/api/mcp/status` reports whether a window is attached, the protocol versions, the tool count and the clients seen since the engine started.
+Inside the formtools repository `.mcp.json`, `.cursor/mcp.json` and `.codex/config.toml` already run `./formtools mcp`. `GET http://127.0.0.1:8360/api/mcp/status` reports whether a window is attached, the protocol versions, the tool count and the clients seen since the engine started.
 
 ## Reconnect checklist
 

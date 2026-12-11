@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-eef0f4?style=flat-square">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.16.0" src="https://img.shields.io/badge/status-Live%20--%20v0.16.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.16.1" src="https://img.shields.io/badge/status-Live%20--%20v0.16.1-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 ./formtools agents install                                                   # connect Claude Code, Codex, Cursor and Antigravity for your user account
 ```
 
-The `cli` commands talk to a running engine, so start formtools first (`./formtools`, then open http://127.0.0.1:5240) and keep that window open. `convert`, `resize` and `rename --apply` change files, so each one waits for your answer in the window unless Outside agents is Allowed; `info`, `list` and a rename plan only read and run without asking.
+The `cli` commands talk to a running engine, so start formtools first (`./formtools`, then open http://127.0.0.1:5360) and keep that window open. `convert`, `resize` and `rename --apply` change files, so each one waits for your answer in the window unless Outside agents is Allowed; `info`, `list` and a rename plan only read and run without asking.
 
 `.mcp.json` (read by Claude Code and Grok), `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
@@ -110,8 +110,8 @@ The `cli` commands talk to a running engine, so start formtools first (`./formto
 
 ## Under the hood
 
-- **Window:** vanilla TypeScript and Vite, on port 5240 in development.
-- **Engine:** Python and FastAPI on 127.0.0.1:8240, with 9 tool modules registered at start.
+- **Window:** vanilla TypeScript and Vite, on port 5360 in development.
+- **Engine:** Python and FastAPI on 127.0.0.1:8360, with 9 tool modules registered at start.
 - **Desktop:** a Tauri 2 shell that starts its own engine on a free port.
 - **Local:** every file is read on this computer and nothing is uploaded.
 - **Media:** FFmpeg (LGPL build) for playback, inspection and lossless clips; transcoding stays in FormEncoder.
@@ -146,10 +146,10 @@ Prefer it in your browser, or want to contribute? Run the web UI straight from t
 git clone git@github.com:nodemode-dev/formtools.git
 cd formtools
 ./formtools_oc_install     # backend venv, Python packages, frontend packages
-./formtools                # engine on :8240 and the web UI at http://127.0.0.1:5240
+./formtools                # engine on :8360 and the web UI at http://127.0.0.1:5360
 ```
 
-The engine listens on 127.0.0.1:8240 (`FORMTOOLS_PORT`). `./formtools desktop dev` opens the desktop window instead (run `./formtools install-desktop` first). On Windows use `formtools_oc_install.bat` and `formtools.bat`.
+The engine listens on 127.0.0.1:8360 (`FORMTOOLS_PORT`). `./formtools desktop dev` opens the desktop window instead (run `./formtools install-desktop` first). On Windows use `formtools_oc_install.bat` and `formtools.bat`.
 
 > [!IMPORTANT]
 > **Status:** live. FormTools is built and released for macOS, Windows and Linux. The 3D viewer needs WebGL. See [`CHANGELOG.md`](CHANGELOG.md).

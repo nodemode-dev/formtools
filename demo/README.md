@@ -54,7 +54,7 @@ npm run demo
 To record the answers again, start the engine (`./formtools backend`), then from the repository root run the recorder with the engine's Python:
 
 ```sh
-python -B scripts/demo-record.py --engine http://127.0.0.1:8240
+python -B scripts/demo-record.py --engine http://127.0.0.1:8360
 ```
 
 The engine makes its demo folders if they are missing. The recorder rewrites the data folder to `/demo` and stops without writing if any answer still names the computer it ran on.

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = os.environ.get("FORMTOOLS_PORT", "8240")
+PORT = os.environ.get("FORMTOOLS_PORT", "8360")
 DEFAULT_URL = f"http://127.0.0.1:{PORT}/mcp"
 URL = os.environ.get("FORMTOOLS_MCP_URL", DEFAULT_URL)
 session = ""
@@ -29,9 +29,9 @@ def read_version():
         pass
     try:
         with open(os.path.join(ROOT, "frontend", "package.json"), encoding="utf-8") as f:
-            return json.load(f).get("version") or "0.16.0"
+            return json.load(f).get("version") or "0.16.1"
     except (OSError, ValueError):
-        return "0.16.0"
+        return "0.16.1"
 
 
 def base():

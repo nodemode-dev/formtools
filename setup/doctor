@@ -12,7 +12,7 @@ if py="$(ft_python)"; then ok "python $("$py" -V 2>&1 | awk '{print $2}')"; else
 if [ -f "$FORMTOOLS_ROOT/backend/venv/bin/activate" ] || [ -f "$FORMTOOLS_ROOT/backend/venv/Scripts/activate" ]; then ok "backend venv"; else warn "backend venv" "run ./formtools install"; fi
 if [ -d "$FORMTOOLS_ROOT/frontend/node_modules" ]; then ok "frontend node_modules"; else warn "frontend deps" "run ./formtools install"; fi
 if command -v cargo >/dev/null 2>&1; then ok "cargo $(cargo --version | awk '{print $2}') for desktop builds"; else warn "cargo" "desktop builds need https://rustup.rs"; fi
-for port in 5240 "$(ft_port)"; do
+for port in 5360 "$(ft_port)"; do
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then warn "port $port" "already in use"; else ok "port $port free"; fi
 done
 if [ "$fail" = 0 ]; then ft_say "ready"; else ft_say "fix the FAIL lines above"; fi

@@ -21,8 +21,8 @@ use and real contributions.
 
 Clone the repository, run `./formtools_oc_install` once, then `./formtools` (on Windows,
 `formtools_oc_install.bat` and `formtools.bat`). The first installs what the engine and
-the interface need; the second starts the engine on 127.0.0.1:8240 and the window at
-http://127.0.0.1:5240. You need Python 3.12 or newer and Node.js 20.19+ or 22.12+; the
+the interface need; the second starts the engine on 127.0.0.1:8360 and the window at
+http://127.0.0.1:5360. You need Python 3.12 or newer and Node.js 20.19+ or 22.12+; the
 desktop window also needs Rust. The README's "Run it from source" section has the
 details.
 

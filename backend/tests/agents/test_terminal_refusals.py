@@ -32,7 +32,7 @@ def test_a_page_from_another_origin_cannot_open_a_terminal_even_with_the_key(bar
 
 
 def test_a_request_addressed_to_another_host_name_is_refused(bare):
-    response = bare.get("/api/terminal", headers={**window_headers(), "host": "evil.example:8240"})
+    response = bare.get("/api/terminal", headers={**window_headers(), "host": "evil.example:8360"})
     assert response.status_code >= 400
     assert "terminals" not in response.text
 
