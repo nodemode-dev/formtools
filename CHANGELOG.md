@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1 · 2026-12-10
+
+### Changed
+
+- FormTools has ports of its own: the window is on 5360 (5361 for the built preview) and the engine on 8360, which were 5240, 5241 and 8240, the same as FormWeb's. FormTools and FormWeb can now run at the same time. `FORMTOOLS_PORT` still moves the engine. The MCP entries `./formtools agents install` writes start `./formtools mcp` over stdio and hold no port, so existing agent setups keep working.
+
 ## 0.16.0 · 2026-12-10
 
 Grok as a fifth agent, one-click installs, sturdier starts on Windows, an interface size, new themes and a Linux menu entry.
