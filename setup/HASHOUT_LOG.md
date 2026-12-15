@@ -1,5 +1,13 @@
 # setup HASHOUT_LOG
 
+## 2026-12-15 · 0.17.0 · the Android build
+
+- `build_android` · FormDepth's script with formtools' names and FormVis's FFmpeg step: the window, the Android wheels, the engine staged for Chaquopy (`app`, `formtools_android.py`, `formtools_dist`, `formtools_res`), FFmpeg into `jniLibs`, the notices, then Gradle. It stops when formai-binaries has no `aarch64-linux-android` FFmpeg unless `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1`.
+- `android_wheels.py` · FormDepth's builder, with blake3 beside pydantic-core: both are maturin projects, built against Chaquopy's `libpython3.13.so` for arm64-v8a. A wheel already in the output folder is not built again.
+- `android_binaries.py` · FormVis's, reading the record at `backend/app/tools/media/record.py`; the record pins every library in `lib-aarch64-linux-android/`, so each one lands in `jniLibs` under its own name beside `libffmpeg.so` and `libffprobe.so`. The licence documents go to `android/staged/ffmpeg` for the notices.
+- `notices_android.py` · FormDepth's, with an FFmpeg section (its licence JSON, the LGPL text and formai-binaries' notices with the source offer) when the build carries FFmpeg. Texts no package ships are in `licence_texts/android/`.
+- `agents.py` · `DOCK` lists the nine tabs the adapter offers; `agents install opencode` writes the `formtools` entry into OpenCode's own `opencode.json` (under `mcp`, type `local`).
+
 ## 2026-12-10 · 0.16.0 · the shared finder is version 1.2.0
 
 - `agents.py` :: `LOOKUP_HASHES` · gains `1.2.0` with `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, the hash of `backend/app/services/agent_lookup.py` at 1.2.0 (`backend/HASHOUT_LOG.md`, the entry of this date). The older versions stay.

@@ -2,6 +2,15 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.17.0 · 2026-12-15 · Android, providers and menus
+
+- `index.html` boot script · before the first paint: `data-os` and `data-form` from the shell's `__FORM_PLATFORM__`, `has-native-menus` and `has-overlay-titlebar` on macOS in the desktop app, `has-caption-buttons` on Windows and Linux unless the shell built the window with the desktop's title bar (`__FORMTOOLS_TITLEBAR`). So macOS never draws the in-window menu bar, not for one frame and not when building the system menu fails (that is logged).
+- `src/ui/caption-buttons.ts` · the frame is decided by the shell when the window is built; the page no longer takes it off after load. Resize edges on every side and corner while the frame is off. `setDesktopTitleBar` is Linux's Use the desktop's titlebar; it replaces macOS's Menus in Window, which contract C4 removes.
+- `src/app.ts` :: `MENUS` · a Window menu (Minimize and Maximize where formtools draws the title bar, the dock, the Assistant, the Linux title bar setting). The dock commands moved there from View. Install commands for OpenCode and Ollama; Grok's reads Grok Build.
+- `src/ui/providers-page.ts`, `src/ui/assistant.ts`, `src/io/providers.ts`, `src/styles/assistant.css` · Preferences, Providers and the dock's Assistant tab. Both paint from one provider state; lists are keyed (`patchList`), so a change patches rows in place. The app ships in English only, so the new words are English.
+- `src/dock-adapter.ts` · the shared dock module (2.3.1) is hash-locked, so OpenCode and Ollama are extra kinds named by `t()` and the status label, Grok's string and the two tour sentences are overridden through `strings`, and the Assistant, Ollama and Termux tabs are the module's own-tab slots. On Android the dock offers no built-in tab (no terminals, no Chat, no desktop programs).
+- `src/io/android.ts`, `src/ui/android-dock.ts`, `src/styles/android.css` · the Android side: the save sheet for every save (`androidSave` for a file the engine wrote, `androidSaveBlob` for one the window made, `androidSaveJob` once per finished batch job), Android's picker for Open, the Termux Agents tab (only the agents Termux reports, or the two steps) and Ollama by address. A phone gets one column (no Places column, the information panel over the picture); the menu row scrolls sideways.
+
 ## 0.16.0 · 2026-12-10 · the Home side panel header is FormDeck's
 
 - `src/ui/home/nav.ts`, `src/styles/home.css` :: `.cv-home-brand`, `.ft-brand-name`, `.ft-brand-by` · the header already carried the app's mark, its name and "by nodemode.ai"; it now has FormDeck's `fd-home-brand` measures: a 26 px mark (was 22), 10 px between the parts, a 36 px line, the name at 15 px weight 600, the byline at the 12 px muted weight 400. The header row keeps its 44 px height, so nothing under it moves.

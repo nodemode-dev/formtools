@@ -68,6 +68,22 @@ The full licence texts (copyright lines, conditions and disclaimers) of everythi
 | happy-dom | 21.0.4 | MIT | test only, not shipped |
 | The three demo folders (pictures, documents, 3D models, sounds and the Demo Pixel font) | generated | Apache-2.0, own work | made on the person's computer by `backend/app/tools/demos`; nothing is bundled in the app and no third-party picture or font is used. The browser demo pages (`demo/`, `demos/family/`, `demos/bench/`) carry the engine's recorded answers for these folders in `assets/recording.js`, made by `scripts/demo-record.py` |
 
+## Android
+
+The Android app (`android/`, built by `setup/build_android`) carries its own `THIRD-PARTY-NOTICES.txt`, written by `setup/notices_android.py` from what the APK holds; Settings, About shows it there. The rows below are what it adds to or changes from the desktop table.
+
+| Component | Version | Licence | Ships in |
+| --- | --- | --- | --- |
+| Chaquopy (with the CPython runtime it embeds and the OpenSSL, SQLite, bzip2 and xz it links) | 17.2.0 (Python 3.13) | MIT, PSF-2.0, Apache-2.0, blessing, bzip2-1.0.6, 0BSD | Android app, runs the engine inside the app |
+| AndroidX AppCompat, Activity, Core, WebKit | 1.x | Apache-2.0 | Android app shell |
+| Kotlin standard library | 2.2.21 | Apache-2.0 | Android app shell |
+| NumPy, Pillow, cryptography with cffi, Brotli, zstandard, psutil | 1.26.2, 11.0.0, 42.0.8 with 1.17.1, 1.1.0, 0.23.0, 7.1.3 | BSD-3-Clause, MIT-CMU, Apache-2.0 OR BSD-3-Clause with MIT, MIT, BSD-3-Clause, BSD-3-Clause | Android app engine, Chaquopy's Android builds |
+| pydantic-core, blake3 | 2.50.5, 1.0.11 | MIT, Apache-2.0 OR CC0-1.0 | Android app engine, built for Android by `setup/android_wheels.py` |
+| wsproto | 1.2.0 | MIT | Android app engine (websockets for uvicorn) |
+| FFmpeg and ffprobe with their seven libraries (the same LGPL build, triple `aarch64-linux-android`) | the engine's record | LGPL-2.1-or-later | Android app: `libffmpeg.so`, `libffprobe.so` and the libraries in `jniLibs/arm64-v8a`, taken from formai-binaries when the APK is built and checked against the record's SHA-256; separate programs started from the app's native library folder, never linked. Source: the offer published with formai-binaries, also in the APK's notices |
+
+Not in the Android app: rawpy (LibRaw), OpenEXR, psd-tools, xxhash, libarchive, Send2Trash, keyring, ptyprocess, PyInstaller, Tauri and ExifTool.
+
 ## Trademarks
 
 Product names in `docs/encyclopedia/` and `docs/family-formats/` (XnView, XnConvert, PowerToys, Preview, VLC, OpenRaster and others) belong to their owners. They appear only to describe what those products do, as research for an independent implementation. formtools is not affiliated with or endorsed by any of them, and no code, text or artwork from them is copied into this repository.
