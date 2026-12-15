@@ -119,7 +119,8 @@
   </script>
   <script>
 (function () {
-  var r = document.documentElement, tauri = '__TAURI_INTERNALS__' in window, mac = /Mac/.test(navigator.platform);
+  var r = document.documentElement, tauri = '__TAURI_INTERNALS__' in window, mac = /Mac/.test(navigator.platform), p = window.__FORM_PLATFORM__;
+  if (p && p.os) { r.setAttribute('data-os', String(p.os)); r.setAttribute('data-form', p.form === 'tablet' || p.form === 'phone' ? p.form : 'desktop'); }
   if (tauri && mac) { r.classList.add('has-native-menus'); r.classList.add('has-overlay-titlebar'); }
   if (tauri && !mac && window.__FORMTOOLS_TITLEBAR !== 'desktop') r.classList.add('has-caption-buttons');
 })();
@@ -141,6 +142,7 @@
   <link rel="stylesheet" href="/src/dock/dock.css">
   <link rel="stylesheet" href="/src/styles/dialogs.css">
   <link rel="stylesheet" href="/src/styles/assistant.css">
+  <link rel="stylesheet" href="/src/styles/android.css">
   <link rel="stylesheet" href="/src/styles/light-mode.css">
   <link rel="stylesheet" href="/src/styles/scrollbars.css">
 </head>

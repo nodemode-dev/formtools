@@ -3,6 +3,8 @@ import { jsonLegacy } from './dock/state';
 import { api, ApiError, socketTo, type AgentRequest } from './io/api';
 import { keyed, windowKey } from './io/window-key';
 import { refreshAgentState } from './ui/agent-access';
+import { onAndroid } from './io/android';
+import { termuxTab, ollamaTab } from './ui/android-dock';
 import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
 import { toast } from './ui/toast';
@@ -119,6 +121,7 @@ async function readJson<T>(res: Response): Promise<T> {
 
 export function formtoolsDock(openSettings: () => void, openProviders: () => void = openSettings): DockAdapter<Own> {
   const assistant = assistantTab(openProviders);
+  const android = onAndroid() ? [assistant, ollamaTab(openProviders), termuxTab()] : null;
   return {
     words: {
       app: 'formtools', noun: 'files', start: './formtools', example: 'find the duplicates in this folder',
@@ -137,7 +140,7 @@ export function formtoolsDock(openSettings: () => void, openProviders: () => voi
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
     },
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [assistant] }),
+    tabs: () => (!android ? { builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [assistant] } : { builtin: [], own: android }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-hf-sort', note: 'cv-note' },
     t: (key, english) => NAMES[key] ?? english,
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },

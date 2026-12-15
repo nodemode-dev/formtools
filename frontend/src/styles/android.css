@@ -1,0 +1,20 @@
+/* Android (contract C5): the shell sets data-os and data-form before the first paint. A desktop form keeps the desktop
+   layout; a tablet keeps it at touch sizes; a phone takes the same sizes in one column. Every top-level menu stays in
+   the titlebar's row on every form factor and the row scrolls sideways when it is too narrow (contract C4). */
+:root[data-form="tablet"], :root[data-form="phone"] { --ctl-sm: 32px; --ctl-md: 40px; --ctl: 44px; --cv-titlebar-h: 48px; }
+:root[data-os="android"] .cv-titlebar { grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto; }
+:root[data-os="android"] .cv-titlebar > .cv-menubar { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+:root[data-os="android"] .cv-titlebar > .cv-menubar::-webkit-scrollbar { display: none; }
+:root[data-os="android"] .cv-menu-btn { flex: none; }
+:root[data-form="tablet"] .cv-menu-btn, :root[data-form="phone"] .cv-menu-btn { padding: 0 var(--space-3); font-size: var(--fs-14); }
+:root[data-form="tablet"] .cv-menu-item, :root[data-form="phone"] .cv-menu-item { height: 44px; font-size: var(--fs-14); }
+:root[data-form="tablet"] .cv-tt-btn, :root[data-form="phone"] .cv-tt-btn { width: 40px; height: 40px; }
+:root[data-form="tablet"] .ft-place, :root[data-form="phone"] .ft-place { height: 44px; }
+
+:root[data-form="phone"] .cv-titlebar .cv-tb-doc, :root[data-form="phone"] .cv-titlebar .cv-tb-app { display: none; }
+:root[data-form="phone"] .cv-title-tools .cv-tt-btn:not([data-cmd="settings"]) { display: none; }
+:root[data-form="phone"] .ft-browser { grid-template-columns: minmax(0, 1fr); }
+:root[data-form="phone"] .ft-places { display: none; }
+:root[data-form="phone"] .ft-vbody { grid-template-columns: minmax(0, 1fr); }
+:root[data-form="phone"] .ft-info { position: absolute; inset: auto 0 0 0; max-height: 50%; overflow-y: auto; z-index: var(--z-raised); }
+:root[data-form="phone"] .ft-tool-page, :root[data-form="phone"] .ft-util-view { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

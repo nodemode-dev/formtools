@@ -1,3 +1,4 @@
+import { androidSaveBlob, onAndroid } from '../../io/android';
 import { api } from '../../io/api';
 import { baseName, fmtBytes, HASH_ALGOS, utilApi, type HashItem, type VerifyItem, type VerifyResult } from '../../io/util-api';
 import { el, escapeHtml, patchList, q, setClass, setDisabled, setHidden, setText } from '../dom';
@@ -124,7 +125,9 @@ export class ChecksumsView {
     let common = dirs.length ? dirs[0].length : 0;
     for (const d of dirs) { let k = 0; while (k < common && k < d.length && d[k] === dirs[0][k]) k += 1; common = k; }
     const text = this.items.map((i) => `${i.hashes[algo]}  ${i.path.split(/[\\/]/).slice(common).join('/')}`).join('\n') + '\n';
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    const blob = new Blob([text], { type: 'text/plain' });
+    if (onAndroid()) { void androidSaveBlob(blob, SUM_NAME[algo] ?? 'CHECKSUMS'); return; }
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = SUM_NAME[algo] ?? 'CHECKSUMS';

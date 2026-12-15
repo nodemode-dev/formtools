@@ -1,3 +1,4 @@
+import { androidSaveJob } from '../../io/android';
 import { api, type ActionDef, type ActionUse, type BatchInputs, type PlanItem, type Preset } from '../../io/api';
 import { el, escapeHtml, patchList, q, setClass, setHidden, setText, setValue } from '../dom';
 import { icon } from '../icons';
@@ -220,6 +221,7 @@ export class BatchTool {
       this.jobs.track(job, (j) => {
         setText(state, j.state === 'running' ? `${j.done} of ${j.total}` : j.state === 'done' ? `Done: ${j.done} files${j.errors.length ? `, ${j.errors.length} errors` : ''}` : j.state === 'failed' ? 'Failed' : 'Stopped');
         if (j.state !== 'running') { btn.disabled = false; this.done(); }
+        void androidSaveJob(j).then((said) => { if (said) toast(said); });
       });
     } catch (e) {
       btn.disabled = false;

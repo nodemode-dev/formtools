@@ -1,3 +1,4 @@
+import { androidSave, onAndroid } from '../io/android';
 import { api, type Entry, type ImageInfo, type Label, type MediaInfo, type Tag, type TransformOp } from '../io/api';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setHidden, setText, type Disposer } from './dom';
 import { icon } from './icons';
@@ -650,6 +651,7 @@ export class Viewer {
       this.stamps.set(e.path, (this.stamps.get(e.path) ?? 0) + 1);
       toast(r.lossless_used ? 'Saved without re-encoding.' : 'Saved at full quality.');
       void this.show(this.index);
+      if (onAndroid()) void androidSave(e.path, e.name);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The change was not saved.', 'error');
     }
