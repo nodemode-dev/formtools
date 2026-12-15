@@ -29,7 +29,7 @@ def is_android() -> bool:
 
 
 def not_on_android(what: str) -> str:
-    return f"{what} is not available in formtools for Android. Use formtools on a computer for it."
+    return f"Not available in formtools for Android: {what}. Use formtools on a computer for it."
 
 
 def resource_dir() -> Path:
@@ -40,6 +40,9 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def notices_path() -> Path:
+    raw = os.environ.get("FORMTOOLS_NOTICES", "").strip()
+    if raw:
+        return Path(raw)
     return (resource_dir() if frozen() else REPO_DIR) / NOTICES_NAME
 
 

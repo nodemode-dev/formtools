@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.core import config, errors, registry, runtime
+from app.core import android, config, errors, registry, runtime
 from app.core.guard import HostGuard
 from app.core.window_key import WindowKeyGuard
 from app.routers import agents as agents_router, claude_code, fs, jobs, live, mcp, providers, system, terminal
@@ -52,6 +52,8 @@ def build() -> FastAPI:
     if dist is not None:
         app.mount("/", StaticFiles(directory=str(dist), html=True), name="ui")
     app.add_middleware(WindowKeyGuard)
+    if config.is_android():
+        app.add_middleware(android.AndroidGuard)
     app.add_middleware(HostGuard)
     return app
 
