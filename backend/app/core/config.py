@@ -24,6 +24,14 @@ def frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+def is_android() -> bool:
+    return os.environ.get("FORMTOOLS_PLATFORM") == "android" or hasattr(sys, "getandroidapilevel")
+
+
+def not_on_android(what: str) -> str:
+    return f"{what} is not available in formtools for Android. Use formtools on a computer for it."
+
+
 def resource_dir() -> Path:
     return Path(getattr(sys, "_MEIPASS", BACKEND_DIR))
 

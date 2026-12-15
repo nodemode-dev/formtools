@@ -9,7 +9,7 @@ from app.core import config, errors, registry, runtime
 from app.core.guard import HostGuard
 from app.core.window_key import WindowKeyGuard
 from app.routers import agents as agents_router, claude_code, fs, jobs, live, mcp, system, terminal
-from app.services import agents, claude_code as claude_service, terminal as terminal_service
+from app.services import agents, claude_code as claude_service, keys, terminal as terminal_service
 
 log = logging.getLogger("formtools")
 
@@ -18,6 +18,8 @@ log = logging.getLogger("formtools")
 async def lifespan(_: FastAPI):
     data = config.data_dir()
     runtime.start_logging(data)
+    if not config.is_android():
+        keys.start()
     for name, reason in registry.failed().items():
         log.error("tool %s is not available: %s", name, reason)
     agents.clear()
