@@ -179,7 +179,8 @@
   --z-account-panel: 10500;
   --z-overlay: 50000;     /* full-screen editors */
   --z-overlay-modal: 60000;
-  --z-debug: 100000;      /* development only */
+  --z-window-edge: 60100; /* the frameless window's resize edges, above every layer */
+  --z-debug: 100000;     /* development only */
 }
 
 :root[data-oled] {

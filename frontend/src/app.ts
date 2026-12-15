@@ -8,7 +8,7 @@ import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
 import { MenuBar, type MenuDef } from './ui/menu';
 import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
-import { CaptionButtons } from './ui/caption-buttons';
+import { CaptionButtons, linuxDesktop, setDesktopTitleBar, titleBarMode, wantsCustomTitleBar } from './ui/caption-buttons';
 import { HomeScreen } from './ui/home';
 import { Browser } from './ui/browser';
 import { Viewer } from './ui/viewer';
@@ -280,12 +280,15 @@ export function startApp(): void {
     { id: 'terminal-new', label: 'New Terminal', group: 'View', description: 'Open a new shell tab in the terminal dock.', useWhen: 'Use when the person wants another shell.', run: () => void termDock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', group: 'View', description: 'Show Claude Code in a terminal tab with formtools connected, or hide the dock while it is showing.', useWhen: 'Use when the person wants Claude Code to work on their files.', keys: ['Mod+Shift+J'], checked: () => termDock.isShowing('claude'), run: () => void termDock.toggleKind('claude') },
     { id: 'claude-chat', label: 'Chat with Claude', group: 'View', description: 'Show the Chat tab in the terminal dock, or hide the dock while it is showing.', useWhen: 'Use when the person wants to ask Claude about their files in a chat.', keys: ['Mod+Alt+J'], checked: () => termDock.isShowing('chat'), run: () => void termDock.toggleKind('chat') },
-    ...([['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']] as const).map(([kind, name]) => ({
+    ...([['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']] as const).map(([kind, name]) => ({
       id: `install-${kind}`, label: `Install ${name}`, group: 'View', description: `Run the maker's install command for ${name} in a new terminal tab, which shows the command.`, useWhen: `Use when the person wants ${name} on this computer.`, run: () => void termDock.install(kind),
     })),
     { id: 'settings', label: 'Preferences...', group: 'formtools', description: 'Open Preferences.', useWhen: 'Use when the person wants to change a setting.', keys: ['Mod+,'], run: () => settings.open() },
     { id: 'providers', label: 'Providers...', group: 'formtools', description: 'Open Preferences at Providers: the language model the Assistant uses, its address, model and key.', useWhen: 'Use when the person wants to set up OpenCode, Anthropic, OpenAI, Ollama or another model provider.', run: () => settings.open('Providers') },
-    { id: 'assistant', label: 'Assistant', group: 'View', description: 'Show the Assistant tab in the dock, which asks the chosen language model provider to work through formtools\' commands.', useWhen: 'Use when the person wants to ask a model of their own choosing for help.', checked: () => termDock.isOpen() && [...shell.querySelectorAll('.ft-dock-tab.is-app.is-on')].some((tab) => tab.textContent?.trim() === 'Assistant'), run: () => showAssistant() },
+    { id: 'window-minimize', label: 'Minimize', group: 'Window', description: 'Minimize the formtools window.', useWhen: 'Use when the person wants the window out of the way.', enabled: () => inDesktop(), run: () => void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().minimize()).catch(() => undefined) },
+    { id: 'window-maximize', label: 'Maximize or Restore', group: 'Window', description: 'Make the formtools window fill the screen, or bring it back to its size.', useWhen: 'Use when the person wants more room or the window back.', enabled: () => inDesktop(), run: () => void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().toggleMaximize()).catch(() => undefined) },
+    { id: 'desktop-titlebar', label: "Use the Desktop's Titlebar", group: 'Window', description: "Linux: keep the desktop's own titlebar with the menus in a row under it, instead of formtools' titlebar.", useWhen: "Use when the person prefers the desktop's window frame.", enabled: () => linuxDesktop(), checked: () => titleBarMode() === 'desktop', run: () => void setDesktopTitleBar(titleBarMode() !== 'desktop').then(() => { captions.sync(); menus?.refresh(); }) },
+    { id: 'assistant', label: 'Assistant', group: 'Window', description: 'Show the Assistant tab in the dock, which asks the chosen language model provider to work through formtools\' commands.', useWhen: 'Use when the person wants to ask a model of their own choosing for help.', checked: () => termDock.isOpen() && [...shell.querySelectorAll('.ft-dock-tab.is-app.is-on')].some((tab) => tab.textContent?.trim() === 'Assistant'), run: () => showAssistant() },
     { id: 'undo', label: 'Undo', group: 'Edit', description: 'Undo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('undo') },
     { id: 'redo', label: 'Redo', group: 'Edit', description: 'Redo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Shift+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('redo') },
     { id: 'cut', label: 'Cut', group: 'Edit', description: 'Cut the selected text.', useWhen: 'Use in text fields.', keys: ['Mod+X'], enabled: () => isText(document.activeElement), run: () => document.execCommand('cut') },
@@ -302,22 +305,24 @@ export function startApp(): void {
   const MENUS: MenuDef[] = [
     { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', 'open-in', 'reveal'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings', 'providers'] },
-    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat', 'assistant'] },
+    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },
     { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'go-desk'] },
+    { label: 'Window', items: [...(wantsCustomTitleBar() || linuxDesktop() ? ['window-minimize', 'window-maximize', '-'] : []), 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat', 'assistant', ...(linuxDesktop() ? ['-', 'desktop-titlebar'] : [])] },
     { label: 'Help', items: [{ label: 'Demos', items: DEMOS.map((d) => demoCommand(d.id)) }, '-', 'palette'] },
   ];
 
   let menus: NativeMenus | null = null;
   if (wantsNativeMenus()) {
     menus = new NativeMenus(commands, MENUS);
-    void menus.build().catch(() => { document.documentElement.classList.remove('has-native-menus'); });
+    void menus.build().catch((err) => { console.error('formtools: the macOS menu bar could not be built; the in-window menu bar stays hidden on macOS', err); });
   }
   const bar = new MenuBar(commands, MENUS, overlay);
   q(header, '.ft-tb-brand').after(bar.root);
   const brand = q<HTMLElement>(header, '.ft-tb-brand');
   new ResizeObserver(() => header.style.setProperty('--cv-tb-lead', `${brand.offsetWidth + bar.root.offsetWidth}px`)).observe(bar.root);
-  new CaptionButtons(header, () => true);
+  const captions = new CaptionButtons(header);
+  settings.onTitleBar(() => captions.sync());
 
   window.addEventListener('keydown', (e) => { if (!e.defaultPrevented && scaleChord(e)) e.preventDefault(); });
   void syncScale();

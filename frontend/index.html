@@ -117,6 +117,13 @@
   r.style.setProperty('--ft-dock-wsize', w + 'px');
 })();
   </script>
+  <script>
+(function () {
+  var r = document.documentElement, tauri = '__TAURI_INTERNALS__' in window, mac = /Mac/.test(navigator.platform);
+  if (tauri && mac) { r.classList.add('has-native-menus'); r.classList.add('has-overlay-titlebar'); }
+  if (tauri && !mac && window.__FORMTOOLS_TITLEBAR !== 'desktop') r.classList.add('has-caption-buttons');
+})();
+  </script>
   <link rel="stylesheet" href="/src/styles/fonts.css">
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/shell.css">

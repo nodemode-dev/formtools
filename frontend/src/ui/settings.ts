@@ -3,7 +3,7 @@ import { icon } from './icons';
 import type { Commands } from './commands';
 import { applyUiPrefs, loadPrefs, updatePrefs, UI_FONT_SIZES, type Prefs, type UiFontSize } from './prefs';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES, STORAGE_KEY } from './themes';
-import { MENUS_IN_WINDOW_KEY, menusInWindow } from './native-menu';
+import { linuxDesktop, setDesktopTitleBar, titleBarMode } from './caption-buttons';
 import { VERSION } from '../version';
 import { EnginePanels, ShortcutsPanel } from './settings/panels';
 import { OutsideAgentsRow, refreshAgentState } from './agent-access';
@@ -53,7 +53,8 @@ export class SettingsDialog {
   private readonly grid: HTMLElement;
   private readonly accent: Row<string>;
   private readonly intensity: Row<number>;
-  private readonly menusRow: Row<boolean>;
+  private readonly titleBarRow: Row<boolean>;
+  private readonly titleBarHooks: Array<() => void> = [];
   private readonly scalePreset: Row<string>;
   private readonly scaleCustom: Row<number>;
   private scaleTimer = 0;
@@ -95,9 +96,9 @@ export class SettingsDialog {
     this.grid.innerHTML = themeSwatchesHtml();
     this.accent = colorRow('Accent colour', (hex) => { setAccent(hex); this.syncTheme(); }, 'accentColor');
     this.intensity = sliderRow('Accent intensity', 0, 1.5, 0.05, (v) => setIntensity(v), 'intensity', 1);
-    this.menusRow = toggleRow('On macOS, keep the menus in the window (next start)', (v) => {
-      try { localStorage.setItem(MENUS_IN_WINDOW_KEY, v ? '1' : '0'); } catch { return; }
-    }, 'menusInWindow');
+    this.titleBarRow = toggleRow("Use the desktop's titlebar", (v) => {
+      void setDesktopTitleBar(v).then((on) => { this.titleBarRow.set(on); for (const fn of this.titleBarHooks) fn(); });
+    }, 'desktopTitleBar');
     this.scalePreset = segmentedRow('Interface size', UI_SCALE_PRESETS.map((s) => [String(Math.round(s * 100)), `${Math.round(s * 100)}%`] as const), (v) => void setScale(Number(v) / 100), 'uiScale');
     this.scaleCustom = sliderRow('Custom size (%)', UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5, (v) => {
       window.clearTimeout(this.scaleTimer);
@@ -157,7 +158,7 @@ export class SettingsDialog {
       grp('Global shortcuts and screen tools', slot('desk')));
 
     this.add('Integration',
-      grp('Menus', this.menusRow.el, slot('appmenu')),
+      grp('Menus', ...(linuxDesktop() ? [this.titleBarRow.el, note("On, the window keeps the desktop's own titlebar and the menus sit in a row under it. Off, formtools draws one titlebar with the menus, the title and the window buttons. formtools remembers the choice for every start.")] : []), slot('appmenu')),
       grp('Outside agents', this.agents.el),
       grp('Open in its app', note('Open in its app hands a file to the Form app that makes it through FormPortal when FormPortal is installed, and to the system\'s default app otherwise.')),
       grp('File manager menu', slot('osmenu')));
@@ -363,7 +364,7 @@ export class SettingsDialog {
   private sync(): void {
     this.prefs = loadPrefs();
     for (const set of this.setters) set(this.prefs);
-    this.menusRow.set(menusInWindow());
+    this.titleBarRow.set(titleBarMode() === 'desktop');
     this.syncScale();
     this.syncTheme();
     this.disarmReset();
@@ -470,6 +471,8 @@ export class SettingsDialog {
   }
 
   get isOpen(): boolean { return !this.root.hidden; }
+
+  onTitleBar(fn: () => void): void { this.titleBarHooks.push(fn); }
 
   mount(slot: string, node: HTMLElement, onOpen?: () => void): void {
     this.pages.querySelector(`[data-slot="${slot}"]`)?.replaceWith(node);
