@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core import config, errors, registry, runtime
 from app.core.guard import HostGuard
 from app.core.window_key import WindowKeyGuard
-from app.routers import agents as agents_router, claude_code, fs, jobs, live, mcp, system, terminal
+from app.routers import agents as agents_router, claude_code, fs, jobs, live, mcp, providers, system, terminal
 from app.services import agents, claude_code as claude_service, keys, terminal as terminal_service
 
 log = logging.getLogger("formtools")
@@ -45,6 +45,7 @@ def build() -> FastAPI:
     app.include_router(claude_code.router)
     app.include_router(claude_code.window_router)
     app.include_router(jobs.router)
+    app.include_router(providers.router)
     for router in registry.routers():
         app.include_router(router)
     dist = config.dist_dir()
