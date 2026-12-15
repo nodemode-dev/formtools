@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormTools</string>
+    <string name="engine_failed">formtools could not start its engine: %1$s</string>
+    <string name="webview_old">formtools needs a newer Android System WebView. Update it from the Play Store, then open formtools again.</string>
+    <string name="open_failed">formtools could not take that file. It takes files shared from another app, up to 1 GiB each.</string>
+    <string name="saved">Saved as %1$s.</string>
+    <string name="save_failed">formtools could not save that file there.</string>
+</resources>
