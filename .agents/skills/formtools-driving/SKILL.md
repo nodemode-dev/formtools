@@ -47,7 +47,13 @@ formtools runs on this computer as an engine with a window. Its MCP server, name
 
 Each sub-skill is `sub-skills/[name]/SUB-SKILL.md` next to this file.
 
-- `terminal`: the terminal dock, Claude Code and the Chat in the window, what an agent may do there, and what to ask the person to run.
+- `terminal`: the terminal dock, Claude Code and the Chat in the window, the other agent tabs and the Assistant, Android's dock, what an agent may do there, and what to ask the person to run.
+
+## Android, providers and menus
+
+- formtools for Android runs the same engine inside the app; other Form apps signed with the same key find it through its engine provider (`/mcp` on its loopback address). There it works on files in the app's own storage: files come in from Android's picker or from other apps, and every save goes through Android's save sheet. Terminal tabs, agent installs, the hosts file and environment variables, Who Has This Open, ExifTool, the trash, XXH64, camera RAW, OpenEXR and 7z, RAR and ISO archives answer with a sentence that starts "Not available in formtools for Android"; pass it on and stop.
+- The person's language model provider (OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or their own) is set in Preferences, Providers and only the window changes it or its key. No tool reads a key.
+- Every command in the window's menus (File, Edit, View, Tools, Desktop, Window, Help) is in `list_commands`, except the window-only ones.
 
 ## Troubleshooting
 

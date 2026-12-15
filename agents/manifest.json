@@ -94,6 +94,7 @@
     {
       "name": "formtools-harness",
       "sub_skills": [
+        "android-providers-menus",
         "terminal-operator"
       ]
     }
