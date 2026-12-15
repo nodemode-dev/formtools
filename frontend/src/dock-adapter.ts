@@ -3,6 +3,7 @@ import { jsonLegacy } from './dock/state';
 import { api, ApiError, socketTo, type AgentRequest } from './io/api';
 import { keyed, windowKey } from './io/window-key';
 import { refreshAgentState } from './ui/agent-access';
+import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
 import { toast } from './ui/toast';
 
@@ -114,7 +115,8 @@ async function readJson<T>(res: Response): Promise<T> {
   return body;
 }
 
-export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
+export function formtoolsDock(openSettings: () => void, openProviders: () => void = openSettings): DockAdapter<Own> {
+  const assistant = assistantTab(openProviders);
   return {
     words: {
       app: 'formtools', noun: 'files', start: './formtools', example: 'find the duplicates in this folder',
@@ -128,7 +130,7 @@ export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
     isDockChord: (e) => platformMod(e) && !e.shiftKey && !e.altKey,
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => platformMod(e),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'], own: [assistant] }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-hf-sort', note: 'cv-note' },
     t: (_key, english) => english,
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },

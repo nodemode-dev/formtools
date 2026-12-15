@@ -21,6 +21,7 @@ const SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ['Viewer', 'ftViewer'],
   ['Desktop utilities', 'ftDesk'],
   ['Integration', 'ftFamily'],
+  ['Providers', 'pfPlugins'],
   ['Keyboard shortcuts', 'pfTools'],
   ['Privacy and data', 'pfFile'],
   ['Engine', 'pfPerformance'],
@@ -160,6 +161,9 @@ export class SettingsDialog {
       grp('Outside agents', this.agents.el),
       grp('Open in its app', note('Open in its app hands a file to the Form app that makes it through FormPortal when FormPortal is installed, and to the system\'s default app otherwise.')),
       grp('File manager menu', slot('osmenu')));
+
+    this.add('Providers',
+      grp('Language model', slot('providers')));
 
     this.add('Keyboard shortcuts',
       grp('Shortcuts', note('Read only. The list comes from the command catalogue, the same one the command palette and the menus use.'), this.shortcuts.el));

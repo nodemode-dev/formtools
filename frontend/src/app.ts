@@ -24,6 +24,7 @@ import { DeskPage } from './ui/desk/page';
 import { DeskPrefs } from './ui/desk/prefs';
 import { ContextMenuPanel } from './ui/osmenu';
 import { AppMenuRow } from './ui/desktop-entry';
+import { ProvidersPage } from './ui/providers-page';
 import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { desk, type DeskCaps } from './io/desk';
 import { addRecent, loadPrefs } from './ui/prefs';
@@ -64,7 +65,11 @@ export function startApp(): void {
   const area = q(shell, '.ft-stage-area');
   const status = new StatusBar();
   shell.appendChild(status.root);
-  const termDock = new Dock(formtoolsDock(() => settings.open('Integration')));
+  const termDock = new Dock(formtoolsDock(() => settings.open('Integration'), () => settings.open('Providers')));
+  const showAssistant = (): void => {
+    if (!termDock.isOpen()) termDock.toggle(true, 'none');
+    [...shell.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')].find((tab) => tab.textContent?.trim() === 'Assistant')?.click();
+  };
   const dockButtons: Array<[HTMLElement, () => boolean]> = [
     [q(header, '[data-cmd="claude-code"]'), () => termDock.isShowing('claude')],
     [q(header, '[data-cmd="terminal-toggle"]'), () => termDock.isOpen()],
@@ -191,6 +196,8 @@ export function startApp(): void {
   settings.mount('osmenu', osMenu.root, () => osMenu.refresh());
   const appMenu = new AppMenuRow();
   settings.mount('appmenu', appMenu.root, () => appMenu.refresh());
+  const providersPage = new ProvidersPage();
+  settings.mount('providers', providersPage.root, () => providersPage.refresh());
   const openDesk = (section: string): void => {
     if (page !== 'tool' && page !== 'util' && page !== 'desk') toolReturn = page;
     deskPage.show(section);
@@ -277,6 +284,8 @@ export function startApp(): void {
       id: `install-${kind}`, label: `Install ${name}`, group: 'View', description: `Run the maker's install command for ${name} in a new terminal tab, which shows the command.`, useWhen: `Use when the person wants ${name} on this computer.`, run: () => void termDock.install(kind),
     })),
     { id: 'settings', label: 'Preferences...', group: 'formtools', description: 'Open Preferences.', useWhen: 'Use when the person wants to change a setting.', keys: ['Mod+,'], run: () => settings.open() },
+    { id: 'providers', label: 'Providers...', group: 'formtools', description: 'Open Preferences at Providers: the language model the Assistant uses, its address, model and key.', useWhen: 'Use when the person wants to set up OpenCode, Anthropic, OpenAI, Ollama or another model provider.', run: () => settings.open('Providers') },
+    { id: 'assistant', label: 'Assistant', group: 'View', description: 'Show the Assistant tab in the dock, which asks the chosen language model provider to work through formtools\' commands.', useWhen: 'Use when the person wants to ask a model of their own choosing for help.', checked: () => termDock.isOpen() && [...shell.querySelectorAll('.ft-dock-tab.is-app.is-on')].some((tab) => tab.textContent?.trim() === 'Assistant'), run: () => showAssistant() },
     { id: 'undo', label: 'Undo', group: 'Edit', description: 'Undo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('undo') },
     { id: 'redo', label: 'Redo', group: 'Edit', description: 'Redo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Shift+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('redo') },
     { id: 'cut', label: 'Cut', group: 'Edit', description: 'Cut the selected text.', useWhen: 'Use in text fields.', keys: ['Mod+X'], enabled: () => isText(document.activeElement), run: () => document.execCommand('cut') },
@@ -292,8 +301,8 @@ export function startApp(): void {
 
   const MENUS: MenuDef[] = [
     { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', 'open-in', 'reveal'] },
-    { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings'] },
-    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat'] },
+    { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings', 'providers'] },
+    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat', 'assistant'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },
     { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'go-desk'] },
     { label: 'Help', items: [{ label: 'Demos', items: DEMOS.map((d) => demoCommand(d.id)) }, '-', 'palette'] },
