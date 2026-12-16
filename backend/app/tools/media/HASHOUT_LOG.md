@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## v0.17.1 (2026-12-16): the record names ffmpeg-7.1.5-3, with the Android build
+
+- `record.py` :: `RELEASE`, `FILES` · formai-binaries published `ffmpeg-7.1.5-3`: the four desktop builds of 7.1.5-2 byte for byte (same files, same SHA-256, archive names that carry the new release) plus `aarch64-linux-android`. `RELEASE` is `7.1.5-3` and `FILES` gains `aarch64-linux-android` with the nine files of the published `ffmpeg-licence.json` (the two programs and the seven libraries in `lib-aarch64-linux-android/`). The desktop pins are unchanged. Edited by hand; every target now equals the published record's files and hashes.
+- Effect: `setup/android_binaries.py` no longer exits 3, so `setup/build_android` carries FFmpeg without `FORMAI_ANDROID_ALLOW_MISSING_BINARIES`. The desktop download now goes to the per-person folder `formcut-binaries/ffmpeg-7.1.5-3`; a 7.1.5-2 folder left from before is not read again and can be deleted. `NOTICE.md` and the FFmpeg section of `THIRD-PARTY-NOTICES.txt` name the new release (edited by hand, as `setup/notices.py` would write them).
+- Checked by running: `setup/android_binaries.py` against the real release placed `libffmpeg.so`, `libffprobe.so` (AArch64 PIEs) and the seven libraries with every hash matching; `fetch.fetch()` on Linux x86_64 into a temporary `XDG_DATA_HOME` installed the build and `ffmpeg -version` printed 7.1.5.
+
 ## Unreleased (2026-11-19): the ffmpeg download tries two addresses
 
 - `fetch.py` :: `SOURCES`, `sources`, `fetch` · The binaries repository is being renamed from `nodemode-dev/formcut-binaries` to `nodemode-dev/formai-binaries`. `SOURCES` is now the ordered pair, the new address first and the old one second, as in formcut and formdam. `sources()` returns one archive address per entry; `FORMCUT_FFMPEG_RELEASE`, when set, is still the only source. `fetch()` loops: an address that does not answer, or whose bytes do not match the recorded SHA-256 (`_install` raises and places nothing), moves on to the next; when every address fails it raises one error naming each. The release tag, the asset names, the shared per-person install folder `formcut-binaries/ffmpeg-<release>` (`folder()`) and the variable names did not change, and `record.py` (a copy of formvis's pins) is untouched. The SHA-256 record is the same for both addresses.

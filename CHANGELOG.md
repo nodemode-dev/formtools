@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.1 · 2026-12-16
+
+A small fix release.
+
+### Fixed
+
+- Android: video and audio work in the Android app, which now carries FFmpeg and ffprobe from the published FFmpeg 7.1.5 release. Before, that release had no Android build, so the app could be built only without them.
+- The FFmpeg that formtools downloads on macOS, Windows and Linux comes from the same new release. The programs are the same as before; it is placed in a new folder beside the old one.
+
 ## 0.17.0 · 2026-12-15
 
 formtools for Android, language model providers with an Assistant, OpenCode and Ollama in the dock, and formtools' own title bar on Windows and Linux.
