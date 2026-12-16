@@ -22177,10 +22177,10 @@ Source: https://exiftool.org/
 Note: Not bundled. When no exiftool is on PATH the engine downloads, on request, the npm packages exiftool-vendored.pl 13.60.0 and exiftool-vendored.exe 13.60.0 (their packaging is MIT, by Matthew McEachen), checks the registry's sha512 integrity and runs ExifTool as a separate process. ExifTool by Phil Harvey is free software under the same terms as Perl itself: the GNU General Public License version 1 or later, or the Artistic License; both texts are at https://dev.perl.org/licenses/. An exiftool already on PATH is used instead and keeps its own licence.
 
 ==============================================================================
-binary: ffmpeg 7.1.5-2
+binary: ffmpeg 7.1.5-3
 Licence: LGPL-2.1-or-later
-Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2
-Note: Not bundled. When no ffmpeg is on PATH the engine downloads this LGPL build (--disable-gpl --disable-nonfree --disable-version3; libvpx and libopus BSD-3-Clause) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2 and runs it as a separate process. That release carries its own THIRD-PARTY-NOTICES.txt, the LGPL-2.1 licence text and the source code offer; the LGPL-2.1 text is also at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. An ffmpeg already on PATH is used instead and keeps its own licence.
+Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3
+Note: Not bundled. When no ffmpeg is on PATH the engine downloads this LGPL build (--disable-gpl --disable-nonfree --disable-version3; libvpx and libopus BSD-3-Clause) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3 and runs it as a separate process. That release carries its own THIRD-PARTY-NOTICES.txt, the LGPL-2.1 licence text and the source code offer; the LGPL-2.1 text is also at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt. An ffmpeg already on PATH is used instead and keeps its own licence.
 
 ==============================================================================
 Shared licence texts
