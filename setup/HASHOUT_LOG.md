@@ -1,5 +1,9 @@
 # setup HASHOUT_LOG
 
+## 2026-12-16 · 0.17.2 · the Chaquopy runtime has a second source and a pinned hash
+
+- `android_wheels.py` · `TARGET_URLS`, `TARGET_SHA256`, `target()`: in the first suite release run, 37 Android builds fetched the same Chaquopy runtime zip from Maven Central at once, and Maven Central answered 429 Too Many Requests, so formtools' APK was not built. `target()` now tries Maven Central and then Google's mirror of it, which serves the identical file, and refuses either copy unless its SHA-256 matches the one pinned for Chaquopy's Python 3.13.16-0.
+
 ## 2026-12-15 · 0.17.0 · the Android build
 
 - `build_android` · FormDepth's script with formtools' names and FormVis's FFmpeg step: the window, the Android wheels, the engine staged for Chaquopy (`app`, `formtools_android.py`, `formtools_dist`, `formtools_res`), FFmpeg into `jniLibs`, the notices, then Gradle. It stops when formai-binaries has no `aarch64-linux-android` FFmpeg unless `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1`.
