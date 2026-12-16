@@ -1,3 +1,4 @@
+import { androidSaveJob } from '../../io/android';
 import { api, type BatchOutput } from '../../io/api';
 import { el, q, setHidden, setText } from '../dom';
 import { icon } from '../icons';
@@ -86,6 +87,7 @@ export class ResizeTool {
       this.jobs.track(job, (j) => {
         setText(state, j.state === 'running' ? `${j.done} of ${j.total}` : j.state === 'done' ? `Done: ${j.done} files${j.errors.length ? `, ${j.errors.length} errors` : ''}` : j.state === 'failed' ? 'Failed' : 'Stopped');
         if (j.state !== 'running') { btn.disabled = false; this.done(); }
+        void androidSaveJob(j).then((said) => { if (said) toast(said); });
       });
     } catch (e) {
       btn.disabled = false;

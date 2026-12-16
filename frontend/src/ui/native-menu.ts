@@ -1,13 +1,10 @@
 import type { Commands } from './commands';
 import type { MenuDef, MenuItem } from './menu';
 
-export const MENUS_IN_WINDOW_KEY = 'formtools.menusInWindow';
-
-export function menusInWindow(): boolean {
-  try { return localStorage.getItem(MENUS_IN_WINDOW_KEY) === '1'; } catch { return false; }
-}
-
-export const wantsNativeMenus = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform) && !menusInWindow();
+/** Contract C4: macOS uses the system menu bar only. The boot script in index.html marks the root `has-native-menus` from
+ *  the platform before the first paint, so the in-window menu bar never draws on macOS, not even when building the
+ *  system menu fails (that is logged instead). */
+export const wantsNativeMenus = (): boolean => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform);
 
 export function accelerator(combo: string | undefined): string | null {
   if (!combo) return null;
@@ -86,7 +83,6 @@ export class NativeMenus {
     const menu = await api.Menu.new({ items: top as never[] });
     await menu.setAsAppMenu();
     this.items = items;
-    document.documentElement.classList.add('has-native-menus');
   }
 
   private enabled(id: string): boolean {

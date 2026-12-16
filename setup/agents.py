@@ -21,7 +21,7 @@ LAUNCHER = "formtools"
 MANIFEST = os.path.join(ROOT, "agents", "manifest.json")
 MANIFEST_REL = "agents/manifest.json"
 APP = "formtools"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "shell", "claude", "codex", "cursor", "antigravity", "grok"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "shell", "claude", "codex", "opencode", "grok", "cursor", "antigravity", "ollama"]}
 DOCK_DIR = os.path.join(ROOT, "frontend", "src", "dock")
 DOCK_REL = "frontend/src/dock"
 DOCK_VERSION = "2.3.1"
@@ -507,13 +507,42 @@ def install_antigravity(home, dry, said):
             os.replace(part, cfg)
 
 
-CLIENTS = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity}
+def install_opencode(home, dry, said):
+    command, args = launch()
+    said.append("OpenCode:")
+    cfg = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config"), "opencode", "opencode.json")
+    text = open(cfg, encoding="utf-8").read() if os.path.isfile(cfg) else ""
+    try:
+        data = json.loads(text) if text.strip() else {}
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict):
+        said.append(f"  {cfg} is not an OpenCode settings file {LAUNCHER} can read; left alone")
+        return
+    entry = {"type": "local", "command": [command, *args], "enabled": True}
+    if data.get("mcp", {}).get(LAUNCHER) == entry:
+        said.append(f"  MCP server {LAUNCHER} already in {cfg}")
+    else:
+        said.append(f"  MCP server {LAUNCHER} -> {cfg}")
+        if not dry:
+            backup(cfg, dry)
+            data.setdefault("$schema", "https://opencode.ai/config.json")
+            data.setdefault("mcp", {})[LAUNCHER] = entry
+            os.makedirs(os.path.dirname(cfg), exist_ok=True)
+            part = f"{cfg}.part-{os.getpid()}"
+            with open(part, "w", encoding="utf-8") as f:
+                f.write(json.dumps(data, indent=2) + "\n")
+            os.replace(part, cfg)
+    copy_skills(os.path.join(home, ".agents", "skills"), dry, said)
+
+
+CLIENTS = {"claude": install_claude, "codex": install_codex, "cursor": install_cursor, "antigravity": install_antigravity, "opencode": install_opencode}
 
 
 def install(which, dry):
     bad = [w for w in which if w not in CLIENTS]
     if bad:
-        print(f"[agents] unknown client {', '.join(bad)} (claude, codex, cursor or antigravity)", file=sys.stderr)
+        print(f"[agents] unknown client {', '.join(bad)} (claude, codex, cursor, antigravity or opencode)", file=sys.stderr)
         return 2
     home, said = os.environ.get("HOME") or os.path.expanduser("~"), []
     for w in which or list(CLIENTS):
@@ -527,7 +556,7 @@ def install(which, dry):
 def main():
     parser = argparse.ArgumentParser(prog="formtools agents", description="the agents kit")
     parser.add_argument("action", choices=["install", "sync", "check"])
-    parser.add_argument("clients", nargs="*", help="install only: claude, codex, cursor or antigravity (all by default)")
+    parser.add_argument("clients", nargs="*", help="install only: claude, codex, cursor, antigravity or opencode (all by default)")
     parser.add_argument("--dry-run", action="store_true", help="install only: say what would change and change nothing")
     parser.add_argument("--user", action="store_true", help="install only: for this user account (the default)")
     parser.add_argument("--check", action="store_true", help="sync only: change nothing and fail when anything sync would write is out of date (the same as check)")

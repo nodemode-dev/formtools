@@ -6,6 +6,7 @@ import tempfile
 import numpy as np
 from PIL import Image, ImageCms
 
+from app.core import android, config
 from app.core.errors import ApiError
 from app.core.filetypes import RAW, ext_of
 from app.tools.image import family, libs, orient, radiance, tonemap
@@ -153,7 +154,7 @@ def raw_orientation(flip: int) -> int:
 def from_raw(path: str, limit: int) -> tuple[Image.Image, int]:
     module = libs.rawpy()
     if module is None:
-        raise ApiError(415, "RAW pictures are not supported by this build")
+        raise ApiError(415, android.sentence("rawpy") if config.is_android() else "RAW pictures are not supported by this build")
     try:
         with module.imread(path) as raw:
             if limit:
@@ -191,6 +192,11 @@ def embedded_preview(module, raw) -> tuple[Image.Image, int] | None:
 
 def from_psd(path: str) -> tuple[Image.Image, int]:
     module = libs.psd_tools()
+    if module is None and config.is_android():
+        try:
+            return from_pillow(path, 0)
+        except ApiError:
+            raise ApiError(415, android.sentence("psd_tools") + " Pillow could not read this file's flattened picture either.")
     if module is None:
         raise ApiError(415, "PSD pictures are not supported by this build")
     try:
@@ -233,7 +239,7 @@ def exr_pixels(module, path: str) -> np.ndarray:
 def from_exr(path: str) -> tuple[Image.Image, int]:
     module = libs.openexr()
     if module is None:
-        raise ApiError(415, "EXR pictures are not supported by this build")
+        raise ApiError(415, android.sentence("OpenEXR") if config.is_android() else "EXR pictures are not supported by this build")
     try:
         header = module.File(path, header_only=True).header()
         window = header["dataWindow"]

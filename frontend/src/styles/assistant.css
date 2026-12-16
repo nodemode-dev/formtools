@@ -1,0 +1,15 @@
+.ft-providers { display: flex; flex-direction: column; gap: var(--space-2); }
+.ft-providers [hidden] { display: none; }
+.ft-prov-inline { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
+.ft-prov-inline .cv-input { flex: 1 1 160px; min-width: 0; }
+
+.ft-assist { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); height: 100%; min-height: 0; padding: var(--space-3); box-sizing: border-box; }
+.ft-assist [hidden] { display: none; }
+.ft-assist-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-width: 0; }
+.ft-assist-head .cv-note, .ft-assist-off { margin: 0; }
+.ft-assist-log { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.ft-assist-line { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-primary); font-size: var(--fs-13); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ft-assist-line.is-you { align-self: flex-end; max-width: 85%; background: var(--surface-raised); }
+.ft-assist-line.is-error { color: var(--danger-text); }
+.ft-assist-ask { display: flex; gap: var(--space-2); min-width: 0; }
+.ft-assist-ask .cv-input { flex: 1 1 auto; min-width: 0; }

@@ -3,6 +3,7 @@ import shutil
 import sys
 from functools import lru_cache
 
+from app.core import config
 from app.core.filetypes import RAW
 
 
@@ -64,7 +65,7 @@ def engine_extensions() -> list[str]:
         found.update(("avif", "avifs"))
     if pillow_feature("jpg_2000"):
         found.update(("jp2", "j2k", "jpf", "jpx"))
-    if psd_tools():
+    if psd_tools() or config.is_android():
         found.update(("psd", "psb"))
     if openexr():
         found.add("exr")

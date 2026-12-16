@@ -25,6 +25,7 @@ mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
 mod text_edit;
+mod titlebar;
 mod traffic_lights;
 mod ui_scale;
 #[cfg(windows)]
@@ -359,6 +360,8 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     };
     #[cfg(target_os = "macos")]
     let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.decorations(titlebar::decorated(handle)).initialization_script(titlebar::script(handle));
     let builder = builder.on_page_load(|window, payload| {
         ui_scale::apply(window.as_ref());
         if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
@@ -469,7 +472,9 @@ fn main() {
             desktop_entry_status,
             desktop_entry_set,
             ui_scale::ui_scale_get,
-            ui_scale::ui_scale_set
+            ui_scale::ui_scale_set,
+            titlebar::titlebar_get,
+            titlebar::titlebar_set
         ])
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())

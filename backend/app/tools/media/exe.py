@@ -4,6 +4,7 @@ import subprocess
 import threading
 from pathlib import Path
 
+from app.core import config
 from app.core.errors import ApiError
 from app.routers.fs import absolute
 from app.tools.media import fetch
@@ -16,6 +17,10 @@ _versions: dict[str, str | None] = {}
 
 
 def find(program: str) -> str | None:
+    native = os.environ.get("FORMTOOLS_NATIVE_DIR", "").strip()
+    if native:
+        path = os.path.join(native, f"lib{program}.so")
+        return path if os.path.isfile(path) else None
     fetch.prefer()
     return shutil.which(program)
 
@@ -24,6 +29,8 @@ def require(program: str) -> str:
     found = find(program)
     if found:
         return found
+    if config.is_android():
+        raise ApiError(503, f"{program} is not in this build of formtools for Android, so video and audio cannot be shown here.")
     if fetch.STATE["fetching"]:
         raise ApiError(503, "ffmpeg is still being downloaded, try again in a minute")
     raise ApiError(503, fetch.STATE["error"] or "ffmpeg is not installed; put it on PATH or start formtools with FORM_FFMPEG_AUTO=1")

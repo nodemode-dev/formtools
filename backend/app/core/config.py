@@ -24,6 +24,14 @@ def frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+def is_android() -> bool:
+    return os.environ.get("FORMTOOLS_PLATFORM") == "android" or hasattr(sys, "getandroidapilevel")
+
+
+def not_on_android(what: str) -> str:
+    return f"Not available in formtools for Android: {what}. Use formtools on a computer for it."
+
+
 def resource_dir() -> Path:
     return Path(getattr(sys, "_MEIPASS", BACKEND_DIR))
 
@@ -32,6 +40,9 @@ NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def notices_path() -> Path:
+    raw = os.environ.get("FORMTOOLS_NOTICES", "").strip()
+    if raw:
+        return Path(raw)
     return (resource_dir() if frozen() else REPO_DIR) / NOTICES_NAME
 
 

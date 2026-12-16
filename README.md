@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-eef0f4?style=flat-square">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.16.1" src="https://img.shields.io/badge/status-Live%20--%20v0.16.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.17.0" src="https://img.shields.io/badge/status-Live%20--%20v0.17.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -90,23 +90,38 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 
 35 MCP tools, one engine; the window, the CLI and the MCP server call the same code.
 
-**Outside agents ask first.** A program outside formtools, whether an AI agent, the command line or a stdio bridge, is asked about in the formtools window before any tool that is not read-only runs. Settings, Integration, Outside agents is Ask each time (the default), Allowed or Blocked. Under Ask the window shows Deny, Allow once and Always allow, and a call nobody answers within two minutes is refused. With no formtools window open there is nobody to ask, so under Ask each time such a call is refused at once with a sentence that says why: open formtools, or choose Allowed there. Reading always works. Only the window can change the choice; it is sealed with a key in the system keychain, and a choice changed outside the app turns back into Ask, which the app says once. With no system keychain Allowed is not kept and formtools asks each time. The Claude Code, Codex, Cursor, Antigravity, Grok and Chat tabs inside formtools are not asked. Blocked stops every agent, those tabs included: under Blocked no tool that is not read-only runs for anyone.
+**Outside agents ask first.** A program outside formtools, whether an AI agent, the command line or a stdio bridge, is asked about in the formtools window before any tool that is not read-only runs. Settings, Integration, Outside agents is Ask each time (the default), Allowed or Blocked. Under Ask the window shows Deny, Allow once and Always allow, and a call nobody answers within two minutes is refused. With no formtools window open there is nobody to ask, so under Ask each time such a call is refused at once with a sentence that says why: open formtools, or choose Allowed there. Reading always works. Only the window can change the choice; it is sealed with a key in the system keychain, and a choice changed outside the app turns back into Ask, which the app says once. With no system keychain Allowed is not kept and formtools asks each time. The Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode, Chat and Assistant tabs inside formtools are not asked. Blocked stops every agent, those tabs included: under Blocked no tool that is not read-only runs for anyone.
 
 ```sh
 ./formtools cli convert --format webp --out ~/Pictures/web ~/Pictures/trip   # batch convert
 ./formtools cli resize --longest 2048 ~/Pictures/trip                        # resize
 ./formtools cli rename --find IMG --replace trip --counter ~/Pictures/trip/* # print the plan; add --apply
-./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
-./formtools agents install                                                   # connect Claude Code, Codex, Cursor and Antigravity for your user account
+./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode
+./formtools agents install                                                   # connect Claude Code, Codex, Cursor, Antigravity and OpenCode for your user account
 ```
 
 The `cli` commands talk to a running engine, so start formtools first (`./formtools`, then open http://127.0.0.1:5360) and keep that window open. `convert`, `resize` and `rename --apply` change files, so each one waits for your answer in the window unless Outside agents is Allowed; `info`, `list` and a rename plan only read and run without asking.
 
-`.mcp.json` (read by Claude Code and Grok), `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json` (read by Claude Code and Grok Build), `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. See [`AGENTS.md`](AGENTS.md).
 
 **Terminal.** A dock above the status bar holds real terminals run by the engine: your login shell in as many tabs as you like, kept running while the dock is hidden. Open it with the Terminal button in the title bar or View > Terminal (Mod+J).
 
-**Claude Code.** If Claude Code is installed, a Claude Code tab (Mod+Shift+J) starts your own `claude` with formtools' MCP tools attached (the ones that only look at files or add new ones run on their own; the ones that can delete, move or overwrite files ask in Claude Code's own prompt), and the Chat tab (Mod+Alt+J) talks to it in a chat with Allow and Deny cards for each step, then hands the conversation to a Claude Code tab when you want the full terminal. formtools does not bundle Claude Code and never reads or stores its sign-in; if it is missing, the dock's Install button runs the maker's own installer in a terminal tab that shows the command. Codex, Cursor, Antigravity and Grok get tabs of their own the same way, each with formtools' tools attached, and More agents installs a missing one with one click. Agents cannot open terminals, Claude Code or an installer through MCP: those stay yours.
+**Claude Code.** If Claude Code is installed, a Claude Code tab (Mod+Shift+J) starts your own `claude` with formtools' MCP tools attached (the ones that only look at files or add new ones run on their own; the ones that can delete, move or overwrite files ask in Claude Code's own prompt), and the Chat tab (Mod+Alt+J) talks to it in a chat with Allow and Deny cards for each step, then hands the conversation to a Claude Code tab when you want the full terminal. formtools does not bundle Claude Code and never reads or stores its sign-in; if it is missing, the dock's Install button runs the maker's own installer in a terminal tab that shows the command. Codex, OpenCode, Grok Build, Cursor and Antigravity get tabs of their own the same way, each with formtools' tools attached, Ollama gets a tab that runs the model chosen for it, and More agents installs a missing one with one click. Agents cannot open terminals, Claude Code, an installer or the Assistant through MCP: those stay yours.
+
+**Language model providers and the Assistant.** Preferences, Providers (also Edit, Providers...) sets the language model you want to use: OpenCode (`https://opencode.ai/inference/openai/v1`; `gpt-` models use Responses and Anthropic-compatible ones Messages), OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or any OpenAI-compatible service of your own, with its address, model (typed or picked from its model list) and key. Keys go to the system keychain, or, where none answers, to an encrypted file only you can read whose key is kept in your user config folder; they are never written in plain text or sent anywhere but the provider's own address. The Assistant is off until you turn it on there; then the Assistant tab in the dock (Window, Assistant) asks your model, which works only through formtools' own commands, the same ones the menus run.
+
+## Menus and the title bar
+
+On Windows and Linux formtools draws one title bar: its icon, the menus (File, Edit, View, Tools, Desktop, Window, Help), the title and the minimise, maximise and close buttons, with resize edges on every side. On Linux, Preferences, Integration has Use the desktop's titlebar: on, the window keeps the desktop's own title bar and the menus sit in a row under it, from the next window on and right away. On macOS every menu is in the system menu bar and none is drawn in the window. One command list feeds the menus, the shortcuts, the command palette, the Assistant and agents.
+
+## Android
+
+formtools for Android (Android 14 and later, arm64) is the same window over the same engine, which runs inside the app; the APK is `formtools-<version>-android-arm64.apk`, built by `setup/build_android` and released from FormCompiler. A wide window with a mouse gets the desktop layout, a tablet the same at touch sizes, a phone one column; every menu stays in its row and scrolls sideways when the screen is narrow.
+
+- Files come in from Android's file picker (File, Open...) or when another app shares them with formtools, and stay in the app's own storage. Every save, export, snapshot, sums file and batch result goes out through Android's save sheet, where you pick the place and the name; File, Save a Copy... saves the file in the viewer.
+- The viewers, the batch tools, Find Duplicates, Disk Usage, Checksums (BLAKE3 included), Clean Up, templates, the 3D viewer, archives (zip, tar and the single compressed files) and fonts work as on a computer. Video and audio use FFmpeg shipped inside the APK.
+- Not available on Android, and the app says so where you would use them: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, always on top, the hosts file and environment variables), Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures (PSD shows its flattened picture), and 7z, RAR and ISO archives.
+- The dock there has the Assistant, Ollama at any address on your network, and a Termux Agents tab: with Termux installed and allowed, it starts Claude Code, Codex, OpenCode or Grok Build in Termux when Termux has them, or shows the two setup steps.
 
 ## Under the hood
 

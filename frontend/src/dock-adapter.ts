@@ -3,6 +3,9 @@ import { jsonLegacy } from './dock/state';
 import { api, ApiError, socketTo, type AgentRequest } from './io/api';
 import { keyed, windowKey } from './io/window-key';
 import { refreshAgentState } from './ui/agent-access';
+import { onAndroid } from './io/android';
+import { termuxTab, ollamaTab } from './ui/android-dock';
+import { assistantTab } from './ui/assistant';
 import { isMac } from './ui/dom';
 import { toast } from './ui/toast';
 
@@ -11,8 +14,10 @@ const EFFECTS: Record<AgentRequest['effect'], string> = {
   adds: 'It adds new files and never replaces one that exists.',
   alters: 'It can delete, move or overwrite files.',
 };
-const PROGRAMS = ['claude', 'codex', 'cursor', 'antigravity', 'grok'] as const;
-type Own = 'antigravity' | 'grok';
+const PROGRAMS = ['claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'] as const;
+type Own = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+const NAMES: Record<string, string> = { opencode: 'OpenCode', ollama: 'Ollama' };
+const PROGRAM_LIST = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama';
 type Told = Partial<DockProgramStatus> & { finding?: string; said?: string };
 const adders: Array<(r: ConsentRequest) => void> = [];
 const withdrawers: Array<(id: string) => void> = [];
@@ -114,7 +119,9 @@ async function readJson<T>(res: Response): Promise<T> {
   return body;
 }
 
-export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
+export function formtoolsDock(openSettings: () => void, openProviders: () => void = openSettings): DockAdapter<Own> {
+  const assistant = assistantTab(openProviders);
+  const android = onAndroid() ? [assistant, ollamaTab(openProviders), termuxTab()] : null;
   return {
     words: {
       app: 'formtools', noun: 'files', start: './formtools', example: 'find the duplicates in this folder',
@@ -128,9 +135,14 @@ export function formtoolsDock(openSettings: () => void): DockAdapter<Own> {
     isDockChord: (e) => platformMod(e) && !e.shiftKey && !e.altKey,
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => platformMod(e),
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    strings: {
+      grok: 'Grok Build',
+      tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
+      tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
+    },
+    tabs: () => (!android ? { builtin: ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'], own: [assistant] } : { builtin: [], own: android }),
     classes: { iconButton: 'cv-tt-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-hf-sort', note: 'cv-note' },
-    t: (_key, english) => english,
+    t: (key, english) => NAMES[key] ?? english,
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
     keyHeaders: (): Record<string, string> => {
       const key = windowKey();

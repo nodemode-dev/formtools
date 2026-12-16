@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-12-15 · 0.17.0 · the title bar is decided when the window is built
+
+`src/titlebar.rs` (new), `src/main.rs` :: `open_main`, `invoke_handler`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · Windows and Linux build the main window with `decorations(false)` and an initialization script that sets `window.__FORMTOOLS_TITLEBAR` to `own`, so the page draws the title bar from the first paint and never takes a frame off after load. Linux's Use the desktop's titlebar is kept in `titlebar.json` in the app's config folder and read before the window is built, so a window that should have the desktop's frame never starts frameless; `titlebar_set` keeps the choice and puts the frame on or off at once. macOS keeps its overlay title bar and traffic lights. `core:window:allow-start-resize-dragging` lets the page's resize edges work on the frameless window.
+
 ## 2026-12-10 · 0.16.0 · the interface size is the window's page zoom
 
 `src/ui_scale.rs` (new, the family's file unchanged), `src/main.rs` :: `mod ui_scale`, `invoke_handler`, the main window's `on_page_load`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · The scale is kept in `ui-scale.json` in the app's config folder (0.5 to 2). `ui_scale::apply` runs at every page load event of the main window, before the existing traffic-light and reveal work, so a reload paints at the saved size and the window, hidden until `app_ready`, never shows at 100% first. `ui_scale_set` writes the file and sets the zoom of every web view window; `ui_scale_get` reads it. Page zoom keeps text sharp, and each monitor's own scaling still applies on top. The two commands and `core:webview:allow-set-webview-zoom` are allowed for the splash and main windows.

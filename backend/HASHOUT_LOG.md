@@ -2,6 +2,28 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.17.0 (2026-12-15): the engine on Android (`formtools_android.py`, `app/core/android.py`, `requirements_android.txt`)
+
+- **Start.** Chaquopy imports `formtools_android` and `Engine.kt` calls `start(home, secret_key, native)`: data in `files/formtools`, the window from `formtools_dist`, the notices from `formtools_res`, FFmpeg from the app's native library folder (`FORMTOOLS_NATIVE_DIR`, `tools/media/exe.py` :: `find`). It serves on a free loopback port with h11 and wsproto and answers the address and the window key. `runtime.claim` is not called: on Android the app process is the only engine.
+- **What Android leaves out, in one place.** `core/android.py` lists features (terminal tabs, agent installs, Claude Code in the window, the hosts file and environment variables, Who Has This Open, ExifTool, the trash) and libraries (xxhash, blake3, rawpy, OpenEXR, psd-tools, libarchive). `AndroidGuard` answers the features' routes with 501 and `config.not_on_android`'s sentence; `GET /api/terminal` still answers, since the window's key check uses it. Libraries are asked with `available()` where they are used.
+- **Why each one.** Chaquopy's index for Python 3.13 has numpy 1.26.2, Pillow 11.0.0, cryptography 42.0.8, Brotli 1.1.0, zstandard 0.23.0 and psutil 7.1.3; trimesh, fontTools and wsproto are pure Python. blake3 is built with maturin by `setup/android_wheels.py` like pydantic-core. rawpy (LibRaw, LGPL and CDDL), OpenEXR, psd-tools (scikit-image), xxhash (a setuptools C extension) and libarchive (a shared library) have no Android build. Android runs no program an app downloaded and gives an app no other app's processes, files or hosts file, so ExifTool, Who Has This Open and the desktop utilities cannot exist there.
+- **Fallbacks rather than gaps.** PSD shows its flattened picture through Pillow's reader. Find Duplicates hashes with BLAKE2b where xxhash or blake3 is missing (the hashes are internal). Zip, tar and the single compressed files open through the standard library, so only 7z, RAR and ISO need libarchive.
+- **Follow-up for the orchestrator.** OpenEXR could be shown on Android by decoding in the window with three.js's EXRLoader (three is already in the window); it is not done in this release. Camera RAW has no decoder with a permissive licence.
+
+## 0.17.0 (2026-12-15): language model providers and the Assistant (`app/services/providers.py`, `app/routers/providers.py`, `app/services/keys.py`, `app/core/form_secrets.py`)
+
+- **Store.** `providers` and `assistant` live in the engine's `settings.json`, the file the outside agents choice already uses, written under `consent._lock` so neither write loses the other's keys. The seal covers `agentAccess` only, so these keys do not touch it. Only the window changes them (`window_key.require` on every route).
+- **Presets.** The nine from contract C2. OpenCode is `https://opencode.ai/inference/openai/v1` with its model list at `/inference/v1/models` and Anthropic-native models at `/inference/anthropic/v1/messages`; a stored `https://opencode.ai/zen/v1` is kept as is and still answers. A preset's address cannot be changed except for Ollama, LM Studio and your own.
+- **Keys.** The family's `form_secrets.py`, copied unchanged and configured once at start (`keys.start`); on Android with the Keystore-unwrapped data key. formtools kept no provider keys before, so nothing migrates. `cryptography` is a required dependency on every system; it was already shipped on Linux for SecretStorage at 50.0.2, which is the pin. A key goes only to its provider's address, only over https or to this computer.
+- **The Assistant.** `POST /api/assistant` runs `list_commands`, `describe_command` and `run_command` from `routers/mcp.py` through the model's tool calls, at most 12 steps. It is a tab of the window, so it is not asked like an outside agent, but Blocked stops its `run_command`, as it stops the other tabs. It refuses with 409 while it is off.
+
+## 0.17.0 (2026-12-15): OpenCode and Ollama in the dock, Grok shown as Grok Build (`app/services/agent_programs.py`, `app/services/claude_code.py`)
+
+- **The finder stays the family's.** `agent_lookup.py` is hash-checked (`setup/agents.py` :: `LOOKUP_HASHES`), so OpenCode, Ollama and the Grok Build title are registered at run time from `claude_code.py` with `agent_lookup.register`. Its docstring still says "Grok"; that changes only with the family's next finder version.
+- **OpenCode tabs** get `opencode.json` (`$schema`, `mcp.formtools_tab` of type `remote` with the tab's token header) in a folder of their own, removed when the tab closes, like Antigravity's and Grok Build's files.
+- **Ollama tabs** run `ollama run` with the model chosen for the Ollama provider, or the first one `ollama list` shows; with none, `ollama list` and one sentence on pulling a model. They get no tools. With the program missing but a server answering at the provider's address, the status says so.
+- **Tests.** `tests/test_agent_programs.py` expected the five programs; it now expects the seven, with stand-ins for `opencode` and `ollama`.
+
 ## 0.16.0 (2026-12-10): formtools moves to ports 5360, 5361 and 8360 (`app/core/config.py` :: `FRONTEND_PORT`, `BACKEND_PORT`; `app/core/guard.py` :: `WINDOW_PORTS`)
 
 - **Why.** The owner's rule: no two Form apps share a port. formtools and FormWeb both used 5240, 5241 and 8240, and FormPublisher already talks to FormWeb on 8240, so formtools is the one that moves (the family's ports list).

@@ -12,7 +12,14 @@ from app.routers.mcp import pre_approved_names, refused_inside
 from app.services import agent_lookup, agents, terminal
 
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMTOOLS_CLAUDE_BIN",), "codex": ("FORMTOOLS_CODEX_BIN",), "cursor": ("FORMTOOLS_CURSOR_BIN",), "antigravity": ("FORMTOOLS_ANTIGRAVITY_BIN",), "grok": ("FORMTOOLS_GROK_BIN",)}
+OVERRIDES = {"claude": ("FORMTOOLS_CLAUDE_BIN",), "codex": ("FORMTOOLS_CODEX_BIN",), "cursor": ("FORMTOOLS_CURSOR_BIN",), "antigravity": ("FORMTOOLS_ANTIGRAVITY_BIN",), "grok": ("FORMTOOLS_GROK_BIN",),
+             "opencode": ("FORMTOOLS_OPENCODE_BIN",), "ollama": ("FORMTOOLS_OLLAMA_BIN",)}
+agent_lookup.register("grok", "Grok Build", **{k: v for k, v in agent_lookup.PROGRAMS["grok"].items() if k != "title"})
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin", "roaming:npm"))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",),
+                      mac_files=("Ollama.app/Contents/Resources/ollama",))
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
 OTHERWISE = ""

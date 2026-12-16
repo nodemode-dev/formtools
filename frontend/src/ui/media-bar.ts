@@ -1,4 +1,5 @@
-import { api, type Entry, type MediaInfo } from '../io/api';
+import { androidSave, onAndroid } from '../io/android';
+import { api, type Entry, type Job, type MediaInfo } from '../io/api';
 import { el, q, setClass, setHidden, setStyleVar, setText, setValue } from './dom';
 import { icon } from './icons';
 import { toast } from './toast';
@@ -39,6 +40,13 @@ export class MediaBar {
   private fps = 25;
   private seq = 0;
   private readonly onTime = (): void => this.tick();
+
+  private kept(job: Job): void {
+    if (job.state !== 'done') return;
+    this.refresh();
+    const out = (job.result as { path?: string } | null)?.path;
+    if (onAndroid() && out) void androidSave(out, out.split(/[\\/]/).pop() ?? 'media');
+  }
 
   constructor(private readonly jobs: Jobs, private readonly refresh: () => void) {
     this.root.addEventListener('click', (e) => {
@@ -210,15 +218,15 @@ export class MediaBar {
         break;
       case 'clip':
         if (this.a === null || this.b === null) return;
-        void api.mediaCopy(e.path, 'trim', { start: this.a, end: this.b }).then((j) => this.jobs.track(j, (job) => { if (job.state === 'done') this.refresh(); })).catch((err) => toast(err instanceof Error ? err.message : 'The clip was not saved.', 'error'));
+        void api.mediaCopy(e.path, 'trim', { start: this.a, end: this.b }).then((j) => this.jobs.track(j, (job) => this.kept(job))).catch((err) => toast(err instanceof Error ? err.message : 'The clip was not saved.', 'error'));
         break;
       case 'snap':
-        void api.snapshot(e.path, m.currentTime).then((r) => { toast(`Saved ${r.path.split(/[\\/]/).pop()}.`); this.refresh(); }).catch((err) => toast(err instanceof Error ? err.message : 'The frame was not saved.', 'error'));
+        void api.snapshot(e.path, m.currentTime).then((r) => { toast(`Saved ${r.path.split(/[\\/]/).pop()}.`); this.refresh(); if (onAndroid()) void androidSave(r.path, r.path.split(/[\\/]/).pop() ?? 'frame.png'); }).catch((err) => toast(err instanceof Error ? err.message : 'The frame was not saved.', 'error'));
         break;
       case 'audio': {
         const a = this.info?.streams.find((s) => s.type === 'audio');
         const container = a?.codec === 'aac' ? 'm4a' : a?.codec === 'mp3' ? 'mp3' : a?.codec === 'flac' ? 'flac' : a?.codec === 'opus' ? 'opus' : 'mka';
-        void api.mediaCopy(e.path, 'extract-audio', { container }).then((j) => this.jobs.track(j, (job) => { if (job.state === 'done') this.refresh(); })).catch((err) => toast(err instanceof Error ? err.message : 'The audio was not saved.', 'error'));
+        void api.mediaCopy(e.path, 'extract-audio', { container }).then((j) => this.jobs.track(j, (job) => this.kept(job))).catch((err) => toast(err instanceof Error ? err.message : 'The audio was not saved.', 'error'));
         break;
       }
       default: break;

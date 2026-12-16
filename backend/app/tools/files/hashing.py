@@ -4,10 +4,7 @@ import re
 import zlib
 from pathlib import Path
 
-import blake3
-import xxhash
-
-from app.core import jobs
+from app.core import android, jobs
 from app.core.errors import ApiError
 from app.routers.fs import absolute
 from app.tools.files import safety
@@ -73,10 +70,12 @@ class Crc32:
 def make(name: str):
     if name == "crc32":
         return Crc32()
-    if name == "blake3":
-        return blake3.blake3()
-    if name == "xxh64":
-        return xxhash.xxh64()
+    if name in ("blake3", "xxh64"):
+        library = "blake3" if name == "blake3" else "xxhash"
+        if not android.available(library):
+            raise ApiError(501, android.sentence(library))
+        module = __import__(library)
+        return module.blake3() if name == "blake3" else module.xxh64()
     if name in ("md5", "sha1"):
         return hashlib.new(name, usedforsecurity=False)
     return hashlib.new(name)

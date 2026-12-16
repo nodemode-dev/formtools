@@ -1,3 +1,4 @@
+import { androidSave, androidSaveBlob, onAndroid } from '../../io/android';
 import type { Entry, Job } from '../../io/api';
 import { modelApi, type ConvertFormat, type ModelInfo } from '../../io/model-api';
 import { delayedIndicator, el, patchList, q, setClass, setHidden, setText, setValue, type Disposer } from '../dom';
@@ -360,6 +361,7 @@ export class ModelViewer {
     const e = this.entry;
     const blob = await this.stage?.screenshot();
     if (!e || !blob) { toast('The picture could not be saved.', 'error'); return; }
+    if (onAndroid()) { void androidSaveBlob(blob, `${e.name.replace(/\.[^.]+$/, '') || 'model'}.png`); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -385,6 +387,7 @@ export class ModelViewer {
           const name = out.split(/[\\/]/).pop() ?? '';
           toast(name ? `Saved ${name}.` : 'The conversion finished.');
           this.deps.status(name ? `Saved ${name}` : 'Conversion finished');
+          if (onAndroid() && out) void androidSave(out, name);
         } else if (j.state === 'failed' || j.state === 'cancelled') {
           done = true;
           toast(j.errors[0]?.error ?? 'The conversion did not finish.', 'error');

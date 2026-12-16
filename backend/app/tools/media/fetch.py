@@ -166,7 +166,7 @@ def _run() -> None:
 
 
 def start() -> None:
-    if prefer() or shutil.which("ffmpeg"):
+    if os.environ.get("FORMTOOLS_NATIVE_DIR") or prefer() or shutil.which("ffmpeg"):
         return
     if os.environ.get("FORM_FFMPEG_AUTO", "1" if getattr(sys, "frozen", False) else "0") == "0":
         return

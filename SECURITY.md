@@ -40,6 +40,15 @@ something outside it could get in:
   included. Only the window can change that choice. Anything that
   runs such a tool without your answer, or changes the choice from outside the
   window, counts.
+- **Language model provider keys**: kept in the system keychain, or, where none
+  answers, in an AES-GCM sealed file readable only by you whose key sits in your
+  user config folder; on Android the file is sealed with a key the Android Keystore
+  holds. Anything that writes a key in plain text, logs it, hands it to another
+  program or sends it anywhere but its provider's own address counts.
+- **The Android app**: files from other apps are taken only as `content:` addresses
+  and copied with a size limit; saves go only through Android's save sheet. Anything
+  that lets another app read the engine, or reach files outside the app's storage,
+  counts.
 - **Files**: reading, extracting or converting a file or archive in a way that writes
   outside where it should, and moving to the trash anything it should refuse.
 - **Desktop utilities** that change system settings, such as the hosts file and

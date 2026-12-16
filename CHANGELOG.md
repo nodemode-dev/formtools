@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.17.0 · 2026-12-15
+
+formtools for Android, language model providers with an Assistant, OpenCode and Ollama in the dock, and formtools' own title bar on Windows and Linux.
+
+### Added
+
+- formtools for Android (Android 14 and later, arm64): the same window over the same engine, which runs inside the app. A wide window with a mouse gets the desktop layout, a tablet the same at touch sizes, a phone one column, and every menu stays in its row, scrolling sideways when the screen is narrow. Files come in from Android's file picker or from other apps that share them; every save, export, snapshot, sums file and batch result goes out through Android's save sheet, and File, Save a Copy... saves the file in the viewer. Video and audio use FFmpeg shipped inside the app.
+- On Android, what cannot run there says so plainly where you would use it: terminal tabs and installing agent programs, the desktop utilities, Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures, and 7z, RAR and ISO archives. PSD files show their flattened picture.
+- Language model providers: Preferences, Providers (also Edit, Providers...) sets the model you use, from OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio or an OpenAI-compatible service of your own, with its address, model and key. The model list can be read from the provider. OpenCode uses its current address; a setting saved with the older one keeps working.
+- The Assistant: once you turn it on in Preferences, Providers, the Assistant tab in the dock (Window, Assistant) asks your model, which works only through formtools' own commands. It is off until you turn it on.
+- OpenCode and Ollama in the dock: tabs of their own when they are on this computer, OpenCode with formtools' tools attached and Ollama running the model you chose for it, and Install commands for both. `./formtools agents install opencode` connects OpenCode for your user account.
+- On Android the dock has the Assistant, Ollama at any address on your network, and a Termux Agents tab that starts Claude Code, Codex, OpenCode or Grok Build in Termux when Termux has them, or shows the two steps that let it.
+- A Window menu with the dock, the Assistant and, on Windows and Linux, Minimize and Maximize.
+
+### Changed
+
+- Windows and Linux: the window opens without the system frame and formtools' title bar holds its icon, the menus, the title and the window buttons, with resize edges on every side. On Linux, Preferences, Integration has Use the desktop's titlebar, which keeps the desktop's own title bar with the menus in a row under it; formtools remembers it for every start.
+- macOS: every menu is in the system menu bar and none is drawn in the window. The Menus in Window setting is gone.
+- Grok is shown as Grok Build everywhere formtools names it.
+- Provider keys are kept in the system keychain, or, where none answers, in an encrypted file only you can read whose key is kept in your user config folder.
+
 ## 0.16.1 · 2026-12-10
 
 ### Changed

@@ -1,10 +1,11 @@
 from dataclasses import dataclass, field
 
-import blake3
+import hashlib
+
 import numpy as np
-import xxhash
 from PIL import Image
 
+from app.core import android
 from app.core.filetypes import IMAGE, ext_of
 from app.core.jobs import Cancelled, Job
 from app.tools.image import decode
@@ -67,8 +68,20 @@ def collapse(items: list[Item]) -> list[Item]:
     return unique
 
 
+def _quick():
+    if android.available("xxhash"):
+        return __import__("xxhash").xxh64()
+    return hashlib.blake2b(digest_size=8)
+
+
+def _full():
+    if android.available("blake3"):
+        return __import__("blake3").blake3()
+    return hashlib.blake2b()
+
+
 def prehash(item: Item) -> str:
-    digest = xxhash.xxh64()
+    digest = _quick()
     with open(item.path, "rb") as handle:
         digest.update(handle.read(HEAD))
         if item.size > HEAD:
@@ -78,7 +91,7 @@ def prehash(item: Item) -> str:
 
 
 def full_hash(job: Job, item: Item) -> str:
-    digest = blake3.blake3()
+    digest = _full()
     with open(item.path, "rb") as handle:
         while True:
             block = handle.read(CHUNK)

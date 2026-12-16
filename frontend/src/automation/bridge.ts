@@ -4,7 +4,7 @@ import { windowKey } from '../io/window-key';
 import { asAgent } from './actor';
 import { mirrorCatalogue } from './catalogue';
 
-const WINDOW_ONLY = new Set(['terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat']);
+const WINDOW_ONLY = new Set(['terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat', 'assistant', ...['claude', 'codex', 'cursor', 'antigravity', 'grok', 'opencode', 'ollama'].map((kind) => `install-${kind}`)]);
 
 function safe(value: unknown): unknown {
   if (value === undefined) return null;

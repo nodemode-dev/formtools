@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, agents, claude_code, terminal
+from app.services import agent_lookup, agents, claude_code, providers, terminal
 
 TOKEN_VAR = "FORMTOOLS_INAPP_TOKEN"
 CONFIG_VAR = "FORMTOOLS_MCP_CONFIG"
@@ -18,11 +18,14 @@ PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex")},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
-    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
+    "grok": {"bin": "grok", "title": "Grok Build", "install": agent_lookup.install("grok")},
+    "opencode": {"bin": "opencode", "title": "OpenCode", "install": agent_lookup.install("opencode")},
+    "ollama": {"bin": "ollama", "title": "Ollama", "install": agent_lookup.install("ollama")},
 }
 TAB_FOLDER = "AgentTabs"
 TAB_PREFIX = "tab-"
-TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",), "opencode": ("opencode.json",)}
+OPENCODE_SCHEMA = "https://opencode.ai/config.json"
 _tab_lock = threading.Lock()
 _tab_folders: set[Path] = set()
 
@@ -41,9 +44,14 @@ def _tab_file(folder: Path) -> Path:
     return folder.joinpath(*TAB_FILES[folder.parent.name])
 
 
+def _table_name(path: Path) -> str:
+    return "mcp" if path.name == "opencode.json" else "mcpServers"
+
+
 def _left_token(folder: Path) -> str:
     try:
-        entry = _servers(_tab_file(folder)).get("mcpServers", {}).get(agents.SERVER)
+        path = _tab_file(folder)
+        entry = _servers(path).get(_table_name(path), {}).get(agents.SERVER)
     except (OSError, ValueError):
         return ""
     return str((entry.get("headers") or {}).get(agents.INAPP_HEADER) or "") if isinstance(entry, dict) else ""
@@ -53,7 +61,7 @@ def _empty(folder: Path, token: str) -> None:
     remove_tab_entry(folder, token)
     path = _tab_file(folder)
     try:
-        if path.exists() and _servers(path) == {"mcpServers": {}}:
+        if path.exists() and {k: v for k, v in _servers(path).items() if k != "$schema"} == {_table_name(path): {}}:
             path.unlink()
         if path.parent != folder and path.parent.is_dir():
             path.parent.rmdir()
@@ -86,7 +94,7 @@ def close_tab_folder(folder: Path, token: str) -> None:
 
 def _servers(path: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
-    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+    if not isinstance(data, dict) or not isinstance(data.get(_table_name(path), {}), dict):
         raise OSError(f"{path} is not an MCP servers file formtools can read, so it was left alone")
     return data
 
@@ -103,7 +111,13 @@ def write_tab_entry(folder: Path, port: int, token: str) -> None:
     path = _tab_file(folder)
     data = _servers(path)
     url, headers = f"http://127.0.0.1:{port}/mcp", {agents.INAPP_HEADER: token}
-    data.setdefault("mcpServers", {})[agents.SERVER] = {"type": "http", "url": url, "headers": headers} if folder.parent.name == "grok" else {"serverUrl": url, "headers": headers}
+    kind = folder.parent.name
+    if kind == "opencode":
+        data.setdefault("$schema", OPENCODE_SCHEMA)
+        entry = {"type": "remote", "url": url, "headers": headers, "enabled": True}
+    else:
+        entry = {"type": "http", "url": url, "headers": headers} if kind == "grok" else {"serverUrl": url, "headers": headers}
+    data.setdefault(_table_name(path), {})[agents.SERVER] = entry
     _replace(path, data)
 
 
@@ -111,10 +125,11 @@ def remove_tab_entry(folder: Path, token: str) -> None:
     path = _tab_file(folder)
     try:
         data = _servers(path)
-        entry = data.get("mcpServers", {}).get(agents.SERVER)
+        table = data.get(_table_name(path), {})
+        entry = table.get(agents.SERVER)
         if not isinstance(entry, dict) or (entry.get("headers") or {}).get(agents.INAPP_HEADER) != token:
             return
-        del data["mcpServers"][agents.SERVER]
+        del table[agents.SERVER]
         _replace(path, data)
     except (OSError, ValueError):
         return
@@ -124,8 +139,34 @@ def status(fresh: bool = False) -> dict:
     out = {}
     for kind, p in PROGRAMS.items():
         found = claude_code.located(kind, fresh)
-        out[kind] = agent_lookup.answer(found, p["install"], claude_code.OTHERWISE) | {"signedIn": None, "install": "" if found.state == "runs" else p["install"], "title": p["title"]}
+        out[kind] = agent_lookup.answer(found, p["install"], claude_code.OTHERWISE) | {"signedIn": None, "install": "" if found.state == "runs" else p["install"], "title": p["title"], "label": p["title"]}
+    _ollama_server(out["ollama"])
     return out
+
+
+def _ollama_address() -> str:
+    row = providers.find(providers.load(), "ollama")
+    return (row or {}).get("base_url") or providers.preset("ollama").base_url
+
+
+def _ollama_server(told: dict) -> None:
+    if told.get("installed"):
+        return
+    address = _ollama_address()
+    if providers.answers(address):
+        told["server"] = address
+        told["said"] = f"An Ollama server answers at {address}; choose Ollama in Preferences, Providers to use its models with the Assistant."
+
+
+def _ollama_argv(path: str) -> tuple[list[str], str]:
+    model = str((providers.find(providers.load(), "ollama") or {}).get("model") or "")
+    if not model:
+        listed = _ask(path, ["list"])
+        rows = [line.split()[0] for line in (listed.stdout if listed is not None else "").splitlines()[1:] if line.strip()]
+        model = rows[0] if rows else ""
+    if model:
+        return [path, "run", model], ""
+    return [path, "list"], "Ollama has no model on this computer yet: run ollama pull and a model name in a terminal, then open Ollama again.\r\n"
 
 
 def _ask(path: str, args: list[str]) -> subprocess.CompletedProcess | None:
@@ -148,9 +189,11 @@ def _signed_in(path: str, kind: str) -> bool | None:
 def _describe(kind: str, fresh: bool = False) -> dict:
     p = PROGRAMS[kind]
     found = claude_code.located(kind, fresh)
-    out = agent_lookup.answer(found, p["install"], claude_code.OTHERWISE) | {"signedIn": None, "install": p["install"], "title": p["title"]}
+    out = agent_lookup.answer(found, p["install"], claude_code.OTHERWISE) | {"signedIn": None, "install": p["install"], "title": p["title"], "label": p["title"]}
     if found.state == "runs" and kind in SIGN_IN:
         out["signedIn"] = _signed_in(found.path, kind)
+    if kind == "ollama":
+        _ollama_server(out)
     return out
 
 
@@ -172,6 +215,9 @@ def open_terminal(kind: str, port: int, cols: int = 100, rows: int = 30) -> dict
     if found.state != "runs":
         raise LookupError(claude_code.said(found))
     path = found.path
+    if kind == "ollama":
+        line, first = _ollama_argv(path)
+        return terminal.open_session(str(Path.home()), cols, rows, PROGRAMS[kind]["title"], agent_lookup.start_argv(line), terminal.base_env(), kind, first).describe()
     argv = agent_lookup.start_argv([path])
     token, mcp_file = agents.issue(port)
     env = claude_code.child_env(path, {TOKEN_VAR: token, CONFIG_VAR: mcp_file, "FORMTOOLS_MCP_URL": f"http://127.0.0.1:{port}/mcp"})

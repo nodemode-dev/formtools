@@ -8,7 +8,7 @@ import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
 import { MenuBar, type MenuDef } from './ui/menu';
 import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
-import { CaptionButtons } from './ui/caption-buttons';
+import { CaptionButtons, linuxDesktop, setDesktopTitleBar, titleBarMode, wantsCustomTitleBar } from './ui/caption-buttons';
 import { HomeScreen } from './ui/home';
 import { Browser } from './ui/browser';
 import { Viewer } from './ui/viewer';
@@ -24,6 +24,8 @@ import { DeskPage } from './ui/desk/page';
 import { DeskPrefs } from './ui/desk/prefs';
 import { ContextMenuPanel } from './ui/osmenu';
 import { AppMenuRow } from './ui/desktop-entry';
+import { ProvidersPage } from './ui/providers-page';
+import { androidInbox, androidPick, androidSave, listenAndroid, onAndroid } from './io/android';
 import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { desk, type DeskCaps } from './io/desk';
 import { addRecent, loadPrefs } from './ui/prefs';
@@ -64,7 +66,11 @@ export function startApp(): void {
   const area = q(shell, '.ft-stage-area');
   const status = new StatusBar();
   shell.appendChild(status.root);
-  const termDock = new Dock(formtoolsDock(() => settings.open('Integration')));
+  const termDock = new Dock(formtoolsDock(() => settings.open('Integration'), () => settings.open('Providers')));
+  const showAssistant = (): void => {
+    if (!termDock.isOpen()) termDock.toggle(true, 'none');
+    [...shell.querySelectorAll<HTMLElement>('.ft-dock-tab.is-app')].find((tab) => tab.textContent?.trim() === 'Assistant')?.click();
+  };
   const dockButtons: Array<[HTMLElement, () => boolean]> = [
     [q(header, '[data-cmd="claude-code"]'), () => termDock.isShowing('claude')],
     [q(header, '[data-cmd="terminal-toggle"]'), () => termDock.isOpen()],
@@ -146,7 +152,10 @@ export function startApp(): void {
     reveal: (p) => { if (inDesktop()) void host.reveal(p); else toast('Show in folder works in the desktop app.'); },
     tagOf: (p) => browser.tagFor(p),
     tagged: (p, t) => browser.setTag(p, t),
-    saved: () => { if (browser.path) void browser.open(browser.path, true); },
+    saved: (p) => {
+      if (browser.path) void browser.open(browser.path, true);
+      if (onAndroid() && p && p !== viewer.current?.path) void androidSave(p, p.split(/[\\/]/).pop() ?? 'file');
+    },
     jobs,
     saveDialog,
   });
@@ -191,6 +200,8 @@ export function startApp(): void {
   settings.mount('osmenu', osMenu.root, () => osMenu.refresh());
   const appMenu = new AppMenuRow();
   settings.mount('appmenu', appMenu.root, () => appMenu.refresh());
+  const providersPage = new ProvidersPage();
+  settings.mount('providers', providersPage.root, () => providersPage.refresh());
   const openDesk = (section: string): void => {
     if (page !== 'tool' && page !== 'util' && page !== 'desk') toolReturn = page;
     deskPage.show(section);
@@ -224,6 +235,7 @@ export function startApp(): void {
   area.append(home.root, browser.root, viewer.root, tools.root, utilities.root, deskPage.root);
 
   const anyOverlay = (): boolean => settings.isOpen || palette.isOpen || saveDialog.isOpen;
+  const desktopOnly = (): boolean => !onAndroid();
   const isText = (t: EventTarget | null): boolean => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
 
   commands.add(
@@ -253,12 +265,15 @@ export function startApp(): void {
     { id: 'go-viewer', label: 'Viewer', group: 'Go', description: 'Return to the image last opened.', useWhen: 'Use when the person wants the viewer back.', run: () => setPage('view'), enabled: () => viewer.current !== null, checked: () => page === 'view' },
     { id: 'open-folder', label: 'Open Folder...', group: 'File', description: 'Pick a folder and browse it.', useWhen: 'Use when the person names a folder to look at.', keys: ['Mod+Shift+O'], run: async () => {
       if (inDesktop()) { const p = await host.pickFolder(); if (p) void openPath(p); }
+      else if (onAndroid()) { const inbox = await androidInbox(); if (inbox) void openPath(inbox); }
       else { setPage('browse'); browser.focusPath(); }
     } },
     { id: 'open-files', label: 'Open...', group: 'File', description: 'Pick a file and view it.', useWhen: 'Use when the person names a file to view.', keys: ['Mod+O'], run: async () => {
       if (inDesktop()) { const p = await host.pickFiles(); if (p?.length) void openPath(p[0]); }
+      else if (onAndroid()) { const p = await androidPick(true); if (p.length) void openPath(p.length > 1 ? p[0].replace(/[\\/][^\\/]+$/, '') : p[0]); }
       else { setPage('browse'); browser.focusPath(); }
     } },
+    { id: 'save-copy', label: 'Save a Copy...', group: 'File', description: 'Android: save the file shown in the viewer to a place you pick, through Android\'s save sheet.', useWhen: 'Use when the person wants a file out of formtools on Android.', enabled: () => onAndroid() && page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) void androidSave(c.path, c.name); } },
     { id: 'open-path', label: 'Open Path', group: 'File', description: 'Open a file or folder by its full path (argument: path).', useWhen: 'Use when an agent has the exact path.', run: (a) => { const p = typeof a?.path === 'string' ? a.path : ''; if (p) void openPath(p); } },
     { id: 'reveal', label: 'Show in Folder', group: 'File', description: 'Show the current file in the system file manager.', useWhen: 'Use when the person wants the file in Finder or Explorer.', keys: ['Mod+Shift+R'], enabled: () => inDesktop() && page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) void host.reveal(c.path); } },
     { id: 'open-in', label: 'Open in Its App', group: 'File', description: 'Hand the current file to the app that makes it.', useWhen: 'Use when the person wants to edit the file.', keys: ['Mod+E'], enabled: () => page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) openIn(c); } },
@@ -269,14 +284,19 @@ export function startApp(): void {
     { id: 'zoom-in', label: 'Zoom In', group: 'View', description: 'Make the whole interface 10% larger, up to 200%.', useWhen: 'Use when the person finds the interface too small.', keys: ['Mod+='], run: () => void zoomIn() },
     { id: 'zoom-out', label: 'Zoom Out', group: 'View', description: 'Make the whole interface 10% smaller, down to 50%.', useWhen: 'Use when the person wants more on screen.', keys: ['Mod+-'], run: () => void zoomOut() },
     { id: 'zoom-reset', label: 'Actual Size', group: 'View', description: 'Set the interface back to 100%.', useWhen: 'Use when the person wants the normal size back.', keys: ['Mod+0'], run: () => void zoomReset() },
-    { id: 'terminal-toggle', label: 'Terminal', group: 'View', description: 'Show or hide the terminal dock; programs in it keep running while it is hidden.', useWhen: 'Use when the person wants a shell or the dock.', keys: ['Mod+J'], checked: () => termDock.isOpen(), run: () => termDock.toggle() },
-    { id: 'terminal-new', label: 'New Terminal', group: 'View', description: 'Open a new shell tab in the terminal dock.', useWhen: 'Use when the person wants another shell.', run: () => void termDock.newTerminal() },
-    { id: 'claude-code', label: 'Claude Code', group: 'View', description: 'Show Claude Code in a terminal tab with formtools connected, or hide the dock while it is showing.', useWhen: 'Use when the person wants Claude Code to work on their files.', keys: ['Mod+Shift+J'], checked: () => termDock.isShowing('claude'), run: () => void termDock.toggleKind('claude') },
-    { id: 'claude-chat', label: 'Chat with Claude', group: 'View', description: 'Show the Chat tab in the terminal dock, or hide the dock while it is showing.', useWhen: 'Use when the person wants to ask Claude about their files in a chat.', keys: ['Mod+Alt+J'], checked: () => termDock.isShowing('chat'), run: () => void termDock.toggleKind('chat') },
-    ...([['claude', 'Claude Code'], ['codex', 'Codex'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['grok', 'Grok']] as const).map(([kind, name]) => ({
-      id: `install-${kind}`, label: `Install ${name}`, group: 'View', description: `Run the maker's install command for ${name} in a new terminal tab, which shows the command.`, useWhen: `Use when the person wants ${name} on this computer.`, run: () => void termDock.install(kind),
+    { id: 'terminal-toggle', label: 'Terminal', group: 'View', description: 'Show or hide the terminal dock; programs in it keep running while it is hidden.', useWhen: 'Use when the person wants a shell or the dock.', keys: ['Mod+J'], checked: () => termDock.isOpen(), run: () => (onAndroid() ? termDock.toggle(!termDock.isOpen(), 'none') : termDock.toggle()) },
+    { id: 'terminal-new', label: 'New Terminal', group: 'View', description: 'Open a new shell tab in the terminal dock.', useWhen: 'Use when the person wants another shell.', enabled: desktopOnly, run: () => void termDock.newTerminal() },
+    { id: 'claude-code', label: 'Claude Code', group: 'View', description: 'Show Claude Code in a terminal tab with formtools connected, or hide the dock while it is showing.', useWhen: 'Use when the person wants Claude Code to work on their files.', keys: ['Mod+Shift+J'], enabled: desktopOnly, checked: () => termDock.isShowing('claude'), run: () => void termDock.toggleKind('claude') },
+    { id: 'claude-chat', label: 'Chat with Claude', group: 'View', description: 'Show the Chat tab in the terminal dock, or hide the dock while it is showing.', useWhen: 'Use when the person wants to ask Claude about their files in a chat.', keys: ['Mod+Alt+J'], enabled: desktopOnly, checked: () => termDock.isShowing('chat'), run: () => void termDock.toggleKind('chat') },
+    ...([['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode'], ['grok', 'Grok Build'], ['cursor', 'Cursor'], ['antigravity', 'Antigravity'], ['ollama', 'Ollama']] as const).map(([kind, name]) => ({
+      id: `install-${kind}`, label: `Install ${name}`, group: 'View', description: `Run the maker's install command for ${name} in a new terminal tab, which shows the command.`, useWhen: `Use when the person wants ${name} on this computer.`, enabled: desktopOnly, run: () => void termDock.install(kind),
     })),
     { id: 'settings', label: 'Preferences...', group: 'formtools', description: 'Open Preferences.', useWhen: 'Use when the person wants to change a setting.', keys: ['Mod+,'], run: () => settings.open() },
+    { id: 'providers', label: 'Providers...', group: 'formtools', description: 'Open Preferences at Providers: the language model the Assistant uses, its address, model and key.', useWhen: 'Use when the person wants to set up OpenCode, Anthropic, OpenAI, Ollama or another model provider.', run: () => settings.open('Providers') },
+    { id: 'window-minimize', label: 'Minimize', group: 'Window', description: 'Minimize the formtools window.', useWhen: 'Use when the person wants the window out of the way.', enabled: () => inDesktop(), run: () => void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().minimize()).catch(() => undefined) },
+    { id: 'window-maximize', label: 'Maximize or Restore', group: 'Window', description: 'Make the formtools window fill the screen, or bring it back to its size.', useWhen: 'Use when the person wants more room or the window back.', enabled: () => inDesktop(), run: () => void import('@tauri-apps/api/window').then((m) => m.getCurrentWindow().toggleMaximize()).catch(() => undefined) },
+    { id: 'desktop-titlebar', label: "Use the Desktop's Titlebar", group: 'Window', description: "Linux: keep the desktop's own titlebar with the menus in a row under it, instead of formtools' titlebar.", useWhen: "Use when the person prefers the desktop's window frame.", enabled: () => linuxDesktop(), checked: () => titleBarMode() === 'desktop', run: () => void setDesktopTitleBar(titleBarMode() !== 'desktop').then(() => { captions.sync(); menus?.refresh(); }) },
+    { id: 'assistant', label: 'Assistant', group: 'Window', description: 'Show the Assistant tab in the dock, which asks the chosen language model provider to work through formtools\' commands.', useWhen: 'Use when the person wants to ask a model of their own choosing for help.', checked: () => termDock.isOpen() && [...shell.querySelectorAll('.ft-dock-tab.is-app.is-on')].some((tab) => tab.textContent?.trim() === 'Assistant'), run: () => showAssistant() },
     { id: 'undo', label: 'Undo', group: 'Edit', description: 'Undo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('undo') },
     { id: 'redo', label: 'Redo', group: 'Edit', description: 'Redo in the focused text field.', useWhen: 'Use in text fields.', keys: ['Mod+Shift+Z'], enabled: () => isText(document.activeElement), run: () => document.execCommand('redo') },
     { id: 'cut', label: 'Cut', group: 'Edit', description: 'Cut the selected text.', useWhen: 'Use in text fields.', keys: ['Mod+X'], enabled: () => isText(document.activeElement), run: () => document.execCommand('cut') },
@@ -291,24 +311,26 @@ export function startApp(): void {
   registerDemos(commands, (p) => openPath(p));
 
   const MENUS: MenuDef[] = [
-    { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', 'open-in', 'reveal'] },
-    { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings'] },
-    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset', '-', 'terminal-toggle', 'terminal-new', 'claude-code', 'claude-chat'] },
+    { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', ...(onAndroid() ? ['save-copy'] : ['open-in', 'reveal'])] },
+    { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings', 'providers'] },
+    { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },
     { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'go-desk'] },
+    { label: 'Window', items: [...(wantsCustomTitleBar() || linuxDesktop() ? ['window-minimize', 'window-maximize', '-'] : []), 'terminal-toggle', ...(onAndroid() ? [] : ['terminal-new', 'claude-code', 'claude-chat']), 'assistant', ...(linuxDesktop() ? ['-', 'desktop-titlebar'] : [])] },
     { label: 'Help', items: [{ label: 'Demos', items: DEMOS.map((d) => demoCommand(d.id)) }, '-', 'palette'] },
   ];
 
   let menus: NativeMenus | null = null;
   if (wantsNativeMenus()) {
     menus = new NativeMenus(commands, MENUS);
-    void menus.build().catch(() => { document.documentElement.classList.remove('has-native-menus'); });
+    void menus.build().catch((err) => { console.error('formtools: the macOS menu bar could not be built; the in-window menu bar stays hidden on macOS', err); });
   }
   const bar = new MenuBar(commands, MENUS, overlay);
   q(header, '.ft-tb-brand').after(bar.root);
   const brand = q<HTMLElement>(header, '.ft-tb-brand');
   new ResizeObserver(() => header.style.setProperty('--cv-tb-lead', `${brand.offsetWidth + bar.root.offsetWidth}px`)).observe(bar.root);
-  new CaptionButtons(header, () => true);
+  const captions = new CaptionButtons(header);
+  settings.onTitleBar(() => captions.sync());
 
   window.addEventListener('keydown', (e) => { if (!e.defaultPrevented && scaleChord(e)) e.preventDefault(); });
   void syncScale();
@@ -342,6 +364,8 @@ export function startApp(): void {
       cur.timer = window.setTimeout(() => { pending.delete(tool); runTool(tool, cur.paths); }, 400);
       pending.set(tool, cur);
     });
+  } else if (onAndroid()) {
+    listenAndroid((paths) => { if (paths.length) void openPath(paths.length > 1 ? paths[0].replace(/[\\/][^\\/]+$/, '') : paths[0]); });
   } else {
     window.addEventListener('dragover', (e) => e.preventDefault());
     window.addEventListener('drop', (e) => { e.preventDefault(); toast('In a browser tab, type a folder path in the browser bar. Dropping files works in the desktop app.'); });

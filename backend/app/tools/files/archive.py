@@ -14,6 +14,7 @@ from typing import BinaryIO, Callable, Iterator
 
 import zstandard
 
+from app.core import android, config
 from app.core.errors import ApiError
 from app.core.filetypes import content_type
 from app.tools.files import safety
@@ -37,7 +38,8 @@ MEMBER_LIMIT = 64 * 1024 * 1024
 COMPRESSIONS = {"gz": b"\x1f\x8b", "bz2": b"BZh", "xz": b"\xfd7zXZ\x00", "zst": b"\x28\xb5\x2f\xfd"}
 TAR_NAMES = (".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tbz", ".tar.xz", ".txz", ".tar.zst", ".tzst", ".tar")
 SINGLE_EXTENSIONS = {".gz": "gz", ".bz2": "bz2", ".xz": "xz", ".zst": "zst"}
-NO_LIBARCHIVE = "formtools can open zip, tar and single compressed files itself; this archive needs libarchive, which is not installed on this system"
+NO_LIBARCHIVE = (android.sentence("libarchive") + " Zip, tar and single compressed files open here." if config.is_android()
+                 else "formtools can open zip, tar and single compressed files itself; this archive needs libarchive, which is not installed on this system")
 NOT_ARCHIVE = "formtools could not read that file as an archive"
 DAMAGED = "that archive is damaged or cut short"
 
