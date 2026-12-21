@@ -96,7 +96,8 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 ./formtools cli convert --format webp --out ~/Pictures/web ~/Pictures/trip   # batch convert
 ./formtools cli resize --longest 2048 ~/Pictures/trip                        # resize
 ./formtools cli rename --find IMG --replace trip --counter ~/Pictures/trip/* # print the plan; add --apply
-./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode
+./formtools run mcp                                                          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode (mcp alone works too)
+./formtools run mcp --check                                                  # its version and number of tools as one JSON line
 ./formtools agents install                                                   # connect Claude Code, Codex, Cursor, Antigravity and OpenCode for your user account
 ```
 

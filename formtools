@@ -24,7 +24,7 @@ usage: ./formtools [command] [options]
   freeze              freeze the engine into the Tauri sidecar or engine folder
   desktop dev         run the desktop app
   desktop build [--config F] [--target T]  bundle the desktop app (arguments go to tauri build)
-  mcp [--where] [--version] [--url URL]  formtools over MCP's stdio transport, for Claude Desktop and other MCP clients
+  run mcp [--check] [--where] [--version] [--url URL]  formtools over MCP's stdio transport, for Claude Desktop and other MCP clients; mcp alone does the same (--check: print the version and the number of tools)
   cli info PATH | list DIR | version  small command line over the engine
   agents install [--dry-run] [claude|codex|cursor|antigravity|opencode]  set up the MCP server and the driving skill for this user account (Antigravity: the MCP server only)
   agents sync | check  write agents/manifest.json and mirror .claude/skills into .agents/skills; check the manifest, the mirror, the skills and the MCP configs (needs the backend venv)
@@ -37,8 +37,12 @@ usage: ./formtools [command] [options]
   help                this text
 EOF
 }
+if [ "${1:-} ${2:-}" = "run mcp" ]; then shift; fi
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+py=backend/venv/bin/python
+[ -x "$py" ] || py=backend/venv/Scripts/python.exe
+[ -x "$py" ] || py=python3
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;
@@ -56,7 +60,7 @@ case "$cmd" in
       build) exec setup/desktop_build "$@" ;;
       *) usage; exit 2 ;;
     esac ;;
-  mcp) exec python3 setup/mcp_stdio.py "$@" ;;
+  mcp|--mcp) exec "$py" setup/mcp_stdio.py "$@" ;;
   cli) exec python3 setup/cli.py "$@" ;;
   agents) exec python3 setup/agents.py "$@" ;;
   mcpb)

@@ -118,6 +118,13 @@ def skill_entries():
     return entries
 
 
+def mcp_launch():
+    program = re.search(r'PROGRAM: &str = "engine/([a-z-]+)";', read_bytes(os.path.join(ROOT, "src-tauri", "src", "packaged.rs")).decode("utf-8"))
+    sys.path.insert(0, os.path.join(ROOT, "backend"))
+    from engine_start import MCP_WORDS
+    return {"binary": program.group(1), "args": list(MCP_WORDS[0])}
+
+
 def manifest_text():
     facts = engine_facts()
     transports = (["stdio"] if os.path.isfile(os.path.join(ROOT, "setup", "mcp_stdio.py")) else []) + (["http"] if facts["http"] else [])
@@ -125,7 +132,7 @@ def manifest_text():
         "format": "form-agent-manifest",
         "version": 1,
         "app": APP,
-        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports},
+        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports, "launch": mcp_launch()},
         "skills": skill_entries(),
         "dock": DOCK,
         "extensions": None,

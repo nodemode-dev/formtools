@@ -30,7 +30,7 @@ Settings, Integration, Outside agents holds the choice: **Ask each time** (the d
 
 ## Transports and connecting programs
 
-Two transports: HTTP at `POST /mcp` on the engine, and stdio through `./formtools mcp` (`--url URL` points it at another engine, `--where` prints where it would connect). The bridge starts an engine when none answers, unless `FORMTOOLS_MCP_AUTOSTART=0`.
+Two transports: HTTP at `POST /mcp` on the engine, and stdio through `./formtools mcp` (`--url URL` points it at another engine, `--where` prints where it would connect). The bridge lists its tools with no engine running, and starts one for a tool call, unless `FORMTOOLS_MCP_AUTOSTART=0`. `run mcp` is the command every Form app takes: `./formtools run mcp` here, `formtools-engine run mcp` in the installed app (which opens FormTools when a tool needs it). `run mcp --check` prints the version and the number of tools as one JSON line.
 
 | Program | How it connects |
 | --- | --- |

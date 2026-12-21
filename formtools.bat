@@ -17,6 +17,7 @@ if /i "%CMD%"=="desktop" (
   if /i "%ARG%"=="build" ( call :desktop_build %* ) else ( call setup\desktop_dev.bat )
   goto :eof
 )
+if /i "%CMD% %ARG%"=="run mcp" ( call :run_mcp %* & goto :eof )
 if /i "%CMD%"=="mcp" ( call :mcp %* & goto :eof )
 if /i "%CMD%"=="cli" ( call :cli %* & goto :eof )
 if /i "%CMD%"=="agents" ( call :agents %* & goto :eof )
@@ -36,9 +37,13 @@ shift
 shift
 call setup\desktop_build.bat %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %errorlevel%
+:run_mcp
+shift
 :mcp
 shift
-python setup\mcp_stdio.py %1 %2 %3 %4 %5 %6 %7 %8 %9
+set "PY=backend\venv\Scripts\python.exe"
+if not exist "%PY%" set "PY=python"
+"%PY%" setup\mcp_stdio.py %1 %2 %3 %4 %5 %6 %7 %8 %9
 exit /b %errorlevel%
 :cli
 shift
@@ -68,5 +73,5 @@ exit /b 0
 :usage
 echo formtools.bat [command]
 echo   boot ^| install [--lite] ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build [--config F] [--target T] ^| mcp ^| cli ^| agents install^|sync^|check ^| mcpb check^|build DIR ^| sparkle ^| test [unit^|engine] ^| doctor ^| clean [--all] ^| version ^| help
+echo   desktop dev ^| desktop build [--config F] [--target T] ^| run mcp ^| mcp ^| cli ^| agents install^|sync^|check ^| mcpb check^|build DIR ^| sparkle ^| test [unit^|engine] ^| doctor ^| clean [--all] ^| version ^| help
 exit /b 0

@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.0 (2026-12-21): `run mcp` in the packaged engine, and a Windows start that never asks WMI (`engine_start.py`, `engine_mcp.py`, `formtools_engine.py` :: `main`, `mcp`, `mcp_route`, `serve`)
+
+- **MCP.** The packaged engine had no MCP entry, so an installed FormTools could be reached only over HTTP. `formtools-engine run mcp` (also `mcp` and `--mcp`) now serves the same `/mcp` route on standard input and output: the running app answers when there is one (its port from `engine.port`), the engine itself answers `initialize` and `tools/list` when there is none, and a tool call opens the app beside it. `--check` prints one JSON line. It takes no lock.
+- **WMI.** Python 3.12's `platform` asks WMI with no time limit; on a PC whose WMI never answers the engine hung. `engine_start.prepare()` is the first call in `main()`. A start longer than 30 seconds writes where it stands to the engine's log.
+- **Checked.** `mcp_smoke.py`: 35 tools, as the manifest, with `run mcp` and `mcp`. Not run: a Windows PC, a frozen engine.
+
 ## 0.17.0 (2026-12-15): the engine on Android (`formtools_android.py`, `app/core/android.py`, `requirements_android.txt`)
 
 - **Start.** Chaquopy imports `formtools_android` and `Engine.kt` calls `start(home, secret_key, native)`: data in `files/formtools`, the window from `formtools_dist`, the notices from `formtools_res`, FFmpeg from the app's native library folder (`FORMTOOLS_NATIVE_DIR`, `tools/media/exe.py` :: `find`). It serves on a free loopback port with h11 and wsproto and answers the address and the window key. `runtime.claim` is not called: on Android the app process is the only engine.

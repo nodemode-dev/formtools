@@ -1,5 +1,12 @@
 # setup HASHOUT_LOG
 
+## 2026-12-21 · 0.18.0 · one MCP command, and tool lists with no engine running
+
+- `mcp_stdio.py` :: `answer_alone`, `rejoin`, `forward`, `main` · with no engine running, `initialize`, `ping` and `tools/list` are answered in the bridge from the engine's own route (`formtools_engine.mcp_route`), and the engine starts at the first tool call; before, listing the tools started it. The client's initialize goes to the engine first when it starts, so its name is known. `--check` runs the engine's own check. Without FastAPI (a bridge outside the repository) it starts the engine as before.
+- `../formtools`, `../formtools.bat` · `run mcp` is `mcp`; both run in the engine's venv when there is one. Removed: `mcp) exec python3 setup/mcp_stdio.py "$@" ;;`.
+- `agents.py` :: `mcp_launch`, `manifest_text` · `mcp.launch` names `formtools-engine run mcp`, read from `src-tauri/src/packaged.rs` and `engine_start.MCP_WORDS`.
+- `.github/workflows/ci.yml` · the lint job keeps pip's downloads between runs, as the other jobs do.
+
 ## 2026-12-16 · 0.17.2 · the Chaquopy runtime has a second source and a pinned hash
 
 - `android_wheels.py` · `TARGET_URLS`, `TARGET_SHA256`, `target()`: in the first suite release run, 37 Android builds fetched the same Chaquopy runtime zip from Maven Central at once, and Maven Central answered 429 Too Many Requests, so formtools' APK was not built. `target()` now tries Maven Central and then Google's mirror of it, which serves the identical file, and refuses either copy unless its SHA-256 matches the one pinned for Chaquopy's Python 3.13.16-0.
