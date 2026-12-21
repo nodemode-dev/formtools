@@ -40,6 +40,7 @@
     "allow-ui-scale-set",
     "allow-titlebar-get",
     "allow-titlebar-set",
+    "allow-window-store-set",
     "core:webview:allow-set-webview-zoom",
     "clipboard-manager:allow-write-text",
     "clipboard-manager:allow-write-image"

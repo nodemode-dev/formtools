@@ -31,6 +31,7 @@ mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 mod window_state;
+mod window_store;
 
 const FALLBACK_SIZE: (f64, f64) = (1280.0, 820.0);
 const MIN_SIZE: (f64, f64) = (980.0, 640.0);
@@ -343,6 +344,7 @@ fn open_main(handle: &tauri::AppHandle, url: &str, key: Option<&str>) -> bool {
     };
     let builder = WebviewWindowBuilder::new(handle, "main", WebviewUrl::External(parsed))
         .title("FormTools")
+        .initialization_script(window_store::script(handle, url))
         .visible(reveal::BUILD_VISIBLE)
         .background_color(reveal::BACKGROUND)
         .inner_size(width, height)
@@ -474,7 +476,8 @@ fn main() {
             ui_scale::ui_scale_get,
             ui_scale::ui_scale_set,
             titlebar::titlebar_get,
-            titlebar::titlebar_set
+            titlebar::titlebar_set,
+            window_store::window_store_set
         ])
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_clipboard_manager::init())
