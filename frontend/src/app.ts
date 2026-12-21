@@ -34,6 +34,8 @@ import { toast } from './ui/toast';
 import { connectBridge } from './automation/bridge';
 import { Dock } from './dock/dock';
 import { formtoolsDock, outsideAgents } from './dock-adapter';
+import { setDockTourSeen } from './dock-tour';
+import { enhanceAllSelects } from './ui/dropdown';
 import { DEMOS, demoCommand, registerDemos } from './demos';
 
 type Page = 'home' | 'browse' | 'view' | 'tool' | 'util' | 'desk';
@@ -50,7 +52,7 @@ const SHELL = `
         <button class="cv-tt-btn" type="button" data-cmd="claude-code" title="Claude Code" aria-label="Claude Code" aria-pressed="false">${icon('agent', 16)}</button>
         <button class="cv-tt-btn" type="button" data-cmd="terminal-toggle" title="Show Terminal" aria-label="Show Terminal" aria-pressed="false">${icon('terminal', 16)}</button>
         <button class="cv-tt-btn" type="button" data-cmd="toggle-light" title="Light or dark" aria-label="Light or dark">${icon('theme', 16)}</button>
-        <button class="cv-tt-btn" type="button" data-cmd="settings" title="Preferences" aria-label="Preferences">${icon('settings', 16)}</button>
+        <button class="cv-tt-btn" type="button" data-cmd="settings" data-prefs-open title="Preferences" aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>
       </div>
     </header>
     <main class="ft-stage-area"></main>
@@ -88,6 +90,12 @@ export function startApp(): void {
 
   const commands = new Commands();
   const settings = new SettingsDialog(commands);
+  settings.dockTour = () => {
+    if (!termDock.isOpen()) return false;
+    setDockTourSeen(true);
+    void termDock.guide();
+    return true;
+  };
   const palette = new Palette(commands);
   const jobs = new Jobs();
   const saveDialog = new SaveDialog();
@@ -137,6 +145,7 @@ export function startApp(): void {
     openPath: (p) => void openPath(p),
     runWith: (c, p) => runWith(c, p),
     keyOf: (c) => { const cmd = commands.get(c); return cmd ? commands.keyLabel(cmd) : ''; },
+    back: () => (viewer.current ? () => setPage('view') : browser.path ? () => setPage('browse') : null),
   });
   const browser = new Browser({
     openFile: (entries, i) => { viewer.quick = false; viewer.open(entries, i); setPage('view'); },
@@ -233,6 +242,7 @@ export function startApp(): void {
     void openPath(paths[0]);
   };
   area.append(home.root, browser.root, viewer.root, tools.root, utilities.root, deskPage.root);
+  if (!onAndroid()) enhanceAllSelects();
 
   const anyOverlay = (): boolean => settings.isOpen || palette.isOpen || saveDialog.isOpen;
   const desktopOnly = (): boolean => !onAndroid();

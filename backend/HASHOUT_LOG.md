@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.0 (2026-12-21): showing whether a key is saved no longer opens the keychain (`app/core/key_index.py` new, `app/services/keys.py`, `app/services/providers.py` :: `key_views`)
+
+- `key_views` read every provider's key from the system keychain each time the settings opened. `key_index` keeps the names and last four characters in `keys.json` (0600), and a key read for use is held for the session. `form_secrets.py` is unchanged and no saved key moves.
+- `adopt()` runs once, from the settings route or a save, and lists keys saved before `keys.json` existed; their last four show after the next save or use. It asks the keychain for the store's own index once.
+- Checked with a stand-in keychain: one read at adoption, none after; no key text in any file.
+
 ## 0.18.0 (2026-12-21): `run mcp` in the packaged engine, and a Windows start that never asks WMI (`engine_start.py`, `engine_mcp.py`, `formtools_engine.py` :: `main`, `mcp`, `mcp_route`, `serve`)
 
 - **MCP.** The packaged engine had no MCP entry, so an installed FormTools could be reached only over HTTP. `formtools-engine run mcp` (also `mcp` and `--mcp`) now serves the same `/mcp` route on standard input and output: the running app answers when there is one (its port from `engine.port`), the engine itself answers `initialize` and `tools/list` when there is none, and a tool call opens the app beside it. `--check` prints one JSON line. It takes no lock.

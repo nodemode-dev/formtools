@@ -1,5 +1,6 @@
 import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockChatEvent, DockProgramStatus, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import { jsonLegacy } from './dock/state';
+import { setDockTourSeen } from './dock-tour';
 import { api, ApiError, socketTo, type AgentRequest } from './io/api';
 import { keyed, windowKey } from './io/window-key';
 import { refreshAgentState } from './ui/agent-access';
@@ -135,8 +136,14 @@ export function formtoolsDock(openSettings: () => void, openProviders: () => voi
     isDockChord: (e) => platformMod(e) && !e.shiftKey && !e.altKey,
     chordLabel: () => `${isMac ? 'Cmd' : 'Ctrl'}+J`,
     passKey: (e) => platformMod(e),
+    firstRun: () => {
+      if (document.querySelector('#overlay-root .cv-scrim:not([hidden])')) return false;
+      setDockTourSeen(true);
+      return true;
+    },
     strings: {
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${PROGRAM_LIST} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
     },

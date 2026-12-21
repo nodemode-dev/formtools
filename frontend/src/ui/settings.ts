@@ -5,6 +5,7 @@ import { applyUiPrefs, loadPrefs, updatePrefs, UI_FONT_SIZES, type Prefs, type U
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES, STORAGE_KEY } from './themes';
 import { linuxDesktop, setDesktopTitleBar, titleBarMode } from './caption-buttons';
 import { VERSION } from '../version';
+import { setDockTourSeen } from '../dock-tour';
 import { EnginePanels, ShortcutsPanel } from './settings/panels';
 import { OutsideAgentsRow, refreshAgentState } from './agent-access';
 import { thirdPartyNotices } from './settings/notices';
@@ -61,6 +62,8 @@ export class SettingsDialog {
   private readonly shortcuts: ShortcutsPanel;
   private readonly engine = new EnginePanels();
   private readonly agents = new OutsideAgentsRow();
+  dockTour: (() => boolean) | null = null;
+  private readonly tourNote = el('<p class="cv-note ft-tour-note" role="status"></p>');
   private readonly resetBtn: HTMLButtonElement;
   private resetTimer = 0;
   private prefs: Prefs = loadPrefs();
@@ -160,6 +163,7 @@ export class SettingsDialog {
     this.add('Integration',
       grp('Menus', ...(linuxDesktop() ? [this.titleBarRow.el, note("On, the window keeps the desktop's own titlebar and the menus sit in a row under it. Off, formtools draws one titlebar with the menus, the title and the window buttons. formtools remembers the choice for every start.")] : []), slot('appmenu')),
       grp('Outside agents', this.agents.el),
+      grp('Agent dock', this.tourRow(), this.tourNote),
       grp('Open in its app', note('Open in its app hands a file to the Form app that makes it through FormPortal when FormPortal is installed, and to the system\'s default app otherwise.')),
       grp('File manager menu', slot('osmenu')));
 
@@ -220,6 +224,18 @@ export class SettingsDialog {
     this.markSection(SECTIONS[0][0]);
   }
 
+  private tourRow(): HTMLElement {
+    return buttonRow('Agent dock tour', 'Show agent dock tour again', () => {
+      setDockTourSeen(false);
+      if (this.dockTour?.()) this.close();
+      else setText(this.tourNote, 'The tour starts the next time you open the agent dock.');
+    }).el;
+  }
+
+  private expandGears(on: boolean): void {
+    for (const b of document.querySelectorAll<HTMLElement>('[data-prefs-open]')) if (b.getAttribute('aria-expanded') !== String(on)) b.setAttribute('aria-expanded', String(on));
+  }
+
   private add(name: string, ...groups: HTMLElement[]): void {
     const ic = SECTIONS.find(([n]) => n === name)?.[1] ?? 'pfGeneral';
     const tab = el<HTMLButtonElement>(`<button class="cv-prefs-railtab" type="button" role="tab" aria-selected="false"><span class="cv-prefs-tabicon">${icon(ic, 18)}</span><span class="cv-prefs-tablabel"></span></button>`);
@@ -243,6 +259,12 @@ export class SettingsDialog {
     this.root.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Escape') { e.preventDefault(); this.close(); }
+      if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+      const stops = Array.from(this.frame.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]')).filter((n) => n.tabIndex >= 0 && !n.hasAttribute('disabled') && n.getClientRects().length > 0);
+      const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (!stops.length || (document.activeElement !== edge && this.frame.contains(document.activeElement))) return;
+      e.preventDefault();
+      (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
     });
     this.bindMove();
     this.pages.addEventListener('scroll', () => this.queueSpy(), { passive: true });
@@ -265,13 +287,13 @@ export class SettingsDialog {
     document.addEventListener('nm:ui-settings-changed', () => { if (this.isOpen) this.syncTheme(); });
     document.addEventListener(UI_SCALE_EVENT, () => { if (this.isOpen) this.syncScale(); });
     this.nav.addEventListener('keydown', (e) => {
-      const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-      if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0, edge = e.key === 'Home' ? 0 : e.key === 'End' ? -1 : null;
+      if ((!step && edge === null) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const tabs = Array.from(this.nav.children) as HTMLElement[];
       const at = tabs.indexOf(document.activeElement as HTMLElement);
       if (at < 0) return;
       e.preventDefault();
-      const next = tabs[(at + step + tabs.length) % tabs.length];
+      const next = tabs[((edge ?? at + step) + tabs.length) % tabs.length];
       next.focus();
       this.showSection(next.dataset.section ?? '', 'smooth');
     });
@@ -398,6 +420,7 @@ export class SettingsDialog {
       const on = tab.dataset.section === name;
       setClass(tab, 'is-active', on);
       tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
     }
     this.queueWire();
   }
@@ -499,12 +522,14 @@ export class SettingsDialog {
     this.scrollToSection(name, 'auto');
     q<HTMLElement>(this.nav, '.cv-prefs-railtab.is-active').focus({ preventScroll: true });
     if (!this.root.contains(document.activeElement)) this.frame.focus({ preventScroll: true });
+    this.expandGears(true);
     this.queueWire();
   }
 
   close(): void {
     if (this.root.hidden) return;
     this.root.hidden = true;
+    this.expandGears(false);
     this.disarmReset();
     if (this.root.contains(document.activeElement) && document.activeElement instanceof HTMLElement) document.activeElement.blur();
     if (this.lastFocus && typeof this.lastFocus.focus === 'function') this.lastFocus.focus({ preventScroll: true });

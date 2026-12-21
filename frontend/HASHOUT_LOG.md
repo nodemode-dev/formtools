@@ -2,6 +2,16 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.18.0 · 2026-12-21 · the family's window
+
+- `src/ui/menu.ts` · `MenuBar.key`, `barKey`, `menuKey`, `altUp`, `leaveBar`, `show`; `Popup.deepest`, `openSubAt`, `leave` · FormVis's keyboard rules: a lone Alt focuses the bar, Alt and a letter or F10 opens, Home, End, Tab and type-ahead work, focus returns where it was. `busy()` keeps it quiet while a dialog is open or the bar is not drawn (macOS). Removed: `Popup.key` and the arrow branches in the constructor, which these replace. `openUnder` keeps a menu inside the window's right edge.
+- `src/ui/dropdown.ts` (new), `src/app.ts` · every `<select>` shows as the app's list, on FormVis's model, without its thumbnails. The select stays in the page and still fires `change`. More than 15 options adds the search field. Not on Android, where the system's list suits touch. `data-native` opts out.
+- `src/ui/themes.ts`, `index.html` · the family's 26 in its order, then this app's own under More looks. `RETIRED` is gone: its four are in the picker again. AMOLED Black takes the family's values (removed: `--bg-tertiary #000000`, `--border-color #262626`, `--border-light #3a3a3a`, `--text-primary #ededed`, `--text-muted #858585`, `--grid-color #262626`).
+- `src/dock-tour.ts` (new), `src/dock-adapter.ts` · `firstRun`, `tourClose` · the tour's flag is written as the tour starts, in the dock's own key, so closing the dock halfway counts. Nothing in `src/dock/` changed. `src/ui/settings.ts` · `tourRow` clears it.
+- `src/ui/home/nav.ts` · `NAV_MIN`, `NAV_MAX`, `NAV_DEFAULT` were 200, 520 and 256, now the family's 180, 420 and 232. Dragging shut keeps the width it had. Order: Recent, the tools, Demos, Agents, then Local only and Preferences. `src/ui/home.ts` · Back to files, Recent before Demos.
+- `src/ui/settings.ts` · Home and End on the rail, Tab stays inside, `aria-expanded` on every `[data-prefs-open]`.
+- Checked in Chrome against the source engine: home, the Desktop menu and its keys, Preferences at Appearance and Integration, a long list inside Preferences, the dock's tour once and not again.
+
 ## 0.17.0 · 2026-12-15 · Android, providers and menus
 
 - `index.html` boot script · before the first paint: `data-os` and `data-form` from the shell's `__FORM_PLATFORM__`, `has-native-menus` and `has-overlay-titlebar` on macOS in the desktop app, `has-caption-buttons` on Windows and Linux unless the shell built the window with the desktop's title bar (`__FORMTOOLS_TITLEBAR`). So macOS never draws the in-window menu bar, not for one frame and not when building the system menu fails (that is logged).
