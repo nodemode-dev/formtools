@@ -1,12 +1,13 @@
 import { el, escapeHtml, isMac, patchList, q, setClass, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { brandMark } from '../brand';
+import { toast } from '../toast';
 import { DEMOS, demoCommand } from '../../demos';
 import { readStore, toolAttrs, writeStore, type GroupInfo } from './model';
 
-export const NAV_MIN = 200;
-export const NAV_MAX = 520;
-export const NAV_DEFAULT = 256;
+export const NAV_MIN = 180;
+export const NAV_MAX = 420;
+export const NAV_DEFAULT = 232;
 const NAV_COLLAPSE = 120;
 const KEY_WIDTH = 'formtools.home.navW';
 const KEY_HIDDEN = 'formtools.home.rail';
@@ -83,20 +84,21 @@ export class HomeNav {
       <div class="ft-nav-wrap">
         <nav class="cv-home-nav" aria-label="Home navigation">
           <div class="ft-nav-head">
-            <div class="cv-home-brand">${brandMark(26)}<span class="ft-brand-name">formtools</span><span class="ft-brand-by" translate="no">by nodemode.ai</span></div>
+            <div class="cv-home-brand">${brandMark(26)}<span class="ft-brand-text" translate="no"><span class="ft-brand-name">formtools</span><span class="ft-brand-by">by nodemode.ai</span></span></div>
           </div>
           <div class="ft-nav-main">
             <button class="cv-home-nav-item is-active" type="button" data-cmd="go-home" data-tip="Home">${icon('ftHome', 16)}<span class="ft-nav-text">Home</span></button>
             <button class="cv-home-nav-item" type="button" data-cmd="go-browse" data-tip="Browse this computer">${icon('ftBrowse', 16)}<span class="ft-nav-text">Browse</span></button>
           </div>
           <div class="ft-nav-groups">
-            ${section('agents', 'Agents', this.open.has('agents'), agents)}
             ${section('recent', 'Recent', this.open.has('recent'), '<div class="ft-nav-recent" role="list"></div><p class="ft-nav-empty">Files and folders you open appear here.</p>')}
-            ${section('demos', 'Demos', this.open.has('demos'), demos)}
             ${groupHtml}
+            ${section('demos', 'Demos', this.open.has('demos'), demos)}
+            ${section('agents', 'Agents', this.open.has('agents'), agents)}
           </div>
           <div class="cv-home-nav-foot">
-            <button class="cv-home-nav-item" type="button" data-cmd="settings" data-tip="Preferences">${icon('settings', 16)}<span class="ft-nav-text">Preferences</span></button>
+            <button class="cv-home-nav-item" type="button" data-local data-tip="Your files stay on this computer">${icon('cloudOff', 16)}<span class="ft-nav-text">Local only</span></button>
+            <button class="cv-home-nav-item" type="button" data-cmd="settings" data-prefs-open aria-haspopup="dialog" aria-expanded="false" data-tip="Preferences">${icon('settings', 16)}<span class="ft-nav-text">Preferences</span></button>
           </div>
         </nav>
         <div class="ft-nav-rsz" role="separator" aria-orientation="vertical" aria-label="Resize the side panel" aria-valuemin="${NAV_MIN}" aria-valuemax="${NAV_MAX}" aria-valuenow="${this.width}" tabindex="0" title="Drag to resize, double-click to reset"></div>
@@ -111,7 +113,12 @@ export class HomeNav {
     this.root.addEventListener('click', (e) => {
       const t = e.target instanceof Element ? e.target : null;
       const toggle = t?.closest<HTMLElement>('[data-nav]')?.dataset.nav;
-      if (toggle) { this.setNavHidden(toggle === 'hide'); return; }
+      if (toggle) {
+        this.setNavHidden(toggle === 'hide');
+        q<HTMLElement>(this.root, toggle === 'hide' ? '.ft-nav-show' : '.ft-nav-hide').focus({ preventScroll: true });
+        return;
+      }
+      if (t?.closest('[data-local]')) { toast('Every file stays on this computer. formtools uploads nothing by itself.'); return; }
       const head = t?.closest<HTMLElement>('[data-ng]');
       if (head) this.setGroup(head.dataset.ng ?? '', !this.open.has(head.dataset.ng ?? ''));
     });
@@ -211,9 +218,10 @@ export class HomeNav {
       g.setPointerCapture(e.pointerId);
       const left = this.nav.getBoundingClientRect().left;
       this.home.classList.add('is-resizing');
+      const kept = this.width;
       const move = (ev: PointerEvent): void => {
         const raw = ev.clientX - left;
-        if (raw < NAV_COLLAPSE) { end(); this.setNavHidden(true); return; }
+        if (raw < NAV_COLLAPSE) { this.setWidth(kept, false); end(); this.setNavHidden(true); return; }
         this.setWidth(raw, false);
       };
       const end = (): void => {
