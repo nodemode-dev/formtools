@@ -1,4 +1,4 @@
-import { el, q, setClass, setDisabled, setText } from './dom';
+import { el, isMac, q, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
 import type { Commands } from './commands';
 
@@ -56,24 +56,27 @@ class Popup {
     }
   }
 
+  deepest(): Popup { return this.openSub ? this.openSub.pop.deepest() : this; }
+
+  openSubAt(node: HTMLElement): Popup | null {
+    const sub = this.subs.find((s) => s.node === node);
+    if (!sub) return null;
+    this.showSub(sub, true);
+    return sub.pop;
+  }
+
+  leave(): boolean {
+    const sub = this.openSub;
+    if (!sub) return false;
+    if (!sub.pop.leave()) { this.closeSub(); sub.node.focus(); }
+    return true;
+  }
+
   items(): HTMLButtonElement[] {
-    if (this.openSub && this.openSub.pop.panel.contains(document.activeElement)) return this.openSub.pop.items();
     return [...this.rows.map((r) => r.node), ...this.subs.map((s) => s.node)].filter((n) => !n.disabled).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   }
 
   contains(t: Node): boolean { return this.panel.contains(t) || !!this.openSub?.pop.contains(t); }
-
-  key(e: KeyboardEvent): boolean {
-    const sub = this.openSub;
-    if (sub && sub.pop.panel.contains(document.activeElement)) {
-      if (sub.pop.key(e)) return true;
-      if (e.key === 'ArrowLeft' || e.key === 'Escape') { this.closeSub(); sub.node.focus(); return true; }
-      return false;
-    }
-    const row = this.subs.find((s) => s.node === document.activeElement);
-    if (row && (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ')) { this.showSub(row, true); return true; }
-    return false;
-  }
 
   closeSub(): void {
     const sub = this.openSub;
@@ -91,7 +94,7 @@ class Popup {
     this.panel.hidden = false;
     this.panel.style.maxHeight = `${menuCap(y)}px`;
     this.list.scrollTop = 0;
-    this.panel.style.left = `${Math.round(x)}px`;
+    this.panel.style.left = `${Math.round(Math.max(MENU_PAD, Math.min(x, window.innerWidth - this.panel.offsetWidth - MENU_PAD)))}px`;
     this.panel.style.top = `${Math.round(y)}px`;
     this.showMore(true);
     this.panel.style.visibility = '';
@@ -144,7 +147,11 @@ export class MenuBar {
       setText(btn, def.label);
       const pop = new Popup(commands, def.items, () => this.close(), overlay);
       overlay.appendChild(pop.panel);
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.open === i) this.close(); else this.show(i); });
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        if (this.open === i) this.close(); else this.show(i);
+      });
       btn.addEventListener('pointerenter', () => { if (this.open >= 0 && this.open !== i) this.show(i); });
       this.buttons.push(btn);
       this.popups.push(pop);
@@ -155,25 +162,106 @@ export class MenuBar {
       const t = e.target as Node;
       if (this.root.contains(t) || this.popups[this.open].contains(t)) return;
       this.close();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (this.open < 0) return;
-      if (this.popups[this.open].key(e)) { e.preventDefault(); return; }
-      const items = this.popups[this.open].items();
-      const at = items.indexOf(document.activeElement as HTMLButtonElement);
-      if (e.key === 'Escape') { e.preventDefault(); this.close(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus(); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); this.show((this.open + 1) % this.buttons.length); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); this.show((this.open - 1 + this.buttons.length) % this.buttons.length); }
     }, true);
-    window.addEventListener('blur', () => this.close());
+    window.addEventListener('keydown', (e) => this.key(e), true);
+    window.addEventListener('keyup', (e) => this.altUp(e), true);
+    document.addEventListener('pointerdown', () => { this.altLone = false; }, true);
+    window.addEventListener('blur', () => { this.close(); this.altLone = false; setClass(document.documentElement, 'is-menu-mnemonics', false); });
     window.addEventListener('resize', () => this.close());
   }
 
   get isOpen(): boolean { return this.open >= 0; }
 
-  private show(i: number): void {
+  private returnTo: HTMLElement | null = null;
+  private barBack: HTMLElement | null = null;
+  private altLone = false;
+  private typed = '';
+  private typedAt = 0;
+
+  private busy(): boolean { return this.root.getClientRects().length === 0 || !!document.querySelector('#overlay-root .cv-scrim:not([hidden])'); }
+
+  private initial(letter: string): number {
+    return this.buttons.findIndex((b) => (b.textContent ?? '').trim().charAt(0).toLowerCase() === letter.toLowerCase());
+  }
+
+  private altUp(e: KeyboardEvent): void {
+    if (e.key !== 'Alt') return;
+    setClass(document.documentElement, 'is-menu-mnemonics', false);
+    if (!this.altLone) return;
+    this.altLone = false;
+    if (this.open >= 0 || this.busy()) return;
+    e.preventDefault();
+    const from = document.activeElement;
+    if (from instanceof HTMLElement && !this.root.contains(from)) this.barBack = from;
+    this.buttons[0]?.focus();
+  }
+
+  private leaveBar(): void {
+    const back = this.barBack;
+    this.barBack = null;
+    if (back?.isConnected && back !== document.body) back.focus(); else (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  private key(e: KeyboardEvent): void {
+    const stop = (): void => { e.preventDefault(); e.stopPropagation(); };
+    if (e.key === 'Alt') {
+      if (!e.repeat && !isMac && this.open < 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !this.busy()) { this.altLone = true; setClass(document.documentElement, 'is-menu-mnemonics', true); }
+      return;
+    }
+    this.altLone = false;
+    if (this.open < 0) this.barKey(e, stop); else this.menuKey(e, stop);
+  }
+
+  private barKey(e: KeyboardEvent, stop: () => void): void {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const at = this.buttons.indexOf(document.activeElement as HTMLButtonElement), n = this.buttons.length;
+    if (at >= 0 && !e.altKey) {
+      const to = e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowLeft' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+      if (to !== null) { stop(); this.buttons[(to + n) % n].focus(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') { stop(); this.show(at, true); return; }
+      if (e.key === 'Escape') { stop(); this.leaveBar(); return; }
+      if (e.key.length === 1) {
+        const hit = this.initial(e.key);
+        if (hit >= 0) { stop(); this.show(hit, true); }
+        return;
+      }
+    }
+    if (e.key === 'F10' && !e.altKey && !this.busy()) { stop(); this.show(0, true); return; }
+    if (!e.altKey || isMac || !/^Key[A-Z]$/.test(e.code) || this.busy()) return;
+    const hit = this.initial(e.code.slice(3));
+    if (hit >= 0) { stop(); this.show(hit, true); }
+  }
+
+  private menuKey(e: KeyboardEvent, stop: () => void): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const root = this.popups[this.open], items = root.deepest().items(), n = this.buttons.length;
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number): void => { if (items.length) items[(i + items.length) % items.length].focus(); };
+    if (e.key === 'ArrowDown') { stop(); go(at + 1); }
+    else if (e.key === 'ArrowUp') { stop(); go(at < 0 ? -1 : at - 1); }
+    else if (e.key === 'Home') { stop(); go(0); }
+    else if (e.key === 'End') { stop(); go(-1); }
+    else if (e.key === 'ArrowRight') { stop(); if (at < 0 || !root.deepest().openSubAt(items[at])) this.show((this.open + 1) % n, true); }
+    else if (e.key === 'ArrowLeft') { stop(); if (!root.leave()) this.show((this.open + n - 1) % n, true); }
+    else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) { stop(); if (!root.deepest().openSubAt(items[at])) items[at].click(); }
+    else if (e.key === 'Escape') { stop(); if (!root.leave()) this.close(); }
+    else if (e.key === 'Tab') { stop(); this.close(); }
+    else if (e.key.length === 1 && /\S/.test(e.key) && !e.shiftKey) {
+      stop();
+      const now = performance.now(), word = now - this.typedAt < 700 ? this.typed + e.key.toLowerCase() : e.key.toLowerCase();
+      this.typed = word;
+      this.typedAt = now;
+      const from = word.length === 1 ? at + 1 : Math.max(0, at);
+      for (let k = 0; k < items.length; k++) {
+        const row = items[(from + k) % items.length];
+        if ((row.querySelector('.cv-menu-label')?.textContent ?? '').trim().toLowerCase().startsWith(word)) { row.focus(); break; }
+      }
+    }
+  }
+
+  private show(i: number, keyboard = false): void {
+    const from = document.activeElement;
+    if (keyboard && !this.returnTo && from instanceof HTMLElement && !from.closest('.cv-menu')) this.returnTo = this.root.contains(from) ? this.barBack ?? from : from;
     if (this.open >= 0) { this.popups[this.open].closeSub(); this.popups[this.open].panel.hidden = true; setClass(this.buttons[this.open], 'is-open', false); }
     const pop = this.popups[i], btn = this.buttons[i];
     pop.sync();
@@ -181,10 +269,15 @@ export class MenuBar {
     pop.openUnder(r.left, r.bottom + 4);
     setClass(btn, 'is-open', true);
     this.open = i;
+    if (keyboard) pop.items()[0]?.focus();
   }
 
   close(): void {
     if (this.open < 0) return;
+    const inside = !!document.activeElement?.closest('.cv-menu'), back = this.returnTo;
+    this.returnTo = null;
+    this.barBack = null;
+    if (inside && back?.isConnected) back.focus();
     this.popups[this.open].closeSub();
     this.popups[this.open].panel.hidden = true;
     setClass(this.buttons[this.open], 'is-open', false);

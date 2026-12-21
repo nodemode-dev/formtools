@@ -66,6 +66,26 @@ button { font: inherit; }
 .cv-menu.has-more > .cv-menu-more { opacity: 1; transition-duration: 490ms; }
 .cv-menu.no-fade > .cv-menu-list, .cv-menu.no-fade > .cv-menu-more { transition: none; }
 @media (prefers-reduced-motion: reduce) { .cv-menu-list, .cv-menu-more { transition: none; } }
+.is-menu-mnemonics .cv-menu-btn::first-letter { text-decoration: underline; }
+.cv-dd-native { position: absolute !important; width: 1px !important; min-width: 0 !important; height: 1px !important; opacity: 0; pointer-events: none; }
+.cv-dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 8px 0 10px; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.cv-dd-btn[hidden] { display: none; }
+.cv-dd-btn:disabled { color: var(--text-muted); cursor: default; }
+.cv-dd-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
+.cv-dd-btn .icon { flex: none; transition: transform var(--transition-fast); }
+.cv-dd-btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.cv-dd-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cv-dd-pop { position: fixed; z-index: var(--z-context); box-sizing: border-box; max-width: calc(100vw - 8px); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--line-3); border-radius: 12px; background: var(--surface-2); }
+.cv-dd-pop[hidden] { display: none; }
+.cv-dd-search { width: 100%; height: 30px; margin-bottom: 6px; padding: 0 10px; box-sizing: border-box; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-field); color: var(--text-primary); font: inherit; font-size: 13px; outline: 0; }
+.cv-dd-search[hidden] { display: none; }
+.cv-dd-head { padding: 8px 10px 4px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cv-dd-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; outline: 0; }
+.cv-dd-item:disabled { color: var(--text-muted); cursor: default; }
+.cv-dd-item .icon { flex: none; visibility: hidden; color: var(--accent-color); }
+.cv-dd-item.is-chosen { color: var(--text-primary); }
+.cv-dd-item.is-chosen .icon { visibility: visible; }
+.cv-dd-item.is-picked { background: var(--accent-soft); color: var(--text-primary); }
 
 .ft-stage-area { position: relative; min-height: 0; min-width: 0; overflow: hidden; }
 .ft-page[hidden] { display: none !important; }
