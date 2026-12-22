@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2026-12-21 · 0.18.0 · the window's storage survives a new port
+
+`src/window_store.rs` (new, FormPath's file with formtools' name), `src/main.rs` :: `open_main`, `invoke_handler`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · The engine takes a free port at each start and a web view keeps storage per address, so the theme, panel widths and the tour's flag started empty. The shell keeps the main window's storage in `window-store.json` in the config folder and puts it back before any page script. No key or token is in that storage. Not run: a packaged app.
+
 ## 2026-12-15 · 0.17.0 · the title bar is decided when the window is built
 
 `src/titlebar.rs` (new), `src/main.rs` :: `open_main`, `invoke_handler`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · Windows and Linux build the main window with `decorations(false)` and an initialization script that sets `window.__FORMTOOLS_TITLEBAR` to `own`, so the page draws the title bar from the first paint and never takes a frame off after load. Linux's Use the desktop's titlebar is kept in `titlebar.json` in the app's config folder and read before the window is built, so a window that should have the desktop's frame never starts frameless; `titlebar_set` keeps the choice and puts the frame on or off at once. macOS keeps its overlay title bar and traffic lights. `core:window:allow-start-resize-dragging` lets the page's resize edges work on the frameless window.

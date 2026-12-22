@@ -17,6 +17,8 @@ URL = os.environ.get("FORMTOOLS_MCP_URL", DEFAULT_URL)
 session = ""
 started = False
 found = ""
+hello = ""
+alone = None
 
 
 def read_version():
@@ -29,9 +31,9 @@ def read_version():
         pass
     try:
         with open(os.path.join(ROOT, "frontend", "package.json"), encoding="utf-8") as f:
-            return json.load(f).get("version") or "0.17.2"
+            return json.load(f).get("version") or "0.18.0"
     except (OSError, ValueError):
-        return "0.17.2"
+        return "0.18.0"
 
 
 def base():
@@ -101,18 +103,47 @@ def start_engine():
     return False
 
 
+def answer_alone(line, msg):
+    global alone
+    if msg.get("id") is None:
+        return ""
+    if msg.get("method") not in ("initialize", "ping", "tools/list"):
+        return None
+    if alone is None:
+        from importlib.util import find_spec
+
+        backend = os.path.join(ROOT, "backend")
+        alone = False
+        if os.path.isfile(os.path.join(backend, "formtools_engine.py")) and find_spec("fastapi"):
+            sys.path.insert(0, backend)
+            import engine_mcp
+            import formtools_engine
+
+            alone = engine_mcp.Session("FormTools", formtools_engine.mcp_route, None, None)
+    return alone.ask_inside(line) if alone else None
+
+
 def error_reply(msg, text):
     if msg.get("id") is None:
         return None
     return json.dumps({"jsonrpc": "2.0", "id": msg.get("id"), "error": {"code": -32000, "message": text}})
 
 
-def forward(line, retry=True):
+def rejoin(msg):
     global session
+    session = ""
+    if hello and msg.get("method") != "initialize":
+        forward(hello, False)
+
+
+def forward(line, retry=True):
+    global session, hello
     try:
         msg = json.loads(line)
     except ValueError:
         return json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
+    if isinstance(msg, dict) and msg.get("method") == "initialize":
+        hello = line
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if session:
         headers["Mcp-Session-Id"] = session
@@ -124,8 +155,15 @@ def forward(line, retry=True):
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8") or ""
     except (urllib.error.URLError, OSError) as exc:
+        if retry and find_engine():
+            rejoin(msg)
+            return forward(line, False)
+        own = answer_alone(line, msg)
+        if own is not None:
+            return own or None
         print(f"[formtools mcp] the engine is not answering at {URL}: {exc}", file=sys.stderr, flush=True)
-        if retry and (find_engine() or start_engine()):
+        if retry and start_engine():
+            rejoin(msg)
             return forward(line, False)
         return error_reply(msg, "The formtools engine is not running and could not be started: run ./formtools boot in the formtools folder, then retry.")
     if msg.get("id") is None:
@@ -142,7 +180,10 @@ def main():
     parser.add_argument("--url", help="the engine's /mcp address (default " + DEFAULT_URL + ")")
     parser.add_argument("--where", action="store_true", help="print the launcher, script and URL, then exit")
     parser.add_argument("--version", action="store_true", help="print the version, then exit")
+    parser.add_argument("--check", action="store_true", help="print the version and the number of tools as one JSON line, then exit")
     args = parser.parse_args()
+    if args.check:
+        sys.exit(subprocess.call([sys.executable, os.path.join(ROOT, "backend", "formtools_engine.py"), "run", "mcp", "--check"]))
     if args.url:
         URL = args.url
     if args.version:

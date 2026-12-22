@@ -82,7 +82,14 @@
     "transports": [
       "stdio",
       "http"
-    ]
+    ],
+    "launch": {
+      "binary": "formtools-engine",
+      "args": [
+        "run",
+        "mcp"
+      ]
+    }
   },
   "skills": [
     {

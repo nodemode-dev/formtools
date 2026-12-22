@@ -4,7 +4,7 @@ start() runs once when the engine starts, before any key is read; on Android the
 comes with it. formtools kept no provider keys before 0.17.0, so there is nothing earlier to move into the store.
 """
 
-from app.core import config, form_secrets
+from app.core import config, form_secrets, key_index
 
 SecretsError = form_secrets.SecretsError
 _started: dict = {"done": False}
@@ -25,17 +25,24 @@ def ready() -> None:
 
 def get(name: str) -> str | None:
     ready()
-    return form_secrets.get(name)
+    return key_index.get(name)
 
 
 def put(name: str, value: str) -> None:
     ready()
+    key_index.adopt()
     if value:
-        form_secrets.set(name, value)
+        key_index.put(name, value)
     else:
-        form_secrets.delete(name)
+        key_index.delete(name)
+
+
+def saved(name: str) -> tuple[bool, str]:
+    ready()
+    key_index.adopt()
+    return key_index.summary(name)
 
 
 def kept() -> str:
     ready()
-    return "keychain" if form_secrets.where()["store"] == "system" else "file"
+    return "keychain" if not config.is_android() and key_index.store() == "system" else "file"

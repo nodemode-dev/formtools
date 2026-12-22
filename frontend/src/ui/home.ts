@@ -1,4 +1,4 @@
-import { el, escapeHtml, patchList, q, setHidden, setText, swapMedia } from './dom';
+import { el, escapeHtml, patchList, q, setDisabled, setHidden, setText, setTitle, swapMedia } from './dom';
 import { icon } from './icons';
 import { loadPrefs, onPrefs } from './prefs';
 import { HomeNav } from './home/nav';
@@ -11,6 +11,7 @@ export interface HomeDeps {
   openPath: (path: string) => void;
   runWith: (command: string, paths: string[]) => void;
   keyOf?: (command: string) => string;
+  back?: () => (() => void) | null;
 }
 
 const RECENT_LIMIT = 6;
@@ -58,6 +59,7 @@ export class HomeScreen {
       <section class="cv-home ft-page" aria-label="Home" data-page="home">
         <div class="cv-home-main">
          <div class="ft-home-scroll">
+          <div class="ft-home-back"><button class="cv-btn cv-btn-ghost" type="button" data-back disabled>${icon('chevronLeft', 14)}<span>Back to files</span></button></div>
           <div class="ft-home-narrow">
             <button class="ft-narrow-item" type="button" data-cmd="go-browse">${icon('ftBrowse', 14)}<span>Browse</span></button>
             <button class="ft-narrow-item" type="button" data-cmd="terminal-toggle">${icon('terminal', 14)}<span>Terminal</span></button>
@@ -80,17 +82,17 @@ export class HomeScreen {
               <button class="cv-home-action" type="button" data-cmd="go-browse" data-tip="Browse this computer">${icon('ftBrowse', 16)}<span class="cv-home-label">Browse</span><span class="ft-key"></span></button>
             </div>
           </div>
-          <section class="cv-home-section ft-home-demos" aria-label="Demos">
-            <div class="cv-home-section-head"><h2 class="cv-home-section-title">Demos</h2><p class="ft-home-note">${escapeHtml(DEMO_NOTE)}</p></div>
-            <div class="ft-demos-grid">${DEMOS.map((d) => `
-              <button class="ft-demo-card" type="button" data-cmd="${demoCommand(d.id)}"><span class="ft-demo-thumb"><img data-src="${demoCover(d.id)}" alt="" width="320" height="240" decoding="async" draggable="false"></span><span class="ft-demo-title">${escapeHtml(d.title)}</span><span class="ft-demo-line">${escapeHtml(d.line)}</span></button>`).join('')}
-            </div>
-          </section>
           <section class="cv-home-section ft-home-recent" aria-label="Recent">
             <div class="cv-home-section-head"><h2 class="cv-home-section-title">Recent</h2></div>
             <div class="ft-recent-box">
               <div class="ft-recent" role="list"></div>
               <p class="cv-hf-empty ft-recent-empty">Files and folders you open appear here.</p>
+            </div>
+          </section>
+          <section class="cv-home-section ft-home-demos" aria-label="Demos">
+            <div class="cv-home-section-head"><h2 class="cv-home-section-title">Demos</h2><p class="ft-home-note">${escapeHtml(DEMO_NOTE)}</p></div>
+            <div class="ft-demos-grid">${DEMOS.map((d) => `
+              <button class="ft-demo-card" type="button" data-cmd="${demoCommand(d.id)}"><span class="ft-demo-thumb"><img data-src="${demoCover(d.id)}" alt="" width="320" height="240" decoding="async" draggable="false"></span><span class="ft-demo-title">${escapeHtml(d.title)}</span><span class="ft-demo-line">${escapeHtml(d.line)}</span></button>`).join('')}
             </div>
           </section>
           <section class="cv-home-section ft-home-tools" aria-label="Tools">
@@ -112,6 +114,7 @@ export class HomeScreen {
 
     this.root.addEventListener('click', (e) => {
       const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest('[data-back]')) { deps.back?.()?.(); return; }
       const cmd = t?.closest<HTMLElement>('[data-cmd]')?.dataset.cmd;
       if (cmd) { deps.run(cmd); return; }
       const path = t?.closest<HTMLElement>('[data-path]')?.dataset.path;
@@ -168,7 +171,13 @@ export class HomeScreen {
 
   setActive(page: string): void {
     this.nav.setActive(page);
-    if (page === 'home') { setText(this.title, greeting()); this.covers(); }
+    if (page === 'home') {
+      setText(this.title, greeting());
+      this.covers();
+      const back = q<HTMLButtonElement>(this.root, '[data-back]'), to = !!this.deps.back?.();
+      setDisabled(back, !to);
+      setTitle(back, to ? '' : 'Nothing to go back to: no file or folder is open');
+    }
     else this.drop.close(false);
   }
 

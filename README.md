@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.17.2" src="https://img.shields.io/badge/version-0.17.2-eef0f4?style=flat-square">
+  <img alt="version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.17.2" src="https://img.shields.io/badge/status-Live%20--%20v0.17.2-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.18.0" src="https://img.shields.io/badge/status-Live%20--%20v0.18.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -96,7 +96,8 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 ./formtools cli convert --format webp --out ~/Pictures/web ~/Pictures/trip   # batch convert
 ./formtools cli resize --longest 2048 ~/Pictures/trip                        # resize
 ./formtools cli rename --find IMG --replace trip --counter ~/Pictures/trip/* # print the plan; add --apply
-./formtools mcp                                                              # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode
+./formtools run mcp                                                          # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode (mcp alone works too)
+./formtools run mcp --check                                                  # its version and number of tools as one JSON line
 ./formtools agents install                                                   # connect Claude Code, Codex, Cursor, Antigravity and OpenCode for your user account
 ```
 

@@ -1,4 +1,5 @@
 import copy
+import json
 import logging
 import os
 import sys
@@ -12,6 +13,9 @@ if sys.stdout is None:
     sys.stdout = open(os.devnull, "w", encoding="utf-8")
 if sys.stderr is None:
     sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+import engine_mcp
+import engine_start
 
 REQUIRED = ("fastapi", "uvicorn", "PIL", "numpy", "psd_tools", "OpenEXR")
 OPTIONAL = ("rawpy",)
@@ -106,7 +110,8 @@ def serve() -> int:
         print(f"formtools cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
-    log = logging.getLogger("formtools")
+    starting = engine_start.watch_start("formtools")
+    log =logging.getLogger("formtools")
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
         if beside is not None and startup.open_app(beside):
@@ -138,6 +143,7 @@ def serve() -> int:
 
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=config.engine_port(), log_level="info", log_config=log_config()))
     announce_port(server, data)
+    starting.set()
     try:
         server.run()
     finally:
@@ -145,7 +151,30 @@ def serve() -> int:
     return 0 if server.started else 3
 
 
+def mcp_route():
+    from app.core import registry
+    from app.routers import mcp
+
+    registry.discover()
+    return mcp.router
+
+
+def mcp() -> int:
+    from app.core import config, runtime, startup
+
+    def address() -> str:
+        try:
+            port = int(json.loads((config.data_dir() / runtime.PORT_NAME).read_text(encoding="utf-8"))["port"])
+        except (OSError, ValueError, KeyError, TypeError):
+            port = config.engine_port() or config.BACKEND_PORT
+        return os.environ.get("FORMTOOLS_MCP_URL") or f"http://127.0.0.1:{port}/mcp"
+
+    return engine_mcp.serve("FormTools", mcp_route, startup, url=address, headers=dict)
+
+
 def main() -> int:
+    if engine_start.prepare():
+        return mcp()
     args = sys.argv[1:]
     if "--version" in args:
         from app import __version__

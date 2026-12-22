@@ -2,6 +2,19 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.0 (2026-12-21): showing whether a key is saved no longer opens the keychain (`app/core/key_index.py` new, `app/services/keys.py`, `app/services/providers.py` :: `key_views`)
+
+- `key_views` read every provider's key from the system keychain each time the settings opened. `key_index` keeps the names and last four characters in `keys.json` (0600), and a key read for use is held for the session. `form_secrets.py` is unchanged and no saved key moves.
+- `adopt()` runs once, from the settings route or a save, and lists keys saved before `keys.json` existed; their last four show after the next save or use. It asks the keychain for the store's own index once.
+- Checked with a stand-in keychain: one read at adoption, none after; no key text in any file.
+
+## 0.18.0 (2026-12-21): `run mcp` in the packaged engine, and a Windows start that never asks WMI (`engine_start.py`, `engine_mcp.py`, `formtools_engine.py` :: `main`, `mcp`, `mcp_route`, `serve`)
+
+- **MCP.** The packaged engine had no MCP entry, so an installed FormTools could be reached only over HTTP. `formtools-engine run mcp` (also `mcp` and `--mcp`) now serves the same `/mcp` route on standard input and output: the running app answers when there is one (its port from `engine.port`), the engine itself answers `initialize` and `tools/list` when there is none, and a tool call opens the app beside it. Inside an AppImage's mount it opens the AppImage itself (`engine_mcp.beside`), because a window opened from inside the mount loses its files when the MCP server leaves. `--check` prints one JSON line. It takes no lock.
+- **The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
+- **WMI.** Python 3.12's `platform` asks WMI with no time limit; on a PC whose WMI never answers the engine hung. `engine_start.prepare()` is the first call in `main()`. A start longer than 30 seconds writes where it stands to the engine's log.
+- **Checked.** `mcp_smoke.py`: 35 tools, as the manifest, with `run mcp` and `mcp`. Not run: a Windows PC, a frozen engine.
+
 ## 0.17.0 (2026-12-15): the engine on Android (`formtools_android.py`, `app/core/android.py`, `requirements_android.txt`)
 
 - **Start.** Chaquopy imports `formtools_android` and `Engine.kt` calls `start(home, secret_key, native)`: data in `files/formtools`, the window from `formtools_dist`, the notices from `formtools_res`, FFmpeg from the app's native library folder (`FORMTOOLS_NATIVE_DIR`, `tools/media/exe.py` :: `find`). It serves on a free loopback port with h11 and wsproto and answers the address and the window key. `runtime.claim` is not called: on Android the app process is the only engine.
