@@ -1320,7 +1320,7 @@ dependencies = [
 
 [[package]]
 name = "formtools"
-version = "0.17.2"
+version = "0.18.0"
 dependencies = [
  "image",
  "objc2",

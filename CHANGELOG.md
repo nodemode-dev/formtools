@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.18.0 · 2026-12-21
+
+### Added
+
+- All 26 themes of the Form family: Paper, Mist, Sage, Blossom, Graphite, Dusk, Fjord, Aurora and Cocoa are new, and Deep Ocean, Rose Noir, Terminal Green and High Contrast are back. formtools' other looks follow under More looks.
+- The menus work from the keyboard on Windows and Linux: Alt goes to the menu bar, Alt with a menu's first letter or F10 opens a menu, the arrows, Home and End move, and typing a name jumps to it.
+- Lists such as Sort by and Format look like formtools' menus, and long ones have a search field.
+- Home has Back to files at the top, and Recent comes before Demos. The side panel is 232 pixels wide unless you chose another width, and it lists Local only beside Preferences.
+- Preferences > Integration has Show agent dock tour again.
+- `formtools-engine run mcp` in the installed app, and `./formtools run mcp`, start formtools for outside agents, the same words in every Form app; `mcp` alone still works. The tools are listed with formtools closed, and it opens when a tool needs it. `run mcp --check` prints the version and the number of tools.
+
+### Changed
+
+- AMOLED Black has the same colours as in the other Form apps: a little more contrast between fields and the background.
+
+### Fixed
+
+- Your theme, panel widths and other window choices come back at every start. formtools used a new address each time, so the window could forget them.
+- The agent dock's tour shows on the first opening only, also after closing the dock halfway, restarting or updating.
+- Opening Preferences no longer reads your saved keys from the system keychain, which could bring up a password question on a Mac. A key saved before this version shows without its last four characters until you save it again.
+- Windows: two ways a start could hang are closed. The engine no longer asks a part of Windows (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for formtools.
+
 ## 0.17.2 · 2026-12-16
 
 A small fix release.

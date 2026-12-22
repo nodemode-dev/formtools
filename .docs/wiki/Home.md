@@ -2,7 +2,7 @@
 
 FormTools is the Form family's media and file utility belt, Apache-2.0, local and with no account. One window holds viewers for almost any file (pictures including RAW, HDR, EXR and PSD, video and audio, 3D models, fonts, text and data, PDFs, databases and archives), batch image tools (convert, resize, rename), file utilities (checksums, duplicates, disk usage, clean up, templates, who has a file open) and desktop utilities (colour picker, screen ruler, text extractor, zoom and draw, break timer, Awake, always on top, the hosts file and environment variables). A Python engine does the work; the window, a small command line and an MCP server with 35 tools all call the same code. It does not duplicate a sibling app's job: transcoding, libraries, layered editing, PDF editing and the rest hand off with "Open in ...".
 
-**Current version:** v0.17.2 · **Stack:** vanilla TypeScript and Vite (window), Python and FastAPI (engine), Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell), FFmpeg and ExifTool as downloaded programs · **Platforms:** macOS, Windows, Linux, Android (14 or later, arm64), web (the window in a browser against a local engine)
+**Current version:** v0.18.0 · **Stack:** vanilla TypeScript and Vite (window), Python and FastAPI (engine), Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell), FFmpeg and ExifTool as downloaded programs · **Platforms:** macOS, Windows, Linux, Android (14 or later, arm64), web (the window in a browser against a local engine)
 
 ## Status at a glance
 
