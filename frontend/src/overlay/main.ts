@@ -1,4 +1,5 @@
 import { desk, overlayParams, type DeskResult, type DeskTool } from '../io/desk';
+import { hideBrowserMenu } from '../ui/browser-menu';
 import { delayedIndicator, el, q, setHidden, setText } from '../ui/dom';
 import type { BaseCtx, Clip, Disposer, ToolCtx, ToolMount } from './ctx';
 import { mountDraw } from './draw';
@@ -10,6 +11,7 @@ import { mountText } from './text';
 import { mountTimer } from './timer';
 import { mountZoom } from './zoom';
 
+hideBrowserMenu();
 const params = overlayParams();
 const root = q(document, '#ov-root');
 document.body.dataset.tool = params.tool;
