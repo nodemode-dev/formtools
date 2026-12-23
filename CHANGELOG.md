@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.18.1 · 2026-12-23
+
+A small fix release.
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print), in the main window, the screen tools' overlays and the splash. Text fields and the terminal keep Cut, Copy and Paste, and a right-click on a theme in Preferences still makes it a favourite.
+
 ## 0.18.0 · 2026-12-21
 
 ### Added
