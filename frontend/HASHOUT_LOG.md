@@ -2,6 +2,16 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.18.1 · 2026-12-23 · right-click no longer opens the browser's menu
+
+- `src/ui/browser-menu.ts` (new, the family's file unchanged) :: `hideBrowserMenu`, `keepsBrowserMenu` · formtools is a web page in a Tauri window, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). One `contextmenu` listener on `document`, in the bubble phase, cancels it; formtools' own handlers run first.
+- The menu stays only where text is typed. `closest("input")` alone would also keep it on sliders, checkboxes and colour swatches, so the input types that take no text are left out by name.
+- The terminal (`.xterm`) keeps it: xterm moves its text box under the pointer on a right-click, so the menu there is Cut, Copy, Paste.
+- Android is skipped: a long press there selects text, and no browser menu exists.
+- Called first in `src/main.ts` and `src/overlay/main.ts`. The overlays act on the left button and the keys only, so nothing they do changes. `public/splash.html` loads no module and has the one line in its script.
+- Preferences, Appearance: a right-click on a theme still makes it a favourite (`src/ui/settings.ts`).
+- The published demo runs the same `src/main.ts` in other people's browsers, where right-click belongs to the visitor, so a page with `data-demo` on its root (`vite.demo.config.ts` writes it) is skipped.
+
 ## 0.18.0 · 2026-12-21 · the family's window
 
 - `src/ui/menu.ts` · `MenuBar.key`, `barKey`, `menuKey`, `altUp`, `leaveBar`, `show`; `Popup.deepest`, `openSubAt`, `leave` · FormVis's keyboard rules: a lone Alt focuses the bar, Alt and a letter or F10 opens, Home, End, Tab and type-ahead work, focus returns where it was. `busy()` keeps it quiet while a dialog is open or the bar is not drawn (macOS). Removed: `Popup.key` and the arrow branches in the constructor, which these replace. `openUnder` keeps a menu inside the window's right edge.
