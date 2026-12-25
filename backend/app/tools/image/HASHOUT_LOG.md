@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): one change to a picture at a time (`inplace.py` new; `transform.py` :: `run`, `turn`; `edit.py` :: `run`, `save`)
+
+- Every turn of a file used one temporary name (the process id was all that told them apart) and nothing made the second turn wait for the first, so two quick ones shared a half-written file: a lost turn, an error, or a file that no longer opened. The temporary name now has a random part and no longer repeats the picture's name, which could push a long name over the 255-byte limit.
+- `one_at_a_time` holds a lock for each real path, kept only while someone uses it. The whole read and write is inside, for turns and edits alike, so two edits also no longer pick the same "edited" name. Another picture never waits.
+- Checked: five turns at once on one 1600 by 1200 PNG or JPEG, sixteen rounds, all kept; the code before failed eight of the sixteen. On Windows (not run) a replace can still be refused while another program has the picture open.
+
 ## 0.18.2 (2026-12-25): a turned TIFF keeps its EXIF and GPS blocks (`tiffexif.py` :: `blocks`; `transform.py` :: `still`)
 
 - `TIFF_STRUCTURE` leaves out the two pointers, rightly, since libtiff cannot write them, so every turn dropped the date taken, exposure and place from the only copy. `still` now reads the blocks before the load and puts them back with `tiffexif.attach`.

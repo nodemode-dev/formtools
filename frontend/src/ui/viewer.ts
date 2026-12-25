@@ -107,6 +107,7 @@ export class Viewer {
   private slideTimer = 0;
   private seq = 0;
   private stamps = new Map<string, number>();
+  private readonly turns = new Map<string, Promise<boolean>>();
   private readonly cache = new Map<string, Promise<HTMLImageElement>>();
   private drag: { x: number; y: number; vx: number; vy: number } | null = null;
   private stopBusy: Disposer | null = null;
@@ -646,14 +647,26 @@ export class Viewer {
     const e = this.current;
     if (!e || e.type !== 'image') return;
     if (loadPrefs().confirmTransform && !window.confirm(`Save ${e.name} turned or flipped?`)) return;
+    const turn = this.saveTurn(e, op, this.turns.get(e.path));
+    this.turns.set(e.path, turn);
+    const saved = await turn;
+    if (this.turns.get(e.path) !== turn) return;
+    this.turns.delete(e.path);
+    if (!saved) return;
+    if (this.entries.slice(this.index, this.index + this.paneCount()).some((x) => x.path === e.path)) void this.show(this.index);
+    if (onAndroid()) void androidSave(e.path, e.name);
+  }
+
+  private async saveTurn(e: Entry, op: TransformOp, earlier: Promise<boolean> | undefined): Promise<boolean> {
+    const before = await earlier;
     try {
       const r = await api.transform(e.path, op);
       this.stamps.set(e.path, (this.stamps.get(e.path) ?? 0) + 1);
       toast(r.lossless_used ? 'Saved without re-encoding.' : 'Saved at full quality.');
-      void this.show(this.index);
-      if (onAndroid()) void androidSave(e.path, e.name);
+      return true;
     } catch (err) {
       toast(err instanceof Error ? err.message : 'The change was not saved.', 'error');
+      return !!before;
     }
   }
 

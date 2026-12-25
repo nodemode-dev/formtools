@@ -11,6 +11,7 @@ from app.core.errors import ApiError
 from app.core.filetypes import ext_of
 from app.routers.fs import absolute
 from app.tools.image import decode, info, tiffexif
+from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
 from app.tools.image.transform import TIFF_STRUCTURE
 
@@ -229,7 +230,7 @@ def encode(image: Image.Image, fmt: str, quality: int | None, exif: bytes | None
         options["method"] = 4
     elif fmt == "tiff":
         options["compression"] = "tiff_adobe_deflate"
-    temporary = destination.with_name(f".{destination.name}.formtools-{os.getpid()}.tmp")
+    temporary = temporary_beside(destination)
     try:
         try:
             write(image, temporary, pillow_format, exif, options)
@@ -246,6 +247,11 @@ def run(request: EditRequest) -> dict:
     source = existing_file(request.path)
     if not request.ops:
         raise ApiError(400, "ops needs at least one step")
+    with one_at_a_time(source):
+        return save(source, request)
+
+
+def save(source: Path, request: EditRequest) -> dict:
     explicit = bool(request.out.path)
     destination_hint = absolute(request.out.path) if explicit else None
     fmt = choose_format(source, request.out, destination_hint)

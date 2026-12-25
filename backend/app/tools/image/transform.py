@@ -8,6 +8,7 @@ from PIL.PngImagePlugin import PngInfo
 
 from app.core.errors import ApiError
 from app.tools.image import decode, info, orient, tiffexif
+from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
 
 ORIENTATION_TAG = 0x0112
@@ -94,7 +95,7 @@ def patch_orientation(data: bytes, operation: str) -> bytes | None:
 
 
 def write_beside(target: Path, writer) -> None:
-    temporary = target.with_name(f".{target.name}.formtools-{os.getpid()}.tmp")
+    temporary = temporary_beside(target)
     try:
         writer(temporary)
         try:
@@ -231,6 +232,11 @@ def run(raw: str, operation: str, lossless: bool) -> dict:
     if operation not in orient.OPERATIONS:
         raise ApiError(400, "op must be rotate-cw, rotate-ccw, rotate-180, flip-h or flip-v")
     target = existing_file(raw)
+    with one_at_a_time(target):
+        return turn(target, operation, lossless)
+
+
+def turn(target: Path, operation: str, lossless: bool) -> dict:
     try:
         opened = Image.open(target)
     except (Image.UnidentifiedImageError, OSError, ValueError, SyntaxError):
