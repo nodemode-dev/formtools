@@ -7,7 +7,7 @@ from PIL import Image, JpegImagePlugin, TiffImagePlugin
 from PIL.PngImagePlugin import PngInfo
 
 from app.core.errors import ApiError
-from app.tools.image import decode, info, orient
+from app.tools.image import decode, info, orient, tiffexif
 from app.tools.image.service import existing_file
 
 ORIENTATION_TAG = 0x0112
@@ -210,13 +210,20 @@ def still(target: Path, image: Image.Image, fmt: str, operation: str) -> bool:
     if fmt in ("PNG", "TIFF") and image.mode not in decode.SIXTEEN_BIT and info.pillow_depth(image, str(target)) > 8:
         raise ApiError(415, "that 16-bit colour picture would lose depth if turned, so formtools leaves it alone")
     exif = image.getexif()
+    blocks = tiffexif.blocks(exif) if fmt == "TIFF" else None
     image.load()
     pixels = orient.apply(image, exif.get(ORIENTATION_TAG, 1)).transpose(orient.OPERATION_TRANSPOSE[operation])
     if ORIENTATION_TAG in exif:
         exif[ORIENTATION_TAG] = 1
     options = static_options(image, fmt, exif)
     image.close()
-    write_beside(target, lambda path: pixels.save(path, fmt, **options))
+
+    def writer(path: Path) -> None:
+        pixels.save(path, fmt, **options)
+        if blocks:
+            tiffexif.attach(path, blocks)
+
+    write_beside(target, writer)
     return True
 
 

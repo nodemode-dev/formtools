@@ -5,6 +5,19 @@ from pathlib import Path
 from PIL import Image
 
 HEAD = 14
+EXIF_IFD = 0x8769
+GPS_IFD = 0x8825
+INTEROP_IFD = 0xA005
+
+
+def blocks(exif: Image.Exif) -> bytes | None:
+    kept = Image.Exif()
+    for tag in (EXIF_IFD, GPS_IFD):
+        if tag in exif:
+            kept[tag] = dict(exif.get_ifd(tag))
+    if INTEROP_IFD in kept.get(EXIF_IFD, {}):
+        kept[EXIF_IFD][INTEROP_IFD] = exif.get_ifd(INTEROP_IFD)
+    return kept.tobytes() if len(kept) else None
 
 
 def directory(file, order: str, start: int) -> dict[int, bytes]:

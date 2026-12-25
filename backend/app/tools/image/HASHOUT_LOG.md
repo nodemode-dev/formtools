@@ -2,6 +2,10 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): a turned TIFF keeps its EXIF and GPS blocks (`tiffexif.py` :: `blocks`; `transform.py` :: `still`)
+
+- `TIFF_STRUCTURE` leaves out the two pointers, rightly, since libtiff cannot write them, so every turn dropped the date taken, exposure and place from the only copy. `still` now reads the blocks before the load and puts them back with `tiffexif.attach`.
+
 ## 0.18.2 (2026-12-25): a TIFF with an orientation tag is turned once (`decode.py` :: `from_pillow`; `info.py` :: `pillow_info`; batch `service.py` :: `source_size`)
 
 - Pillow turns a TIFF itself while it loads, drops the tag then, and gives the turned size as soon as the file is open. formtools read the tag before loading and turned the picture again, so tag 6 was shown and saved upside down. The tag is now read after `load()`, and the two size readers leave a TIFF's size as it is.
