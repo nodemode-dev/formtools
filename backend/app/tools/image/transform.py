@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import struct
 from pathlib import Path
@@ -18,6 +19,14 @@ TIFF_STRUCTURE = frozenset(
 )
 WRITABLE = ("JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF")
 MESSAGE = "formtools can turn JPEG, PNG, WebP, GIF, BMP and TIFF files; other formats are view-only"
+PNG_XMP = "XML:com.adobe.xmp"
+TIFF_XMP = 700
+XMP_ORIENTATION = re.compile(rb'(tiff:Orientation(?:="|>))[2-8]')
+EXTENDED_XMP = b"http://ns.adobe.com/xmp/extension/\x00"
+GIF_XMP = b"\x21\xff\x0bXMP DataXMP"
+GIF_XMP_END = b"\x01" + bytes(range(255, -1, -1)) + b"\x00"
+GIF_LOOP = b"\x21\xff\x0bNETSCAPE2.0"
+GIF_LOOP_SIZE = 19
 
 
 def segments(data: bytes):
@@ -108,6 +117,39 @@ def write_beside(target: Path, writer) -> None:
             temporary.unlink(missing_ok=True)
 
 
+def upright_xmp(packet: bytes) -> bytes:
+    return XMP_ORIENTATION.sub(rb"\g<1>1", packet)
+
+
+def gif_xmp(target: Path) -> bytes:
+    data = target.read_bytes()
+    start = data.find(GIF_XMP)
+    end = data.find(GIF_XMP_END, start) if start >= 0 else -1
+    return data[start : end + len(GIF_XMP_END)] if end >= 0 else b""
+
+
+def add_gif_xmp(path: Path, block: bytes) -> None:
+    data = path.read_bytes()
+    where = 13 + (3 << ((data[10] & 7) + 1) if data[10] & 0x80 else 0)
+    if data.startswith(GIF_LOOP, where):
+        where += GIF_LOOP_SIZE
+    path.write_bytes(b"GIF89a" + data[6:where] + block + data[where:])
+
+
+def save_turned(path: Path, image: Image.Image, fmt: str, options: dict, block: bytes) -> None:
+    image.save(path, fmt, **options)
+    if block:
+        add_gif_xmp(path, block)
+
+
+def kept_segments(image: Image.Image) -> bytes:
+    kept = b""
+    for name, block in getattr(image, "applist", []):
+        if name == "APP13" or (name == "APP1" and block.startswith(EXTENDED_XMP)):
+            kept += (b"\xff\xed" if name == "APP13" else b"\xff\xe1") + struct.pack(">H", len(block) + 2) + block
+    return kept
+
+
 def quantised_jpeg(target: Path, operation: str) -> None:
     with Image.open(target) as image:
         image.load()
@@ -121,6 +163,9 @@ def quantised_jpeg(target: Path, operation: str) -> None:
             options["icc_profile"] = image.info["icc_profile"]
         if len(exif):
             options["exif"] = exif.tobytes()
+        if image.info.get("xmp"):
+            options["xmp"] = upright_xmp(image.info["xmp"])
+        options["extra"] = kept_segments(image)
         write_beside(target, lambda path: pixels.save(path, "JPEG", **options))
 
 
@@ -140,7 +185,10 @@ def png_info(image: Image.Image) -> PngInfo | None:
         return None
     packed = PngInfo()
     for key, value in text.items():
-        packed.add_text(key, str(value))
+        if key == PNG_XMP:
+            packed.add_itxt(key, upright_xmp(value.encode("utf-8")).decode("utf-8"))
+        else:
+            packed.add_text(key, str(value))
     return packed
 
 
@@ -152,6 +200,8 @@ def carried_tiff_tags(image: Image.Image):
     for tag, value in source.items():
         if tag in TIFF_STRUCTURE or tag == ORIENTATION_TAG:
             continue
+        if tag == TIFF_XMP and isinstance(value, bytes):
+            value = upright_xmp(value)
         try:
             carried[tag] = value
             carried.tagtype[tag] = source.tagtype[tag]
@@ -177,6 +227,8 @@ def static_options(image: Image.Image, fmt: str, exif) -> dict:
             options["transparency"] = image.info["transparency"]
     elif fmt == "WEBP":
         options.update(lossless=True, quality=100, method=4)
+        if image.info.get("xmp"):
+            options["xmp"] = upright_xmp(image.info["xmp"])
     elif fmt == "TIFF":
         options["compression"] = "tiff_adobe_deflate"
         extra = carried_tiff_tags(image)
@@ -193,17 +245,26 @@ def animated(target: Path, image: Image.Image, fmt: str, operation: str) -> bool
     frames = []
     durations = []
     method = orient.OPERATION_TRANSPOSE[operation]
+    exif = image.getexif()
+    orientation = exif.get(ORIENTATION_TAG, 1)
+    if ORIENTATION_TAG in exif:
+        exif[ORIENTATION_TAG] = 1
+    metadata = static_options(image, fmt, exif)
+    block = gif_xmp(target) if fmt == "GIF" else b""
     for index in range(image.n_frames):
         image.seek(index)
         durations.append(image.info.get("duration", 100))
-        frames.append(image.convert("RGBA").transpose(method))
+        frames.append(orient.apply(image.convert("RGBA"), orientation).transpose(method))
     options = {"save_all": True, "append_images": frames[1:], "duration": durations, "loop": image.info.get("loop", 0)}
+    options.update({key: metadata[key] for key in ("icc_profile", "exif", "xmp", "pnginfo") if key in metadata})
     image.close()
     if fmt == "WEBP":
         options.update(lossless=True, quality=100)
+        if "exif" in options:
+            options["exif"] = options["exif"].removeprefix(EXIF_HEADER)
     elif fmt == "GIF":
         options["disposal"] = 2
-    write_beside(target, lambda path: frames[0].save(path, fmt, **options))
+    write_beside(target, lambda path: save_turned(path, frames[0], fmt, options, block))
     return False
 
 
@@ -217,10 +278,11 @@ def still(target: Path, image: Image.Image, fmt: str, operation: str) -> bool:
     if ORIENTATION_TAG in exif:
         exif[ORIENTATION_TAG] = 1
     options = static_options(image, fmt, exif)
+    block = gif_xmp(target) if fmt == "GIF" else b""
     image.close()
 
     def writer(path: Path) -> None:
-        pixels.save(path, fmt, **options)
+        save_turned(path, pixels, fmt, options, block)
         if blocks:
             tiffexif.attach(path, blocks)
 

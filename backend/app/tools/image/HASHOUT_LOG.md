@@ -32,6 +32,14 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 - Checked with Pillow 12.3.0 and 11.0.0 (Android's): fourteen TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
 - Left out: files broken by earlier versions cannot be repaired. EXIF over 64 KB does not fit in a JPEG, which is then saved without it.
 
+## 0.18.2 (2026-12-25): a turn keeps the picture's XMP (`transform.py` :: `static_options`, `animated`, `quantised_jpeg`, `png_info`, `carried_tiff_tags`; `upright_xmp`, `gif_xmp`, `add_gif_xmp`, `save_turned`, `kept_segments` new)
+
+- WebP lost its XMP because Pillow writes only what the `xmp` option names. An animated WebP or PNG lost its EXIF too, and the WebP its colour profile; `animated` now takes both from `static_options`, applies the EXIF orientation to each frame and writes it back as 1. Pillow strips the `Exif` prefix from a still WebP only, so `animated` does it.
+- Pillow neither reads nor writes XMP in a GIF. The application extension is copied byte for byte from the old file into the new one, after the loop extension, which some programs expect right behind the colour table.
+- A re-encoded JPEG (no orientation entry in its EXIF, or `lossless: false`) keeps its XMP, extended XMP and Photoshop block, where IPTC lives.
+- `png_info` wrote a packet of plain Latin text as `tEXt`; XMP belongs in `iTXt`, where other programs look for it.
+- `tiff:Orientation` inside a carried packet is set to 1 (same length), because the pixels are upright by then and Pillow falls back to that value when the EXIF has none.
+
 ## v0.3.0 (2026-11-03): image edits and metadata
 
 - New modules: `meta.py` (XMP sidecars, embedded XMP scan, IPTC) and `edit.py` (crop, resize, rotate, flip, save as). Routes sit in `router.py`: `/api/image/edit` on the image router, `/api/meta/read` and `/api/meta/write` on a second router `meta_router`, both registered by the image tool. MCP tools `image_meta_write` and `image_edit` join `image_info`. `GET /api/fs/dirs` is in `routers/fs.py`.
