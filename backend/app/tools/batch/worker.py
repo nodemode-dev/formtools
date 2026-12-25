@@ -42,8 +42,6 @@ SAME = {
 EXIF_FORMATS = frozenset(("jpeg", "png", "webp", "avif", "tiff"))
 ICC_FORMATS = frozenset(("jpeg", "png", "webp", "avif", "tiff"))
 DPI_FORMATS = frozenset(("jpeg", "png", "tiff", "webp"))
-ORIENTATION = 0x0112
-INTEROP = 0xA005
 
 
 def resolve_format(choice: str, src: str) -> str:
@@ -78,15 +76,7 @@ def source_meta(path: str) -> dict:
             dpi = image.info.get("dpi")
             if isinstance(dpi, tuple) and len(dpi) == 2 and all(isinstance(v, (int, float)) and v > 0 for v in dpi):
                 meta["dpi"] = (float(dpi[0]), float(dpi[1]))
-            exif = image.getexif()
-            if len(exif):
-                if INTEROP in exif.get_ifd(0x8769):
-                    exif.get_ifd(INTEROP)
-                exif.get_ifd(0x8825)
-                iptc = transform.tiff_iptc(image)
-                if iptc:
-                    exif[transform.TIFF_IPTC] = iptc
-                meta["exif"] = exif
+            meta["exif"] = transform.carried_exif(image)
     except Exception:
         pass
     return meta
@@ -97,18 +87,8 @@ def metadata_for(src: str, kind: str, keep: bool, ctx: dict) -> dict:
     wanted_exif = keep and not ctx.get("strip")
     wanted_icc = (keep and not ctx.get("strip")) or (ctx.get("strip") and ctx.get("keep_icc"))
     meta = source_meta(src) if (wanted_exif or wanted_icc or keep) else {"exif": None, "icc": None, "dpi": None}
-    if wanted_exif and kind in EXIF_FORMATS and meta["exif"] is not None:
-        from app.tools.image import transform
-
-        exif = meta["exif"]
-        if ORIENTATION in exif:
-            exif[ORIENTATION] = 1
-        for tag in [tag for tag in exif if tag in transform.TIFF_STRUCTURE and tag not in (ORIENTATION, *transform.EXIF_BLOCKS)]:
-            del exif[tag]
-        if isinstance(exif.get(transform.TIFF_XMP), bytes):
-            exif[transform.TIFF_XMP] = transform.upright_xmp(exif[transform.TIFF_XMP])
-        if len(exif):
-            extra["exif"] = exif if kind == "tiff" else exif.tobytes()
+    if wanted_exif and kind in EXIF_FORMATS and meta["exif"]:
+        extra["exif"] = meta["exif"]
     icc = None
     if ctx.get("srgb"):
         icc = srgb_bytes()
@@ -155,10 +135,10 @@ def write(image: Image.Image, target: str, name: str, options: dict) -> None:
     if name != "TIFF" or exif is None:
         image.save(target, name, **options)
         return
-    from app.tools.image import transform
+    from app.tools.image import tiffexif
 
     image.save(target, name, **{key: value for key, value in options.items() if key != "exif"})
-    transform.add_tiff_tags(target, exif)
+    tiffexif.attach(target, exif)
 
 
 def save(image: Image.Image, target: str, kind: str, quality: int, extra: dict) -> None:

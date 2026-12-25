@@ -22,9 +22,9 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 
 ## 2026-12-25 · v0.18.2 · TIFF output keeps its metadata, and TIFF sources with an EXIF block convert (`worker.py` :: `write` new; `source_meta`, `metadata_for`, `save`)
 
-- For TIFF output the save with EXIF always failed inside libtiff and the retry without it succeeded, so Keep metadata did nothing there. The EXIF now goes in through the picture tool's `add_tiff_tags`, after Pillow has written the pixels.
-- A TIFF source with an interoperability block failed for every output format, because that block was read after the file had been closed; `source_meta` reads it while the file is open.
-- The tags of a TIFF source that describe its own strips, size and packing (`transform.TIFF_STRUCTURE`) are taken out of what is carried, for every output format. They described the old file; in a resized TIFF they made the result unreadable.
+- For TIFF output the save with EXIF always failed inside libtiff and the retry without it succeeded, so Keep metadata did nothing there. The EXIF now goes in through the picture tool's `tiffexif.attach`, after Pillow has written the pixels.
+- A TIFF source with an interoperability block failed for every output format, because that block was read after the file had been closed; `source_meta` reads it while the file is open, through `transform.carried_exif`, as the editor does.
+- The tags of a TIFF source that describe its own strips, size and packing (`transform.TIFF_STORAGE`) are taken out of what is carried, for every output format. They described the old file; in a resized TIFF they made the result unreadable.
 - The retry stays, and says at debug level what it left out.
 
 ## 2026-12-25 · v0.18.2 · a rename takes the XMP sidecar along (`rename.py` :: `sidecar_moves`, `takes_shared`, `owner_rank` new; `plan`, `apply`, `undo`)

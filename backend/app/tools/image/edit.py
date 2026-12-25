@@ -13,15 +13,10 @@ from app.routers.fs import absolute
 from app.tools.image import decode, info, tiffexif
 from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
-from app.tools.image.transform import TIFF_STRUCTURE
+from app.tools.image.transform import carried_exif
 
 log = logging.getLogger("formtools.image")
 
-ORIENTATION_TAG = 0x0112
-IPTC_TAG = 0x83BB
-STALE_TAGS = TIFF_STRUCTURE.difference((ORIENTATION_TAG, 0x8769, 0x8825)).union(
-    (280, 281, 290, 291, 301, 332, 333, 334, 336, 340, 341, 347, 512, 513, 514, 515, 517, 518, 519, 520, 521, 529, 532, 37724)
-)
 MAX_SIDE = 65535
 FORMATS = {"jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "avif": "AVIF", "tiff": "TIFF"}
 EXTENSIONS = {"jpg": "jpeg", "jpeg": "jpeg", "jpe": "jpeg", "png": "png", "webp": "webp", "avif": "avif", "tif": "tiff", "tiff": "tiff"}
@@ -166,21 +161,8 @@ def check_destination(source: Path, destination: Path, overwrite: bool, explicit
         raise ApiError(400, "a file with that name already exists; set overwrite to true to replace it")
 
 
-def carried_exif(opened: Image.Image) -> bytes | None:
-    exif = opened.getexif()
-    exif.bigtiff = False
-    iptc = getattr(getattr(opened, "tag_v2", None), "_tagdata", {}).get(IPTC_TAG)
-    if iptc:
-        exif[IPTC_TAG] = iptc
-    if ORIENTATION_TAG in exif:
-        exif[ORIENTATION_TAG] = 1
-    for tag in STALE_TAGS.intersection(exif):
-        del exif[tag]
-    return exif.tobytes() if len(exif) else None
-
-
-def source_details(source: Path) -> tuple[bytes | None, bytes | None]:
-    exif = keep = None
+def source_details(source: Path) -> tuple[bytes, bytes | None]:
+    exif, keep = b"", None
     try:
         with Image.open(source) as opened:
             profile = opened.info.get("icc_profile")
@@ -199,8 +181,8 @@ def flatten(image: Image.Image) -> Image.Image:
     return image.convert("RGB") if image.mode != "RGB" else image
 
 
-def write(image: Image.Image, target: Path, pillow_format: str, exif: bytes | None, options: dict) -> None:
-    if exif is None:
+def write(image: Image.Image, target: Path, pillow_format: str, exif: bytes, options: dict) -> None:
+    if not exif:
         image.save(target, pillow_format, **options)
     elif pillow_format == "TIFF":
         image.save(target, pillow_format, **options)
@@ -209,7 +191,7 @@ def write(image: Image.Image, target: Path, pillow_format: str, exif: bytes | No
         image.save(target, pillow_format, exif=exif, **options)
 
 
-def encode(image: Image.Image, fmt: str, quality: int | None, exif: bytes | None, profile: bytes | None, destination: Path) -> None:
+def encode(image: Image.Image, fmt: str, quality: int | None, exif: bytes, profile: bytes | None, destination: Path) -> None:
     pillow_format = FORMATS[fmt]
     if fmt == "jpeg":
         image = flatten(image)
@@ -236,7 +218,7 @@ def encode(image: Image.Image, fmt: str, quality: int | None, exif: bytes | None
             write(image, temporary, pillow_format, exif, options)
         except (ValueError, TypeError, KeyError, RuntimeError, OSError, struct.error) as exc:
             log.info("a picture is saved without its EXIF (%s)", type(exc).__name__)
-            write(image, temporary, pillow_format, None, options)
+            write(image, temporary, pillow_format, b"", options)
         os.replace(temporary, destination)
     finally:
         if temporary.exists():

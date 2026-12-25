@@ -11,6 +11,8 @@ from app.tools.image import decode, family, libs, orient
 
 GPS_IFD = 0x8825
 EXIF_IFD = 0x8769
+LAYERS_TAG = 37724
+LAYER_BLOCKS = (b"8BIMLayr", b"MIB8ryaL")
 SKIPPED_TAGS = frozenset(
     {EXIF_IFD, GPS_IFD, 0x927C, 0xA005, 0x02BC, 0x8649, 0x8773}
     | {256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 322, 323, 324, 325, 338, 339, 530}
@@ -121,6 +123,8 @@ def lost_when_flattened(path: str) -> str | None:
         try:
             if pictures_in(image) > 1:
                 return "the other frames or pages"
+            if image.format == "TIFF" and any(key in image.tag_v2.get(LAYERS_TAG, b"") for key in LAYER_BLOCKS):
+                return "its layers"
             if pillow_depth(image, path) > 8:
                 return "the colour depth above 8 bits"
         except Exception:

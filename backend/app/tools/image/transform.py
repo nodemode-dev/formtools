@@ -8,7 +8,7 @@ from PIL import Image, JpegImagePlugin, TiffImagePlugin, TiffTags
 from PIL.PngImagePlugin import PngInfo
 
 from app.core.errors import ApiError
-from app.tools.image import decode, info, orient
+from app.tools.image import decode, info, orient, tiffexif
 from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
 
@@ -17,8 +17,6 @@ EXIF_HEADER = b"Exif\x00\x00"
 TIFF_STRUCTURE = frozenset(
     {254, 255, 256, 257, 258, 259, 262, 266, 273, 274, 277, 278, 279, 284, 317, 320, 322, 323, 324, 325, 330, 338, 339, 34665, 34675, 34853, 40965, 530}
 )
-EXIF_BLOCKS = (34665, 34853)
-INTEROP_BLOCK = 40965
 TIFF_STORAGE = TIFF_STRUCTURE | {
     263, 264, 265, 280, 281, 290, 291, 292, 293, 301, 321, 326, 327, 328, 332, 333, 334, 336, 337, 340, 341, 342, 347, 512, 513, 514, 515, 517, 518, 519, 520, 521, 529, 532, 559
 }
@@ -168,7 +166,7 @@ def quantised_jpeg(target: Path, operation: str) -> None:
         if image.info.get("icc_profile"):
             options["icc_profile"] = image.info["icc_profile"]
         if len(exif):
-            options["exif"] = exif.tobytes()
+            options["exif"] = tiffexif.packed(exif)
         if image.info.get("xmp"):
             options["xmp"] = upright_xmp(image.info["xmp"])
         options["extra"] = kept_segments(image)
@@ -223,39 +221,17 @@ def carried_tiff_tags(image: Image.Image):
     return carried
 
 
-def add_tiff_tags(path, exif: Image.Exif, tags=None) -> None:
-    wanted = {tag: value for tag, value in exif.items() if tag not in TIFF_STORAGE}
-    wanted.update(tags or {})
-    for tag in EXIF_BLOCKS:
-        block = {key: value for key, value in exif.get_ifd(tag).items() if key != INTEROP_BLOCK}
-        if block:
-            wanted[tag] = block
-    with open(path, "r+b") as handle:
-        header = handle.read(8)
-        endian = "<" if header[:2] == b"II" else ">"
-        handle.seek(struct.unpack(endian + "I", header[4:])[0])
-        entries = [handle.read(12) for _ in range(struct.unpack(endian + "H", handle.read(2))[0])]
-        following = handle.read(4)
-        present = {struct.unpack(endian + "H", entry[:2])[0] for entry in entries}
-        added = TiffImagePlugin.ImageFileDirectory_v2(header)
-        for tag, value in wanted.items():
-            if tag not in present:
-                if tags is not None and tag in tags:
-                    added.tagtype[tag] = tags.tagtype[tag]
-                added[tag] = value
-        if not len(added):
-            return
-        end = handle.seek(0, os.SEEK_END)
-        end += end % 2
-        data = added.tobytes(end)
-        for index in range(struct.unpack(endian + "H", data[:2])[0]):
-            entries.append(data[2 + index * 12 : 14 + index * 12])
-        entries.sort(key=lambda entry: struct.unpack(endian + "H", entry[:2])[0])
-        data += b"\x00" * (len(data) % 2)
-        handle.seek(end)
-        handle.write(data + struct.pack(endian + "H", len(entries)) + b"".join(entries) + following)
-        handle.seek(4)
-        handle.write(struct.pack(endian + "I", end + len(data)))
+def carried_exif(image: Image.Image) -> bytes:
+    exif = image.getexif()
+    iptc = tiff_iptc(image)
+    if iptc:
+        exif[TIFF_IPTC] = iptc
+    if isinstance(exif.get(TIFF_XMP), bytes):
+        exif[TIFF_XMP] = upright_xmp(exif[TIFF_XMP])
+    if ORIENTATION_TAG in exif:
+        exif[ORIENTATION_TAG] = 1
+    stale = TIFF_STORAGE.difference((ORIENTATION_TAG, *tiffexif.BLOCKS)).union((info.LAYERS_TAG,))
+    return tiffexif.packed(exif, set(exif).difference(stale))
 
 
 def static_options(image: Image.Image, fmt: str, exif) -> dict:
@@ -265,7 +241,7 @@ def static_options(image: Image.Image, fmt: str, exif) -> dict:
     if image.info.get("dpi"):
         options["dpi"] = image.info["dpi"]
     if len(exif) and fmt in ("PNG", "WEBP"):
-        options["exif"] = exif.tobytes()
+        options["exif"] = tiffexif.packed(exif)
     if fmt == "PNG":
         options["compress_level"] = 6
         packed = png_info(image)
@@ -317,9 +293,7 @@ def still(target: Path, image: Image.Image, fmt: str, operation: str) -> bool:
     if fmt in ("PNG", "TIFF") and image.mode not in decode.SIXTEEN_BIT and info.pillow_depth(image, str(target)) > 8:
         raise ApiError(415, "that 16-bit colour picture would lose depth if turned, so formtools leaves it alone")
     exif = image.getexif()
-    if fmt == "TIFF":
-        for tag in EXIF_BLOCKS:
-            exif.get_ifd(tag)
+    blocks = tiffexif.packed(exif, tiffexif.BLOCKS) if fmt == "TIFF" else b""
     image.load()
     pixels = orient.apply(image, exif.get(ORIENTATION_TAG, 1)).transpose(orient.OPERATION_TRANSPOSE[operation])
     if ORIENTATION_TAG in exif:
@@ -332,7 +306,7 @@ def still(target: Path, image: Image.Image, fmt: str, operation: str) -> bool:
     def write(path: Path) -> None:
         save_turned(path, pixels, fmt, options, block)
         if fmt == "TIFF":
-            add_tiff_tags(path, exif, tags)
+            tiffexif.attach(path, blocks, tags)
 
     write_beside(target, write)
     return True

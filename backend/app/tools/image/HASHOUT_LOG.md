@@ -2,6 +2,14 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): one place writes EXIF, and text keeps its accents (`tiffexif.py` :: `Text`, `packed`, `attach`; `transform.py` :: `carried_exif`)
+
+- Pillow writes every EXIF string as ASCII, so `Jörg` and the copyright sign became question marks in each turned, edited or converted picture, the original included when it was turned. It reads the bytes as Latin-1, so `Text` hands the same bytes back; text that has other characters goes out as UTF-8. `Text` is a `str` whose `encode` ignores Pillow's codec: the tag type is guessed from the value, and bytes would have changed it.
+- `packed` replaces `exif.tobytes()` for all formats. It builds a classic block, also from a BigTIFF, with the EXIF, GPS and interoperability parts.
+- Turning, editing and batch had two ways to put EXIF into a TIFF. `attach` is the one that is left: it takes the block and, for a turn, the file's own tags with their types. `carried_exif` is what an edited or converted picture keeps, for the editor and the batch tool alike; it leaves out `TIFF_STORAGE` and Photoshop's layers. These replace `STALE_TAGS`, `tiffexif.blocks` and `add_tiff_tags` in the entries below.
+- Checked with Pillow 12.3.0 and 11.0.0: a JPEG, three TIFF kinds, a PNG and a WebP tagged by ExifTool, and a BigTIFF tagged by Pillow, turned, edited and converted to four formats: text, date, exposure, place and interoperability index equal to the source's. Fifteen TIFF kinds turned with equal pixels; all but the 16-bit and the layered one, which are refused, cropped, resized and converted over themselves.
+- Left out: XMP that sits inside a JPEG, PNG or WebP is kept by a turn but not by the editor or the batch tool, as before.
+
 ## 0.18.2 (2026-12-25): one change to a picture at a time (`inplace.py` new; `transform.py` :: `run`, `turn`; `edit.py` :: `run`, `save`)
 
 - Every turn of a file used one temporary name (the process id was all that told them apart) and nothing made the second turn wait for the first, so two quick ones shared a half-written file: a lost turn, an error, or a file that no longer opened. The temporary name now has a random part and no longer repeats the picture's name, which could push a long name over the 255-byte limit.
@@ -15,13 +23,14 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 ## 0.18.2 (2026-12-25): a TIFF with an orientation tag is turned once (`decode.py` :: `from_pillow`; `info.py` :: `pillow_info`; batch `service.py` :: `source_size`)
 
 - Pillow turns a TIFF itself while it loads, drops the tag then, and gives the turned size as soon as the file is open. formtools read the tag before loading and turned the picture again, so tag 6 was shown and saved upside down. The tag is now read after `load()`, and the two size readers leave a TIFF's size as it is.
-- Checked: all eight tags, raw and LZW TIFF against the same PNG, with Pillow 12.3.0 and 11.0.0. Thumbnails already in the cache stay as they were until the file changes. `utilities/dupes.py` still swaps a tagged TIFF's size in its list.
+- Checked: all eight tags, raw and LZW TIFF against the same PNG, with Pillow 12.3.0 and 11.0.0. Thumbnails already in the cache stay as they were until the file changes. The duplicates list (`utilities/dupes.py` :: `difference_hash`) gives such a TIFF's size the same way.
 
 ## 0.18.2 (2026-12-25): replacing the original never flattens it (`info.py` :: `lost_when_flattened`, `pictures_in`, `avif_depth`; `edit.py` :: `check_destination`)
 
 - `decode.render` gives one 8-bit frame, so writing it over an animation, a multi-page file or a 16-bit picture lost the rest of the only copy. The save is refused with 415 and the reason; a new file may still be flattened, which is what was asked for. Batch uses the same test (its log).
 - A JPEG that Pillow calls MPO counts its pictures without the ones marked Large Thumbnail: many cameras add such a preview, and refusing those would stop ordinary photos. Stereo pairs, depth and gain maps count.
 - `avif_depth` reads the `av1C` box, since Pillow gives 10 and 12-bit AVIF as 8-bit; the information panel now shows the true depth. A file whose later pages cannot be read counts as holding more.
+- A TIFF with Photoshop layers (tag 37724 with a layer block) counts as well. Turning such a file keeps the layers but does not turn them, as before.
 - Left out: Ultra HDR JPEGs, which Pillow gives as plain JPEGs, still lose their gain map when replaced.
 
 ## 0.18.2 (2026-12-25): TIFF files from the editor open again and keep their camera data (`edit.py` :: `carried_exif`, `source_details`, `write`; `tiffexif.py` new)
