@@ -2,6 +2,14 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): TIFF files from the editor open again and keep their camera data (`edit.py` :: `carried_exif`, `source_details`, `write`; `tiffexif.py` new)
+
+- Pillow's `getexif()` on a TIFF is the whole first directory, so the old picture's width, strips and bit depth were written over the new one's. `STALE_TAGS` is `transform.TIFF_STRUCTURE` plus the tags that only fit the old pixels (inks, JPEG tables, sample ranges, Photoshop's layers, 37724). It applies to every source, because some phones write the width into a JPEG's EXIF.
+- The EXIF becomes bytes while the source is open: Pillow reads a TIFF's sub-blocks only when asked, which failed once the file was closed. A BigTIFF source is written as a classic block.
+- libtiff through Pillow cannot write an EXIF block into a compressed TIFF. `tiffexif.attach` appends the blocks and a new first directory after the save; what libtiff wrote wins over the carried tags. The other way was an uncompressed file. IPTC is taken as raw bytes, since Photoshop stores it under the LONG type and Pillow then keeps one number of it.
+- Checked with Pillow 12.3.0 and 11.0.0 (Android's): eleven TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
+- Left out: files broken by earlier versions cannot be repaired. EXIF over 64 KB does not fit in a JPEG, which is then saved without it.
+
 ## v0.3.0 (2026-11-03): image edits and metadata
 
 - New modules: `meta.py` (XMP sidecars, embedded XMP scan, IPTC) and `edit.py` (crop, resize, rotate, flip, save as). Routes sit in `router.py`: `/api/image/edit` on the image router, `/api/meta/read` and `/api/meta/write` on a second router `meta_router`, both registered by the image tool. MCP tools `image_meta_write` and `image_edit` join `image_info`. `GET /api/fs/dirs` is in `routers/fs.py`.
