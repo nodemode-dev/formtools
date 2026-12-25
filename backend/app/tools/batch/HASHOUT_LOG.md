@@ -2,6 +2,13 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · v0.18.2 · a run gives the names the plan showed
+
+- `service.py` :: `run` (`settle`, `place`, `ready`, `unplaced`) · names were given as the workers finished, so with `a.jpg` and `a.png` the small picture often took `a.webp` and the large one `a (2).webp`, the other way round from the plan. Finished pictures now wait under their temporary names and are named in input order. The plan's names cannot simply be reused: `{width}` and `{height}` are only certain after the work.
+- With "Add a number", a picture that fails keeps its planned name reserved, so the next one does not take the name shown for the failed one.
+- Progress still counts when a worker finishes. A cancel throws away the pictures still waiting for their name and counts them as skipped.
+- Checked with three workers: names as planned in every run (before: wrong in four of four), a failed picture, size tokens, a cancel, a killed worker. 200 mixed pictures take 3.0 to 4.0 s, 3.1 to 3.8 s before.
+
 ## 2026-12-25 · v0.18.2 · a recursive run never reads its own output folders
 
 - `service.py` :: `output_test`, `within` · only a named output folder was left out of the walk. With the window's defaults (no folder, sub-folder "converted") every run read the last run's results, so the files doubled each time and `converted/converted` appeared. The walk now also leaves out each `<source folder>/<sub-folder>`, matched on the whole sub-folder path below the folder given, so with "web/small" the pictures in `web` are still read.

@@ -297,7 +297,9 @@ def run(body: dict) -> dict:
         result: dict = {"written": 0, "skipped": pre_skipped, "failed": 0, "outputs": []}
         claimed: set = set()
         pending: dict = {}
+        ready: dict = {}
         queue = list(runnable)
+        unplaced = list(runnable)
         window = worker_count() + 2
         for item in items:
             if item["skip"] and item["skip"].startswith(LEFT_ALONE):
@@ -326,9 +328,14 @@ def run(body: dict) -> dict:
             except Exception as exc:
                 outcome = {"error": f"{type(exc).__name__}: {exc}"}
             job.step(current=os.path.basename(item["src"]))
+            ready[item["n"]] = outcome
+
+        def place(item: dict, outcome: dict) -> None:
             if "error" in outcome:
                 result["failed"] += 1
                 job.error(item["src"], outcome["error"])
+                if out["overwrite"] == "rename":
+                    claimed.add(naming.fs_key(item["dst"]))
                 return
             try:
                 written, reason = finish(item, outcome, out, claimed, source_keys)
@@ -354,6 +361,9 @@ def run(body: dict) -> dict:
                 for future in finished:
                     item, held = pending.pop(future)
                     settle(future, item, held)
+                while unplaced and unplaced[0]["n"] in ready:
+                    item = unplaced.pop(0)
+                    place(item, ready.pop(item["n"]))
         except Cancelled:
             for future in list(pending):
                 future.cancel()
@@ -365,7 +375,9 @@ def run(body: dict) -> dict:
                     discard(leftover.get("tmp"))
                 except Exception:
                     pass
-            result["skipped"] += len(queue) + len(pending)
+            for outcome in ready.values():
+                discard(outcome.get("tmp"))
+            result["skipped"] += len(unplaced)
         return result
 
     title = f"Batch: {len(runnable)} picture{'s' if len(runnable) != 1 else ''}"
