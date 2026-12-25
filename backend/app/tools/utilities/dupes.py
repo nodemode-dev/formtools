@@ -193,7 +193,7 @@ def difference_hash(path: str) -> tuple[int | None, int | None, int | None]:
     try:
         with Image.open(path) as header:
             width, height = header.size
-            if header.getexif().get(0x0112, 1) in SWAPPED:
+            if header.format != "TIFF" and header.getexif().get(0x0112, 1) in SWAPPED:
                 width, height = height, width
     except Exception:
         pass
