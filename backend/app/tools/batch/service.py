@@ -375,9 +375,13 @@ def run(body: dict) -> dict:
                     discard(leftover.get("tmp"))
                 except Exception:
                     pass
-            for outcome in ready.values():
-                discard(outcome.get("tmp"))
-            result["skipped"] += len(unplaced)
+            for item in unplaced:
+                if item["n"] in ready:
+                    place(item, ready[item["n"]])
+                    continue
+                result["skipped"] += 1
+                if out["overwrite"] == "rename":
+                    claimed.add(naming.fs_key(item["dst"]))
         return result
 
     title = f"Batch: {len(runnable)} picture{'s' if len(runnable) != 1 else ''}"

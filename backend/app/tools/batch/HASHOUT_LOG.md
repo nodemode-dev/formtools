@@ -6,7 +6,7 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 
 - `service.py` :: `run` (`settle`, `place`, `ready`, `unplaced`) · names were given as the workers finished, so with `a.jpg` and `a.png` the small picture often took `a.webp` and the large one `a (2).webp`, the other way round from the plan. Finished pictures now wait under their temporary names and are named in input order. The plan's names cannot simply be reused: `{width}` and `{height}` are only certain after the work.
 - With "Add a number", a picture that fails keeps its planned name reserved, so the next one does not take the name shown for the failed one.
-- Progress still counts when a worker finishes. A cancel throws away the pictures still waiting for their name and counts them as skipped.
+- Progress still counts when a worker finishes. After a cancel the pictures that are done and only waited for a slower one before them get their names too; the names of the ones that were not converted stay reserved.
 - Checked with three workers: names as planned in every run (before: wrong in four of four), a failed picture, size tokens, a cancel, a killed worker. 200 mixed pictures take 3.0 to 4.0 s, 3.1 to 3.8 s before.
 
 ## 2026-12-25 · v0.18.2 · a recursive run never reads its own output folders
