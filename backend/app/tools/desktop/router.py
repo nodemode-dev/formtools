@@ -10,13 +10,13 @@ router = APIRouter()
 class HostsEntry(BaseModel):
     line: int | None = Field(default=None, ge=1)
     enabled: bool = True
-    address: str = Field(max_length=64)
-    names: list[str] = Field(default_factory=list, max_length=64)
-    comment: str = Field(default="", max_length=1000)
+    address: str
+    names: list[str] = Field(default_factory=list)
+    comment: str = ""
 
 
 class HostsBody(BaseModel):
-    entries: list[HostsEntry] = Field(max_length=hosts.MAX_ENTRIES)
+    entries: list[HostsEntry]
     version: str | None = Field(default=None, max_length=128)
 
 
