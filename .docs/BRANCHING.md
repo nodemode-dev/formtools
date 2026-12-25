@@ -23,9 +23,9 @@ main ────●──────────●─────────
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c feat/[topic]-[x.y.z]`.
-2. Commit in small steps: `type(scope): plain sentence (X.Y.Z)`. Author and committer are `nodemode-ai <mackin@nodemode.ai>`, with no co-author or attribution trailer and no "Generated with" line.
+2. Commit in small steps: `type(scope): plain sentence (X.Y.Z)`. No co-author or attribution trailer and no "Generated with" line. Author and committer of nodemode-ai's own work are `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 3. For a release, the last commit bumps every version site: `chore(release): version x.y.z (x.y.z)` (the list is on the wiki's Releasing page).
-4. `fpush` signs the commits, pushes, opens the pull request into `main` and merges it with a merge commit when the checks pass.
+4. For nodemode-ai's own work, `fpush` signs the commits, pushes, opens the pull request into `main` and merges it with a merge commit when the checks pass.
 5. Delete the branch after the merge.
 
 ## Releases and tags

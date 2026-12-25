@@ -54,7 +54,7 @@ formtools is the form* family's media and file utility belt: viewers, batch imag
 
 ## Commits
 
-One author and committer, `nodemode-ai <mackin@nodemode.ai>`. No `Co-Authored-By` or `Claude-Session` trailer and no "Generated with" line. Message style: `type(scope): plain sentence (X.Y.Z)`, with the version bump commit last.
+nodemode-ai's own work has one author and committer, `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits. No `Co-Authored-By` or `Claude-Session` trailer and no "Generated with" line. Message style: `type(scope): plain sentence (X.Y.Z)`, with the version bump commit last.
 
 ## Before finishing
 
