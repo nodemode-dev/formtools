@@ -21,7 +21,8 @@ Tools, Find Duplicates... looks for copies.
 - **Match:** **Identical content** (byte for byte) or **Similar pictures** (with a **Closeness** slider).
 - Choose a minimum size (**Any size** by default) and whether to **Include hidden files**.
 - **Find** lists the groups.
-- **Select copies...** picks the extra copies for you: **Keep the newest in each group**, **Keep the oldest in each group**, **Keep the shortest path** or keep the **Smallest file**. **Clear the selection** starts over.
+- **Select copies...** picks the extra copies for you: **Keep the newest in each group**, **Keep the oldest in each group** or **Keep the shortest path**. **Clear the selection** starts over. After a **Similar pictures** scan you tick the files yourself, because pictures that look alike can still be different photos.
+- **Similar pictures** leaves out pictures with nothing to compare, such as a blank page or a single colour, and says how many there were.
 - **Move to trash** moves the selected copies to the system trash. Nothing is deleted outright.
 
 ## Disk Usage

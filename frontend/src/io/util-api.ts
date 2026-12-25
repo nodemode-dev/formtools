@@ -3,7 +3,7 @@ import { keyed } from './window-key';
 
 export interface DupeFile { path: string; size: number; mtime: number; width?: number; height?: number }
 export interface DupeGroup { key: string; size: number; files: DupeFile[] }
-export interface DupesResult { groups: DupeGroup[]; scanned: number; wasted: number }
+export interface DupesResult { groups: DupeGroup[]; scanned: number; wasted: number; mode?: string; flat?: number }
 export interface DupesQuery { roots: string[]; recursive: boolean; min_size: number; mode: 'exact' | 'similar-images'; threshold: number; include_hidden: boolean }
 
 export type UsageCategory = 'images' | 'raw' | 'video' | 'audio' | 'documents' | 'code' | 'data' | 'archives' | '3d' | 'fonts' | 'apps' | 'system' | 'other';
