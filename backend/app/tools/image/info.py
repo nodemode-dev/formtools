@@ -92,11 +92,49 @@ def png_depth(path: str) -> int | None:
     return None
 
 
+def avif_depth(path: str) -> int:
+    with open(path, "rb") as handle:
+        head = handle.read(1 << 16)
+    depth = 8
+    found = head.find(b"av1C")
+    while found >= 0 and found + 6 < len(head):
+        flags = head[found + 6]
+        if flags & 0x40:
+            depth = max(depth, 12 if flags & 0x20 else 10)
+        found = head.find(b"av1C", found + 4)
+    return depth
+
+
+def pictures_in(image: Image.Image) -> int:
+    if image.format == "MPO":
+        kinds = [entry["Attribute"]["MPType"] for entry in image.mpinfo[0xB002]]
+        return sum(not kind.startswith("Large Thumbnail") for kind in kinds)
+    return getattr(image, "n_frames", 1)
+
+
+def lost_when_flattened(path: str) -> str | None:
+    try:
+        image = Image.open(path)
+    except Exception:
+        return None
+    with image:
+        try:
+            if pictures_in(image) > 1:
+                return "the other frames or pages"
+            if pillow_depth(image, path) > 8:
+                return "the colour depth above 8 bits"
+        except Exception:
+            return "the parts of it formtools cannot read"
+    return None
+
+
 def pillow_depth(image: Image.Image, path: str) -> int:
     if image.format == "PNG":
         depth = png_depth(path)
         if depth:
             return depth
+    if image.format == "AVIF":
+        return avif_depth(path)
     if image.format == "TIFF":
         bits = getattr(image, "tag_v2", {}).get(258)
         if isinstance(bits, int):

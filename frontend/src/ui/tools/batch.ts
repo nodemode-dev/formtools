@@ -195,7 +195,9 @@ export class BatchTool {
       setText(q(this.root, '.ft-plan-count'), `${r.items.length} files${bad ? `, ${bad} name conflicts` : ''}${r.skipped.length ? `, ${r.skipped.length} skipped` : ''}`);
       const update = (n: HTMLElement, i: PlanItem): void => {
         setText(q(n, '.ft-plan-src'), base(i.src));
-        setText(q(n, '.ft-plan-dst'), i.dst);
+        setText(q(n, '.ft-plan-dst'), i.skip ? `Skipped: ${i.skip}` : i.dst);
+        n.title = i.skip ?? '';
+        n.dataset.skipped = String(!!i.skip);
         n.dataset.conflict = i.conflict;
       };
       patchList(q(this.root, '.ft-plan-rows'), r.items.slice(0, 200), {

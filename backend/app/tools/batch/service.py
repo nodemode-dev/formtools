@@ -14,7 +14,7 @@ from app.routers.fs import absolute, natural_key
 from app.tools.batch import actions, naming, worker
 from app.tools.batch.pool import runner, worker_count
 from app.tools.image import decode, libs
-from app.tools.image.info import raw_info
+from app.tools.image.info import lost_when_flattened, raw_info
 
 log = logging.getLogger("formtools.batch")
 
@@ -23,6 +23,7 @@ OVERWRITE = ("skip", "replace", "rename")
 FORMAT_CHOICES = ("same",) + tuple(worker.FORMATS)
 NOT_DECODED = frozenset(("svg", "jxl", "fvd", "fmv", "formvis", "fc", "fmw", "fsc", "fequeue", "fldb"))
 NATIVE = frozenset("jpg jpeg jpe jfif png apng gif webp bmp dib".split())
+LEFT_ALONE = "left alone, because replacing it would lose "
 
 DEFAULT_OUTPUT = {
     "format": "same",
@@ -181,6 +182,13 @@ def unique(directory: str, stem: str, ext: str, claimed: set) -> str:
     raise ApiError(400, "no free file name was found")
 
 
+def same_file(first: str, second: str) -> bool:
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return False
+
+
 def resolve(directory: str, stem: str, ext: str, src: str, policy: str, claimed: set, source_keys: set) -> tuple[str, str, str | None]:
     dst = os.path.join(directory, f"{stem}.{ext}")
     key = naming.fs_key(dst)
@@ -200,6 +208,9 @@ def resolve(directory: str, stem: str, ext: str, src: str, policy: str, claimed:
             skip = "a folder has that name"
         elif key in source_keys and key != naming.fs_key(src):
             skip = "it would overwrite another picture of this run"
+        elif same_file(dst, src):
+            lost = lost_when_flattened(src)
+            skip = LEFT_ALONE + lost if lost else None
     if skip is None:
         claimed.add(naming.fs_key(dst))
     return dst, conflict, skip
@@ -278,6 +289,9 @@ def run(body: dict) -> dict:
         pending: dict = {}
         queue = list(runnable)
         window = worker_count() + 2
+        for item in items:
+            if item["skip"] and item["skip"].startswith(LEFT_ALONE):
+                job.error(item["src"], item["skip"])
 
         def launch(item: dict) -> None:
             task = {
@@ -318,6 +332,8 @@ def run(body: dict) -> dict:
                     result["outputs"].append(written)
             else:
                 result["skipped"] += 1
+                if reason and reason.startswith(LEFT_ALONE):
+                    job.error(item["src"], reason)
 
         try:
             while queue or pending:

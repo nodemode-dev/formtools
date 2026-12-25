@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · v0.18.2 · replace leaves animations, pages and depth alone
+
+- `service.py` :: `resolve`, `same_file`, `LEFT_ALONE` · with `replace`, an output that would land on its own source is skipped when `info.lost_when_flattened` says the source holds more than one 8-bit picture. The plan carries the reason in `skip`, the run counts it as skipped and puts it in the job's errors, since nothing else would tell the person. The test is `samefile`, so an output folder that is a link to the source folder is covered. This replaces "Animated GIF and WebP sources write their first frame" below for that one case; a new file still gets the first frame.
+- `frontend/src/ui/tools/batch.ts` :: `plan` · Check names shows a skipped file's reason in place of a name that will not be written.
+
 ## 2026-11-03 · v0.3.0 · batch tool, presets, rename
 
 ### Layout

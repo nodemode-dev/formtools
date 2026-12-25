@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app.core.errors import ApiError
 from app.core.filetypes import ext_of
 from app.routers.fs import absolute
-from app.tools.image import decode, tiffexif
+from app.tools.image import decode, info, tiffexif
 from app.tools.image.service import existing_file
 from app.tools.image.transform import TIFF_STRUCTURE
 
@@ -157,6 +157,9 @@ def check_destination(source: Path, destination: Path, overwrite: bool, explicit
     if same:
         if not (overwrite and explicit):
             raise ApiError(400, "that would replace the original; set overwrite to true and give the same out.path to confirm")
+        lost = info.lost_when_flattened(str(source))
+        if lost:
+            raise ApiError(415, f"replacing the original would lose {lost}, so formtools leaves it alone; save to a new file instead")
         return
     if not overwrite:
         raise ApiError(400, "a file with that name already exists; set overwrite to true to replace it")

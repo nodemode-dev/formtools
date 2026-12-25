@@ -53,6 +53,8 @@ Double-click a file or press Enter. The toolbar buttons, with their keys:
 
 The rating and label keys (0 to 9) work in the viewer too.
 
+Crop, Resize and Save as write one 8-bit picture. A file that holds an animation, several pages or more than 8 bits for each colour can be saved to a new file, but **Replace the original** is refused, so nothing in it is lost.
+
 ## What opens
 
 | Kind | Formats and notes |

@@ -2,12 +2,19 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): replacing the original never flattens it (`info.py` :: `lost_when_flattened`, `pictures_in`, `avif_depth`; `edit.py` :: `check_destination`)
+
+- `decode.render` gives one 8-bit frame, so writing it over an animation, a multi-page file or a 16-bit picture lost the rest of the only copy. The save is refused with 415 and the reason; a new file may still be flattened, which is what was asked for. Batch uses the same test (its log).
+- A JPEG that Pillow calls MPO counts its pictures without the ones marked Large Thumbnail: many cameras add such a preview, and refusing those would stop ordinary photos. Stereo pairs, depth and gain maps count.
+- `avif_depth` reads the `av1C` box, since Pillow gives 10 and 12-bit AVIF as 8-bit; the information panel now shows the true depth. A file whose later pages cannot be read counts as holding more.
+- Left out: Ultra HDR JPEGs, which Pillow gives as plain JPEGs, still lose their gain map when replaced.
+
 ## 0.18.2 (2026-12-25): TIFF files from the editor open again and keep their camera data (`edit.py` :: `carried_exif`, `source_details`, `write`; `tiffexif.py` new)
 
 - Pillow's `getexif()` on a TIFF is the whole first directory, so the old picture's width, strips and bit depth were written over the new one's. `STALE_TAGS` is `transform.TIFF_STRUCTURE` plus the tags that only fit the old pixels (inks, JPEG tables, sample ranges, Photoshop's layers, 37724). It applies to every source, because some phones write the width into a JPEG's EXIF.
 - The EXIF becomes bytes while the source is open: Pillow reads a TIFF's sub-blocks only when asked, which failed once the file was closed. A BigTIFF source is written as a classic block.
 - libtiff through Pillow cannot write an EXIF block into a compressed TIFF. `tiffexif.attach` appends the blocks and a new first directory after the save; what libtiff wrote wins over the carried tags. The other way was an uncompressed file. IPTC is taken as raw bytes, since Photoshop stores it under the LONG type and Pillow then keeps one number of it.
-- Checked with Pillow 12.3.0 and 11.0.0 (Android's): eleven TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
+- Checked with Pillow 12.3.0 and 11.0.0 (Android's): fourteen TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
 - Left out: files broken by earlier versions cannot be repaired. EXIF over 64 KB does not fit in a JPEG, which is then saved without it.
 
 ## v0.3.0 (2026-11-03): image edits and metadata
