@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): a TIFF with an orientation tag is turned once (`decode.py` :: `from_pillow`; `info.py` :: `pillow_info`; batch `service.py` :: `source_size`)
+
+- Pillow turns a TIFF itself while it loads, drops the tag then, and gives the turned size as soon as the file is open. formtools read the tag before loading and turned the picture again, so tag 6 was shown and saved upside down. The tag is now read after `load()`, and the two size readers leave a TIFF's size as it is.
+- Checked: all eight tags, raw and LZW TIFF against the same PNG, with Pillow 12.3.0 and 11.0.0. Thumbnails already in the cache stay as they were until the file changes. `utilities/dupes.py` still swaps a tagged TIFF's size in its list.
+
 ## 0.18.2 (2026-12-25): replacing the original never flattens it (`info.py` :: `lost_when_flattened`, `pictures_in`, `avif_depth`; `edit.py` :: `check_destination`)
 
 - `decode.render` gives one 8-bit frame, so writing it over an animation, a multi-page file or a 16-bit picture lost the rest of the only copy. The save is refused with 415 and the reason; a new file may still be flattened, which is what was asked for. Batch uses the same test (its log).

@@ -161,7 +161,7 @@ def source_size(src: str) -> tuple[int, int]:
         return found["width"], found["height"]
     with Image.open(src) as image:
         width, height = image.size
-        if image.getexif().get(0x0112, 1) in (5, 6, 7, 8):
+        if image.format != "TIFF" and image.getexif().get(0x0112, 1) in (5, 6, 7, 8):
             width, height = height, width
     return width, height
 

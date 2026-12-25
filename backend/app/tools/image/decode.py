@@ -133,8 +133,8 @@ def from_pillow(path: str, limit: int) -> tuple[Image.Image, int]:
         if limit and image.format == "JPEG":
             image.draft(None, (limit, limit))
         profile = image.info.get("icc_profile")
-        orientation = image.getexif().get(0x0112, 1)
         image.load()
+        orientation = image.getexif().get(0x0112, 1)
         shown = to_display_mode(image, profile)
         return (shown.copy() if shown is image else shown), orientation
     except ApiError:

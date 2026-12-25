@@ -167,9 +167,9 @@ def pillow_info(path: str) -> dict:
         width, height = image.size
         if image.format == "ICO" and image.info.get("sizes"):
             width, height = sorted(image.info["sizes"], key=lambda item: item[0] * item[1])[-1]
-        if orient.swaps_axes(orientation):
+        if orient.swaps_axes(orientation) and image.format != "TIFF":
             width, height = height, width
-        frames = int(getattr(image, "n_frames", 1) or 1)
+        frames =int(getattr(image, "n_frames", 1) or 1)
         return {
             "width": width,
             "height": height,
