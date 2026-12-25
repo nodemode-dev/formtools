@@ -20,6 +20,13 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 - `service.py` :: `resolve`, `same_file`, `LEFT_ALONE` · with `replace`, an output that would land on its own source is skipped when `info.lost_when_flattened` says the source holds more than one 8-bit picture. The plan carries the reason in `skip`, the run counts it as skipped and puts it in the job's errors, since nothing else would tell the person. The test is `samefile`, so an output folder that is a link to the source folder is covered. This replaces "Animated GIF and WebP sources write their first frame" below for that one case; a new file still gets the first frame.
 - `frontend/src/ui/tools/batch.ts` :: `plan` · Check names shows a skipped file's reason in place of a name that will not be written.
 
+## 2026-12-25 · v0.18.2 · TIFF output keeps its metadata, and TIFF sources with an EXIF block convert (`worker.py` :: `write` new; `source_meta`, `metadata_for`, `save`)
+
+- For TIFF output the save with EXIF always failed inside libtiff and the retry without it succeeded, so Keep metadata did nothing there. The EXIF now goes in through the picture tool's `add_tiff_tags`, after Pillow has written the pixels.
+- A TIFF source with an interoperability block failed for every output format, because that block was read after the file had been closed; `source_meta` reads it while the file is open.
+- The tags of a TIFF source that describe its own strips, size and packing (`transform.TIFF_STRUCTURE`) are taken out of what is carried, for every output format. They described the old file; in a resized TIFF they made the result unreadable.
+- The retry stays, and says at debug level what it left out.
+
 ## 2026-12-25 · v0.18.2 · a rename takes the XMP sidecar along (`rename.py` :: `sidecar_moves`, `takes_shared`, `owner_rank` new; `plan`, `apply`, `undo`)
 
 - Ratings and labels live in `photo.jpg.xmp`. A rename moved the picture only, so the rating was lost and the next picture to get the old name took it over. `photo.jpg.xmp` now always follows `photo.jpg`; a sidecar that is itself in the list follows its picture too when that picture changes.

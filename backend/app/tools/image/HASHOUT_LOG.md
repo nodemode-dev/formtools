@@ -32,6 +32,13 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 - Checked with Pillow 12.3.0 and 11.0.0 (Android's): fourteen TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
 - Left out: files broken by earlier versions cannot be repaired. EXIF over 64 KB does not fit in a JPEG, which is then saved without it.
 
+## 0.18.2 (2026-12-25): a TIFF's tags are written without libtiff (`transform.py` :: `add_tiff_tags`, `tiff_iptc`, `TIFF_STORAGE` new; `carried_tiff_tags`, `still`, `static_options`)
+
+- Pillow's compressed TIFF writer goes through libtiff, which cannot write the EXIF and GPS blocks and stops the whole process on an IPTC block stored as 32-bit numbers, the way ExifTool and Photoshop store it. A turned TIFF lost its date, exposure and position, or took the engine down.
+- `add_tiff_tags` lets Pillow write the picture alone, then appends the tags, with the EXIF and GPS blocks, and a new first directory at the end of the file, and points the header to it last. The compression stays Deflate. The batch tool uses the same function. Removed: `options["tiffinfo"]`.
+- `TIFF_STORAGE` adds to `TIFF_STRUCTURE` the tags that describe how the old pixels were packed (fax options, JPEG tables, sample limits, inks), which do not hold for the new file.
+- Pillow cuts the IPTC block to its first number, so `tiff_iptc` takes the raw bytes from `tag_v2._tagdata`, as Pillow's own IPTC reader does.
+
 ## 0.18.2 (2026-12-25): a turn keeps the picture's XMP (`transform.py` :: `static_options`, `animated`, `quantised_jpeg`, `png_info`, `carried_tiff_tags`; `upright_xmp`, `gif_xmp`, `add_gif_xmp`, `save_turned`, `kept_segments` new)
 
 - WebP lost its XMP because Pillow writes only what the `xmp` option names. An animated WebP or PNG lost its EXIF too, and the WebP its colour profile; `animated` now takes both from `static_options`, applies the EXIF orientation to each frame and writes it back as 1. Pillow strips the `Exif` prefix from a still WebP only, so `animated` does it.

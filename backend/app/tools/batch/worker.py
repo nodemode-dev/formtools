@@ -1,5 +1,7 @@
 import io
+import logging
 import os
+import struct
 import uuid
 
 from PIL import Image, ImageCms
@@ -7,6 +9,8 @@ from PIL import Image, ImageCms
 from app.core.errors import ApiError
 from app.core.filetypes import RAW
 from app.tools.batch import actions
+
+log = logging.getLogger("formtools.batch")
 
 FORMATS = {
     "jpeg": ("JPEG", "jpg"),
@@ -39,6 +43,7 @@ EXIF_FORMATS = frozenset(("jpeg", "png", "webp", "avif", "tiff"))
 ICC_FORMATS = frozenset(("jpeg", "png", "webp", "avif", "tiff"))
 DPI_FORMATS = frozenset(("jpeg", "png", "tiff", "webp"))
 ORIENTATION = 0x0112
+INTEROP = 0xA005
 
 
 def resolve_format(choice: str, src: str) -> str:
@@ -64,6 +69,8 @@ def srgb_bytes() -> bytes:
 
 
 def source_meta(path: str) -> dict:
+    from app.tools.image import transform
+
     meta: dict = {"exif": None, "icc": None, "dpi": None}
     try:
         with Image.open(path) as image:
@@ -73,8 +80,12 @@ def source_meta(path: str) -> dict:
                 meta["dpi"] = (float(dpi[0]), float(dpi[1]))
             exif = image.getexif()
             if len(exif):
-                exif.get_ifd(0x8769)
+                if INTEROP in exif.get_ifd(0x8769):
+                    exif.get_ifd(INTEROP)
                 exif.get_ifd(0x8825)
+                iptc = transform.tiff_iptc(image)
+                if iptc:
+                    exif[transform.TIFF_IPTC] = iptc
                 meta["exif"] = exif
     except Exception:
         pass
@@ -87,10 +98,17 @@ def metadata_for(src: str, kind: str, keep: bool, ctx: dict) -> dict:
     wanted_icc = (keep and not ctx.get("strip")) or (ctx.get("strip") and ctx.get("keep_icc"))
     meta = source_meta(src) if (wanted_exif or wanted_icc or keep) else {"exif": None, "icc": None, "dpi": None}
     if wanted_exif and kind in EXIF_FORMATS and meta["exif"] is not None:
+        from app.tools.image import transform
+
         exif = meta["exif"]
         if ORIENTATION in exif:
             exif[ORIENTATION] = 1
-        extra["exif"] = exif.tobytes()
+        for tag in [tag for tag in exif if tag in transform.TIFF_STRUCTURE and tag not in (ORIENTATION, *transform.EXIF_BLOCKS)]:
+            del exif[tag]
+        if isinstance(exif.get(transform.TIFF_XMP), bytes):
+            exif[transform.TIFF_XMP] = transform.upright_xmp(exif[transform.TIFF_XMP])
+        if len(exif):
+            extra["exif"] = exif if kind == "tiff" else exif.tobytes()
     icc = None
     if ctx.get("srgb"):
         icc = srgb_bytes()
@@ -132,6 +150,17 @@ def to_gif(image: Image.Image) -> Image.Image:
     return paletted
 
 
+def write(image: Image.Image, target: str, name: str, options: dict) -> None:
+    exif = options.get("exif")
+    if name != "TIFF" or exif is None:
+        image.save(target, name, **options)
+        return
+    from app.tools.image import transform
+
+    image.save(target, name, **{key: value for key, value in options.items() if key != "exif"})
+    transform.add_tiff_tags(target, exif)
+
+
 def save(image: Image.Image, target: str, kind: str, quality: int, extra: dict) -> None:
     name = FORMATS[kind][0]
     options: dict = dict(extra)
@@ -164,12 +193,13 @@ def save(image: Image.Image, target: str, kind: str, quality: int, extra: dict) 
                 continue
             options.pop(dropped)
         try:
-            image.save(target, name, **options)
+            write(image, target, name, options)
             return
-        except (TypeError, ValueError, OSError, KeyError, RuntimeError):
+        except (TypeError, ValueError, OSError, KeyError, RuntimeError, struct.error) as exc:
             if not ("exif" in options or "icc_profile" in options):
                 raise
-    image.save(target, name, **options)
+            log.debug("%s could not be written with its %s: %s", name, "EXIF" if "exif" in options else "colour profile", exc)
+    write(image, target, name, options)
 
 
 def process(task: dict) -> dict:

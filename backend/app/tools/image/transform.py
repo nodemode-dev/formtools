@@ -4,11 +4,11 @@ import shutil
 import struct
 from pathlib import Path
 
-from PIL import Image, JpegImagePlugin, TiffImagePlugin
+from PIL import Image, JpegImagePlugin, TiffImagePlugin, TiffTags
 from PIL.PngImagePlugin import PngInfo
 
 from app.core.errors import ApiError
-from app.tools.image import decode, info, orient, tiffexif
+from app.tools.image import decode, info, orient
 from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
 
@@ -17,10 +17,16 @@ EXIF_HEADER = b"Exif\x00\x00"
 TIFF_STRUCTURE = frozenset(
     {254, 255, 256, 257, 258, 259, 262, 266, 273, 274, 277, 278, 279, 284, 317, 320, 322, 323, 324, 325, 330, 338, 339, 34665, 34675, 34853, 40965, 530}
 )
+EXIF_BLOCKS = (34665, 34853)
+INTEROP_BLOCK = 40965
+TIFF_STORAGE = TIFF_STRUCTURE | {
+    263, 264, 265, 280, 281, 290, 291, 292, 293, 301, 321, 326, 327, 328, 332, 333, 334, 336, 337, 340, 341, 342, 347, 512, 513, 514, 515, 517, 518, 519, 520, 521, 529, 532, 559
+}
 WRITABLE = ("JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF")
 MESSAGE = "formtools can turn JPEG, PNG, WebP, GIF, BMP and TIFF files; other formats are view-only"
 PNG_XMP = "XML:com.adobe.xmp"
 TIFF_XMP = 700
+TIFF_IPTC = 33723
 XMP_ORIENTATION = re.compile(rb'(tiff:Orientation(?:="|>))[2-8]')
 EXTENDED_XMP = b"http://ns.adobe.com/xmp/extension/\x00"
 GIF_XMP = b"\x21\xff\x0bXMP DataXMP"
@@ -192,22 +198,64 @@ def png_info(image: Image.Image) -> PngInfo | None:
     return packed
 
 
+def tiff_iptc(image: Image.Image) -> bytes | None:
+    return getattr(getattr(image, "tag_v2", None), "_tagdata", {}).get(TIFF_IPTC)
+
+
 def carried_tiff_tags(image: Image.Image):
     source = getattr(image, "tag_v2", None)
     if source is None:
         return None
     carried = TiffImagePlugin.ImageFileDirectory_v2()
     for tag, value in source.items():
-        if tag in TIFF_STRUCTURE or tag == ORIENTATION_TAG:
+        if tag in TIFF_STORAGE or tag == ORIENTATION_TAG:
             continue
+        kind = source.tagtype[tag]
         if tag == TIFF_XMP and isinstance(value, bytes):
             value = upright_xmp(value)
+        elif tag == TIFF_IPTC:
+            value, kind = tiff_iptc(image) or b"", TiffTags.UNDEFINED
         try:
             carried[tag] = value
-            carried.tagtype[tag] = source.tagtype[tag]
+            carried.tagtype[tag] = kind
         except Exception:
             carried.pop(tag, None)
     return carried
+
+
+def add_tiff_tags(path, exif: Image.Exif, tags=None) -> None:
+    wanted = {tag: value for tag, value in exif.items() if tag not in TIFF_STORAGE}
+    wanted.update(tags or {})
+    for tag in EXIF_BLOCKS:
+        block = {key: value for key, value in exif.get_ifd(tag).items() if key != INTEROP_BLOCK}
+        if block:
+            wanted[tag] = block
+    with open(path, "r+b") as handle:
+        header = handle.read(8)
+        endian = "<" if header[:2] == b"II" else ">"
+        handle.seek(struct.unpack(endian + "I", header[4:])[0])
+        entries = [handle.read(12) for _ in range(struct.unpack(endian + "H", handle.read(2))[0])]
+        following = handle.read(4)
+        present = {struct.unpack(endian + "H", entry[:2])[0] for entry in entries}
+        added = TiffImagePlugin.ImageFileDirectory_v2(header)
+        for tag, value in wanted.items():
+            if tag not in present:
+                if tags is not None and tag in tags:
+                    added.tagtype[tag] = tags.tagtype[tag]
+                added[tag] = value
+        if not len(added):
+            return
+        end = handle.seek(0, os.SEEK_END)
+        end += end % 2
+        data = added.tobytes(end)
+        for index in range(struct.unpack(endian + "H", data[:2])[0]):
+            entries.append(data[2 + index * 12 : 14 + index * 12])
+        entries.sort(key=lambda entry: struct.unpack(endian + "H", entry[:2])[0])
+        data += b"\x00" * (len(data) % 2)
+        handle.seek(end)
+        handle.write(data + struct.pack(endian + "H", len(entries)) + b"".join(entries) + following)
+        handle.seek(4)
+        handle.write(struct.pack(endian + "I", end + len(data)))
 
 
 def static_options(image: Image.Image, fmt: str, exif) -> dict:
@@ -231,9 +279,6 @@ def static_options(image: Image.Image, fmt: str, exif) -> dict:
             options["xmp"] = upright_xmp(image.info["xmp"])
     elif fmt == "TIFF":
         options["compression"] = "tiff_adobe_deflate"
-        extra = carried_tiff_tags(image)
-        if extra is not None:
-            options["tiffinfo"] = extra
     elif fmt == "GIF":
         for key in ("transparency", "background"):
             if key in image.info:
@@ -272,21 +317,24 @@ def still(target: Path, image: Image.Image, fmt: str, operation: str) -> bool:
     if fmt in ("PNG", "TIFF") and image.mode not in decode.SIXTEEN_BIT and info.pillow_depth(image, str(target)) > 8:
         raise ApiError(415, "that 16-bit colour picture would lose depth if turned, so formtools leaves it alone")
     exif = image.getexif()
-    blocks = tiffexif.blocks(exif) if fmt == "TIFF" else None
+    if fmt == "TIFF":
+        for tag in EXIF_BLOCKS:
+            exif.get_ifd(tag)
     image.load()
     pixels = orient.apply(image, exif.get(ORIENTATION_TAG, 1)).transpose(orient.OPERATION_TRANSPOSE[operation])
     if ORIENTATION_TAG in exif:
         exif[ORIENTATION_TAG] = 1
     options = static_options(image, fmt, exif)
     block = gif_xmp(target) if fmt == "GIF" else b""
+    tags = carried_tiff_tags(image) if fmt == "TIFF" else None
     image.close()
 
-    def writer(path: Path) -> None:
+    def write(path: Path) -> None:
         save_turned(path, pixels, fmt, options, block)
-        if blocks:
-            tiffexif.attach(path, blocks)
+        if fmt == "TIFF":
+            add_tiff_tags(path, exif, tags)
 
-    write_beside(target, writer)
+    write_beside(target, write)
     return True
 
 
