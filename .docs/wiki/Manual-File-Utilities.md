@@ -10,7 +10,7 @@ Tools, Checksums... computes checksums for many files at once.
 2. Tick the **Algorithms** you want: MD5, SHA-1, SHA-256, SHA-512, SHA3-256, BLAKE3, XXH64 and CRC32.
 3. **Compute.** Click a value to copy it ("Checksum copied.").
 4. **Compare with:** paste a published value; FormTools says which file matches, or "No file matches this checksum."
-5. **Verify a checksum file:** give the path of a sums file (SHA256SUMS, MD5SUMS, B3SUMS and the like). Each line is marked Good, Changed or Missing.
+5. **Verify a checksum file:** give the path of a sums file (SHA256SUMS, MD5SUMS, B2SUMS, B3SUMS and the like, or what `openssl dgst` prints). Each line is marked Good, Changed or Missing; a line with a kind of checksum FormTools does not know is marked Unknown. The heading says which algorithm was used.
 
 **Save as a sums file** writes the results in the standard sums format (named SHA256SUMS, B3SUMS and so on by algorithm).
 

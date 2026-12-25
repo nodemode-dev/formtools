@@ -22,8 +22,8 @@ export interface UsageStats {
 export interface UsageResult extends UsageNode { errors?: number; stats?: UsageStats }
 
 export interface HashItem { path: string; size: number; hashes: Record<string, string> }
-export interface VerifyItem { path: string; expected: string; actual: string | null; ok: boolean; missing: boolean }
-export interface VerifyResult { items: VerifyItem[]; ok: number; failed: number; missing: number }
+export interface VerifyItem { path: string; expected: string; actual: string | null; ok: boolean; missing: boolean; algorithm?: string; line?: number }
+export interface VerifyResult { items: VerifyItem[]; ok: number; failed: number; missing: number; unread?: Array<{ line: number; text: string }> }
 
 export interface BrokenItem { path: string; type: string; error: string }
 export interface Holder { pid: number; name: string; user: string | null }
