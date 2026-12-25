@@ -12,7 +12,7 @@ Open them from the Tools menu, from Home (Batch images), or with Mod+Shift+C, Mo
    - **Format:** Same as each file, JPEG, PNG, WebP, AVIF, TIFF, BMP or GIF, with **Quality** where the format has it.
    - **Folder** and **Sub-folder:** where the results go; **Keep the folder structure** mirrors the source tree. With **Include sub-folders**, the folders the results go to are not read as sources, so running the same folder again does not convert earlier results. To convert pictures in such a folder, add that folder itself.
    - **File name:** a pattern with tokens (below).
-   - When a file with that name exists: **Add a number**, **Replace it** or **Skip it**. **Replace it** leaves an original alone when it holds an animation, several pages or more than 8 bits for each colour, because a batch writes one 8-bit picture; the job lists those files with the reason.
+   - When a file with that name exists: **Add a number**, **Replace it** or **Skip it**. **Replace it** leaves an original alone when it holds an animation, several pages, Photoshop layers or more than 8 bits for each colour, because a batch writes one 8-bit picture; the job lists those files with the reason.
    - **Keep metadata and colour profile** and **Keep the original dates**.
 3. **Preview.** The preview shows one picture **Before** and **After** the actions.
 4. **Check names** (Plan) lists every new name, and why a file would be skipped, so you can catch a clash before anything is written.
