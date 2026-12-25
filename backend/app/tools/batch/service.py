@@ -82,13 +82,6 @@ def collect(inputs: Any, recursive: bool, extensions: Any, out: dict) -> tuple[l
     skipped: list[dict] = []
     entries: list[dict] = []
     seen: set[str] = set()
-    out_root = os.path.realpath(out["folder"]) if out["folder"] else None
-
-    def inside_output(path: str) -> bool:
-        if not out_root:
-            return False
-        real = os.path.realpath(path)
-        return real == out_root or real.startswith(out_root + os.sep)
 
     def add(path: str, root: str | None, explicit: bool) -> None:
         key = naming.fs_key(path)
@@ -108,12 +101,29 @@ def collect(inputs: Any, recursive: bool, extensions: Any, out: dict) -> tuple[l
     for raw in inputs:
         target = str(absolute(str(raw)))
         if os.path.isdir(target):
-            walk(target, recursive, add, inside_output)
+            walk(target, recursive, add, output_test(target, out))
         elif os.path.isfile(target):
             add(target, None, True)
         else:
             skipped.append({"path": target, "reason": "it does not exist"})
     return entries, skipped
+
+
+def within(path: str, root: str) -> bool:
+    path, root = naming.fs_key(os.path.realpath(path)), naming.fs_key(os.path.realpath(root))
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def output_test(top: str, out: dict):
+    parts = naming.safe_parts(out["subfolder"])
+    if out["folder"]:
+        for root in (out["folder"], os.path.join(out["folder"], *parts)):
+            if not within(top, root):
+                return lambda folder: within(folder, root)
+        return lambda folder: False
+    start = len(top.rstrip(os.sep))
+    tail = os.sep + naming.fs_key(os.path.join(*parts)) if parts else None
+    return lambda folder: tail is not None and naming.fs_key(folder[start:]).endswith(tail)
 
 
 def walk(top: str, recursive: bool, add, inside_output) -> None:

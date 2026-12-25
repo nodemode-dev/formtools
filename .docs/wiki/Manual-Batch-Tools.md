@@ -10,7 +10,7 @@ Open them from the Tools menu, from Home (Batch images), or with Mod+Shift+C, Mo
    Resize, Crop, Canvas size, Rotate, Flip, Auto-orient, Adjust, Auto levels, Grayscale, Sepia, Invert, Convert to sRGB, Sharpen, Blur, Border, Text watermark, Picture watermark, Strip metadata, Set resolution.
 2. **Output.**
    - **Format:** Same as each file, JPEG, PNG, WebP, AVIF, TIFF, BMP or GIF, with **Quality** where the format has it.
-   - **Folder** and **Sub-folder:** where the results go; **Keep the folder structure** mirrors the source tree.
+   - **Folder** and **Sub-folder:** where the results go; **Keep the folder structure** mirrors the source tree. With **Include sub-folders**, the folders the results go to are not read as sources, so running the same folder again does not convert earlier results. To convert pictures in such a folder, add that folder itself.
    - **File name:** a pattern with tokens (below).
    - When a file with that name exists: **Add a number**, **Replace it** or **Skip it**. **Replace it** leaves an original alone when it holds an animation, several pages or more than 8 bits for each colour, because a batch writes one 8-bit picture; the job lists those files with the reason.
    - **Keep metadata and colour profile** and **Keep the original dates**.

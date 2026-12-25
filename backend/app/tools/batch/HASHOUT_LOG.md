@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · v0.18.2 · a recursive run never reads its own output folders
+
+- `service.py` :: `output_test`, `within` · only a named output folder was left out of the walk. With the window's defaults (no folder, sub-folder "converted") every run read the last run's results, so the files doubled each time and `converted/converted` appeared. The walk now also leaves out each `<source folder>/<sub-folder>`, matched on the whole sub-folder path below the folder given, so with "web/small" the pictures in `web` are still read.
+- The same test had the opposite fault: an output folder equal to or above the input folder made every sub-folder count as output, and its pictures were left out without a word. Then only folder plus sub-folder is left out, and nothing when that too holds the input.
+- A file or folder named as an input is always read, also inside an output folder. "Add a number" still writes `a (2).jpg` on a second run; that is the setting. Results beside their sources (no folder, no sub-folder) cannot be told from sources and are still read.
+
 ## 2026-12-25 · v0.18.2 · replace leaves animations, pages and depth alone
 
 - `service.py` :: `resolve`, `same_file`, `LEFT_ALONE` · with `replace`, an output that would land on its own source is skipped when `info.lost_when_flattened` says the source holds more than one 8-bit picture. The plan carries the reason in `skip`, the run counts it as skipped and puts it in the job's errors, since nothing else would tell the person. The test is `samefile`, so an output folder that is a link to the source folder is covered. This replaces "Animated GIF and WebP sources write their first frame" below for that one case; a new file still gets the first frame.
