@@ -32,6 +32,11 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 - Checked with Pillow 12.3.0 and 11.0.0 (Android's): fourteen TIFF kinds and a camera JPEG, PNG and WebP to TIFF, JPEG, WebP and PNG, read back by Pillow, FFmpeg and ExifTool.
 - Left out: files broken by earlier versions cannot be repaired. EXIF over 64 KB does not fit in a JPEG, which is then saved without it.
 
+## 0.18.2 (2026-12-25): cursors are pictures (`decode.py` :: `open_picture`, `cursor_as_icon`, `colour_pfm` new; `info.py` :: `pillow_info`; `libs.py` :: `PILLOW_ENGINE`)
+
+- The desktop app offers to open `.cur` files, but the engine did not decode them, and Find broken files listed the ones that hold a PNG as damaged. A cursor is an icon file with another type number and the hotspot where an icon keeps its colour depth, so it is read by Pillow's icon reader from a copy in memory with those fields put right. Pillow's own cursor reader takes neither PNG entries nor the mask of a colour cursor.
+- Two more kinds of sound file were listed as broken: colour PFM (Pillow reads the grey one) and DDS variants Pillow does not know, which also answered 500 in the viewer. Both now say they are not supported by this build. On Android the sentence for a missing library counts as unsupported too (`utilities/tidy.py` :: `UNSUPPORTED`).
+
 ## 0.18.2 (2026-12-25): a TIFF's tags are written without libtiff (`transform.py` :: `add_tiff_tags`, `tiff_iptc`, `TIFF_STORAGE` new; `carried_tiff_tags`, `still`, `static_options`)
 
 - Pillow's compressed TIFF writer goes through libtiff, which cannot write the EXIF and GPS blocks and stops the whole process on an IPTC block stored as 32-bit numbers, the way ExifTool and Photoshop store it. A turned TIFF lost its date, exposure and position, or took the engine down.

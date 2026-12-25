@@ -1,5 +1,6 @@
 import io
 import os
+import struct
 import subprocess
 import tempfile
 
@@ -20,6 +21,9 @@ ALLOWED_FORMATS = frozenset(
 
 ALPHA_MODES = frozenset(("RGBA", "LA", "PA", "RGBa", "La"))
 SIXTEEN_BIT = frozenset(("I;16", "I;16L", "I;16B", "I;16N"))
+CURSOR_MAGIC = b"\x00\x00\x02\x00"
+CURSOR_BYTES = 64 * 1024 * 1024
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def too_big(width: int, height: int) -> None:
@@ -115,12 +119,49 @@ def shrink(image: Image.Image, limit: int) -> Image.Image:
     return image
 
 
+def colour_pfm(path: str) -> bool:
+    if ext_of(path) != "pfm":
+        return False
+    try:
+        with open(path, "rb") as handle:
+            return handle.read(3) in (b"PF\n", b"PF\r", b"PF ")
+    except OSError:
+        return False
+
+
+def cursor_as_icon(data: bytes) -> bytes:
+    icon = bytearray(data)
+    icon[2:4] = struct.pack("<H", 1)
+    for index in range(struct.unpack("<H", data[4:6])[0]):
+        entry = 6 + index * 16
+        start = struct.unpack("<I", data[entry + 12 : entry + 16])[0]
+        depth = 32 if data[start : start + 8] == PNG_MAGIC else struct.unpack("<H", data[start + 14 : start + 16])[0]
+        icon[entry + 4 : entry + 8] = struct.pack("<HH", 1, depth)
+    return bytes(icon)
+
+
+def open_picture(path: str) -> Image.Image:
+    if ext_of(path) == "cur" and os.path.getsize(path) <= CURSOR_BYTES:
+        with open(path, "rb") as handle:
+            data = handle.read()
+        if data[:4] == CURSOR_MAGIC:
+            try:
+                return Image.open(io.BytesIO(cursor_as_icon(data)))
+            except struct.error:
+                raise SyntaxError("the cursor's directory is cut short")
+    return Image.open(path)
+
+
 def from_pillow(path: str, limit: int) -> tuple[Image.Image, int]:
     try:
-        image = Image.open(path)
+        image = open_picture(path)
     except Image.DecompressionBombError:
         raise ApiError(400, "that picture is larger than 400 megapixels")
+    except NotImplementedError:
+        raise ApiError(415, "that variant of the picture's format is not supported by this build")
     except (Image.UnidentifiedImageError, OSError, ValueError, SyntaxError):
+        if colour_pfm(path):
+            raise ApiError(415, "colour PFM pictures are not supported by this build")
         raise ApiError(415, "formtools cannot decode that file as a picture")
     try:
         if image.format not in ALLOWED_FORMATS:

@@ -154,9 +154,11 @@ def has_alpha(image: Image.Image) -> bool:
 
 def pillow_info(path: str) -> dict:
     try:
-        image = Image.open(path)
+        image = decode.open_picture(path)
     except Image.DecompressionBombError:
         raise ApiError(400, "that picture is larger than 400 megapixels")
+    except NotImplementedError:
+        raise ApiError(415, "that variant of the picture's format is not supported by this build")
     except (Image.UnidentifiedImageError, OSError, ValueError, SyntaxError):
         raise ApiError(415, "formtools cannot read that file as a picture")
     try:
@@ -173,7 +175,7 @@ def pillow_info(path: str) -> dict:
         return {
             "width": width,
             "height": height,
-            "format": image.format,
+            "format": "CUR" if image.format == "ICO" and ext_of(path) == "cur" else image.format,
             "mode": image.mode,
             "frames": frames,
             "animated": bool(getattr(image, "is_animated", False)),
