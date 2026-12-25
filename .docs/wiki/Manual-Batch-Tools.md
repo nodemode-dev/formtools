@@ -60,6 +60,8 @@ Rename files and folders with rules and a live preview of the **New names**.
 3. Check the preview. A clash or a rule error is shown and nothing is renamed.
 4. Rename. **Undo the last rename** puts the old names back; "The rename was undone." confirms it.
 
+A picture's XMP sidecar, which holds its rating, label and tags, is renamed with it, and undo brings it back too. When another sidecar already has the new name, the row is marked as a clash; point at it to read why.
+
 ## Tips
 
 - Everything runs on your computer; large batches use several processor cores.

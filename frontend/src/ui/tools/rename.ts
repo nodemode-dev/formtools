@@ -141,6 +141,7 @@ export class RenameTool {
       setText(q(n, '.ft-plan-dst'), base(i.dst));
       n.dataset.conflict = i.conflict;
       n.dataset.changed = String(!!i.changed);
+      n.title = i.reason ?? '';
     };
     patchList(q(this.root, '.ft-plan-rows'), this.items.slice(0, 500), {
       key: (i) => i.src,

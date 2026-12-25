@@ -88,7 +88,7 @@ export interface BatchOutput {
 }
 
 export interface BatchInputs { inputs: string[]; recursive: boolean; extensions: string[] }
-export interface PlanItem { src: string; dst: string; conflict: 'none' | 'exists' | 'duplicate' | 'invalid'; changed?: boolean; skip?: string | null }
+export interface PlanItem { src: string; dst: string; conflict: 'none' | 'exists' | 'duplicate' | 'invalid'; changed?: boolean; skip?: string | null; reason?: string }
 export interface Preset { name: string; actions: ActionUse[]; output: BatchOutput }
 
 export type RenameRule = Record<string, unknown> & { type: string };

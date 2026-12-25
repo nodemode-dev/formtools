@@ -20,6 +20,14 @@ Decisions, reasons and anything left out, newest first. Code carries no comments
 - `service.py` :: `resolve`, `same_file`, `LEFT_ALONE` · with `replace`, an output that would land on its own source is skipped when `info.lost_when_flattened` says the source holds more than one 8-bit picture. The plan carries the reason in `skip`, the run counts it as skipped and puts it in the job's errors, since nothing else would tell the person. The test is `samefile`, so an output folder that is a link to the source folder is covered. This replaces "Animated GIF and WebP sources write their first frame" below for that one case; a new file still gets the first frame.
 - `frontend/src/ui/tools/batch.ts` :: `plan` · Check names shows a skipped file's reason in place of a name that will not be written.
 
+## 2026-12-25 · v0.18.2 · a rename takes the XMP sidecar along (`rename.py` :: `sidecar_moves`, `takes_shared`, `owner_rank` new; `plan`, `apply`, `undo`)
+
+- Ratings and labels live in `photo.jpg.xmp`. A rename moved the picture only, so the rating was lost and the next picture to get the old name took it over. `photo.jpg.xmp` now always follows `photo.jpg`; a sidecar that is itself in the list follows its picture too when that picture changes.
+- `photo.xmp` belongs to every file with that stem. It follows the RAW file when there is one (it holds the RAW's develop settings), else a picture, else any file, and it stays when another file of the same kind keeps the stem. So renaming only the JPEG of a RAW and JPEG pair leaves it with the RAW.
+- `plan` items carry `sidecars`, and a sidecar whose new name is taken, wanted twice or not allowed makes its picture a conflict with a `reason`, which the window shows as the row's tooltip. Nothing moves then, as for any conflict. `renamed` and `restored` count the listed items only.
+- The undo journal keeps the sidecar pairs under their own key, `sidecars`; older entries have none and still work. A sidecar that has been deleted since does not stop an undo, and one written since the rename (a picture rated under its new name) goes back with its picture.
+- Left alone: a picture without a sidecar may still take a name beside which an old sidecar lies, because that is how a picture renamed by an earlier version finds its rating again.
+
 ## 2026-11-03 · v0.3.0 · batch tool, presets, rename
 
 ### Layout

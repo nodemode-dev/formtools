@@ -4,18 +4,22 @@ import re
 import threading
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 
 from app.core import config
 from app.core.errors import ApiError
+from app.core.filetypes import IMAGE, RAW, ext_of
 from app.routers.fs import absolute
 from app.tools.batch import naming, regexguard
+from app.tools.image import meta
 
 MAX_PATHS = 5000
 KEEP_UNDO = 20
 RULE_TYPES = ("replace", "case", "insert", "remove", "counter", "date", "trim", "extension")
 INVALID = naming.ILLEGAL
 LOCK = threading.Lock()
+SIDECAR_REASONS = {"exists": "that file is already there", "duplicate": "two files would get it", "invalid": "that name cannot be used"}
 
 
 def undo_file() -> str:
@@ -215,6 +219,40 @@ def paths_from(body: dict) -> list[str]:
     return resolved
 
 
+def owner_rank(name: str) -> int:
+    ext = ext_of(name)
+    return 0 if ext in RAW else 1 if ext in IMAGE else 2
+
+
+def takes_shared(src: str, leaving: set[str], listings: dict[str, dict[str, list[str]]]) -> bool:
+    folder, name = os.path.split(src)
+    if folder not in listings:
+        listings[folder] = {}
+        for other in os.listdir(folder):
+            if ext_of(other) != "xmp":
+                listings[folder].setdefault(naming.fs_key(os.path.splitext(other)[0]), []).append(other)
+    users = listings[folder].get(naming.fs_key(os.path.splitext(name)[0]), [name])
+    best = min(map(owner_rank, users))
+    owners = [other for other in users if owner_rank(other) == best]
+    return owner_rank(name) == best and all(naming.fs_key(os.path.join(folder, other)) in leaving for other in owners)
+
+
+def sidecar_moves(moves: list[tuple[str, str]]) -> dict[str, tuple[str, str, str]]:
+    leaving = {naming.fs_key(src) for src, dst in moves if os.path.splitext(src)[0] != os.path.splitext(dst)[0]}
+    listings: dict[str, dict[str, list[str]]] = {}
+    found: dict[str, tuple[str, str, str]] = {}
+    for src, dst in moves:
+        if ext_of(src) == "xmp" or bad_name(os.path.basename(dst)) or os.path.isdir(src):
+            continue
+        own, shared = map(str, meta.sidecar_candidates(Path(src)))
+        own_target, shared_target = map(str, meta.sidecar_candidates(Path(dst)))
+        if os.path.isfile(own):
+            found.setdefault(naming.fs_key(own), (own, own_target, src))
+        if shared not in (own, shared_target) and os.path.isfile(shared) and takes_shared(src, leaving, listings):
+            found.setdefault(naming.fs_key(shared), (shared, shared_target, src))
+    return found
+
+
 def plan(body: dict) -> dict:
     paths = paths_from(body)
     rules = validate_rules(body.get("rules", []))
@@ -229,23 +267,40 @@ def plan(body: dict) -> dict:
     for state in states:
         name = join(state["stem"], state["ext"])
         proposals.append((state["path"], os.path.join(os.path.dirname(state["path"]), name), name))
-    changed_sources = {naming.fs_key(src) for src, dst, _ in proposals if src != dst}
+    sidecars = sidecar_moves([(src, dst) for src, dst, _ in proposals if src != dst])
+    for position, (src, _, _) in enumerate(proposals):
+        listed = sidecars.pop(naming.fs_key(src), None)
+        if listed:
+            proposals[position] = (src, listed[1], os.path.basename(listed[1]))
+    carried: dict[str, list[tuple[str, str]]] = {}
+    for origin, target, owner in sidecars.values():
+        carried.setdefault(owner, []).append((origin, target))
+    moves = [(src, dst) for src, dst, _ in proposals] + [(origin, target) for origin, target, _ in sidecars.values()]
+    changed_sources = {naming.fs_key(src) for src, dst in moves if src != dst}
     counts: dict[str, int] = {}
-    for src, dst, _ in proposals:
+    for _, dst in moves:
         counts[naming.fs_key(dst)] = counts.get(naming.fs_key(dst), 0) + 1
+
+    def conflict_of(src: str, dst: str, name: str) -> str:
+        if bad_name(name):
+            return "invalid"
+        if src == dst:
+            return "none"
+        key = naming.fs_key(dst)
+        if counts[key] > 1:
+            return "duplicate"
+        return "exists" if os.path.lexists(dst) and key not in changed_sources and not same_file(src, dst) else "none"
+
     items = []
     for src, dst, name in proposals:
-        changed = src != dst
-        conflict = "none"
-        key = naming.fs_key(dst)
-        if bad_name(name):
-            conflict = "invalid"
-        elif changed:
-            if counts[key] > 1:
-                conflict = "duplicate"
-            elif os.path.lexists(dst) and key not in changed_sources and not same_file(src, dst):
-                conflict = "exists"
-        items.append({"src": src, "dst": dst, "changed": changed, "conflict": conflict})
+        item = {"src": src, "dst": dst, "changed": src != dst, "conflict": conflict_of(src, dst, name), "sidecars": []}
+        for origin, target in carried.get(src, []):
+            item["sidecars"].append({"src": origin, "dst": target})
+            clash = conflict_of(origin, target, os.path.basename(target))
+            if clash != "none" and item["conflict"] == "none":
+                item["conflict"] = clash
+                item["reason"] = f"The XMP sidecar with its rating and label cannot be renamed to {os.path.basename(target)}: {SIDECAR_REASONS[clash]}."
+        items.append(item)
     return {"items": items}
 
 
@@ -313,11 +368,12 @@ def apply(body: dict) -> dict:
     pairs = [(item["src"], item["dst"]) for item in result["items"] if item["changed"]]
     if not pairs:
         return {"ok": True, "renamed": 0, "undo": None}
+    beside = [(sidecar["src"], sidecar["dst"]) for item in result["items"] for sidecar in item["sidecars"]]
     with LOCK:
-        execute(pairs)
+        execute(pairs + beside)
         journal = read_journal()
         number = int(journal.get("next", 1))
-        entry = {"id": f"u{number}", "time": time.time(), "pairs": [list(pair) for pair in pairs]}
+        entry = {"id": f"u{number}", "time": time.time(), "pairs": [list(pair) for pair in pairs], "sidecars": [list(pair) for pair in beside]}
         journal["next"] = number + 1
         journal["entries"] = (journal["entries"] + [entry])[-KEEP_UNDO:]
         write_journal(journal)
@@ -332,13 +388,18 @@ def undo(body: dict) -> dict:
         if found is None:
             raise ApiError(404, "there is no undo with that id; only the last 20 renames are kept")
         pairs = [(dst, src) for src, dst in found["pairs"]]
-        current = {naming.fs_key(origin) for origin, _ in pairs}
-        for origin, target in pairs:
+        beside = [(dst, src) for src, dst in found.get("sidecars", []) if os.path.lexists(dst)]
+        current = {naming.fs_key(origin) for origin, _ in pairs + beside}
+        for key, (origin, target, owner) in sidecar_moves(pairs).items():
+            if key not in current and origin == f"{owner}.xmp" and os.path.getmtime(origin) >= found["time"]:
+                beside.append((origin, target))
+                current.add(key)
+        for origin, target in pairs + beside:
             if not os.path.lexists(origin):
                 raise ApiError(409, f"{os.path.basename(origin)} is no longer there, so the rename cannot be undone")
             if os.path.lexists(target) and naming.fs_key(target) not in current and not same_file(origin, target):
                 raise ApiError(409, f"{os.path.basename(target)} exists again, so the rename cannot be undone")
-        execute(pairs)
+        execute(pairs + beside)
         journal["entries"] = [entry for entry in journal["entries"] if entry["id"] != wanted]
         write_journal(journal)
     return {"ok": True, "restored": len(pairs)}
