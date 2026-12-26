@@ -4,7 +4,7 @@ This manual is for the person using FormTools. It explains every screen, menu, t
 
 ## What FormTools is
 
-FormTools opens almost any file and does the small jobs around files: view pictures, video, audio, 3D models, fonts, text, data and archives; convert, resize and rename many pictures at once; check sums, find duplicates, see what fills a disk, tidy folders; and a set of desktop utilities such as a colour picker and a screen ruler. Everything happens on your own computer. Nothing is uploaded and there is no account.
+FormTools opens almost any file and does the small jobs around files: view pictures, video, audio, 3D models, fonts, text, data and archives; convert, resize and rename many pictures at once; check sums, find duplicates, see what fills a disk, tidy folders; and a set of desktop utilities such as a colour picker and a screen ruler. Everything happens on your own computer. Nothing is uploaded and there is no account. The one thing that shows this computer to another is [[Manual-Remote-Help]], a separate program that runs only when you start it.
 
 ## The window at a glance
 
@@ -26,7 +26,7 @@ FormTools opens almost any file and does the small jobs around files: view pictu
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, Preferences... (Mod+,), Providers... |
 | View | Home (Mod+Shift+H), Browser (Mod+B), Viewer, Previous Item, Next Item, Commands... (Mod+K), Light or Dark (Mod+Shift+L), Zoom In (Mod+=), Zoom Out (Mod+-), Actual Size (Mod+0) |
 | Tools | Batch Convert... (Mod+Shift+C), Resize Pictures... (Mod+Shift+E), Rename... (Mod+Shift+N), Find Duplicates..., Disk Usage..., Checksums..., Clean Up..., Who Has This Open..., Select All Files |
-| Desktop | Pick a Colour, Measure the Screen, Extract Text from the Screen, Zoom and Draw, Draw on the Screen, Break Timer, Always on Top, Awake..., Hosts File..., Environment Variables..., Desktop Utilities |
+| Desktop | Pick a Colour, Measure the Screen, Extract Text from the Screen, Zoom and Draw, Draw on the Screen, Break Timer, Always on Top, Awake..., Hosts File..., Environment Variables..., Share This Screen..., Help Someone..., Stop Remote Help, Desktop Utilities |
 | Window | Minimize and Maximize or Restore (Windows and Linux), Terminal (Mod+J), New Terminal, Claude Code (Mod+Shift+J), Chat with Claude (Mod+Alt+J), Assistant, and on Linux Use the Desktop's Titlebar |
 | Help | Demos (Photo Shoot Demo, Form Files Demo, 3D and Media Demo), Commands... |
 
@@ -38,6 +38,7 @@ Mod is Cmd on a Mac and Ctrl on Windows and Linux. Commands... (Mod+K) searches 
 - [[Manual-Batch-Tools]] · Batch Convert, Resize Pictures and Rename
 - [[Manual-File-Utilities]] · Checksums, Find Duplicates, Disk Usage, Clean Up, New from Template, Who Has This Open
 - [[Manual-Desktop-Utilities]] · the colour picker, ruler, text extractor, zoom and draw, timer, Awake, Always on Top, hosts file and environment variables
+- [[Manual-Remote-Help]] · share this screen with someone you know, or help them with theirs
 - [[Manual-Settings]] · every section of Preferences
 - [[Manual-Agents-and-Assistant]] · the dock, Claude Code and other agents, the Assistant, outside agents
 - [[Manual-Android]] · FormTools on Android tablets and phones, with touch

@@ -32,7 +32,7 @@ The viewers, batch convert, resize and rename, Find Duplicates, Disk Usage, Chec
 
 ## What does not
 
-The app says so where you would use these: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, Always on Top, the hosts file and environment variables), Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures, and 7z, RAR and ISO archives.
+The app says so where you would use these: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, Always on Top, the hosts file and environment variables), Remote Help, Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures, and 7z, RAR and ISO archives.
 
 ## Agents through Termux
 

@@ -14,6 +14,7 @@ FEATURES = {
     "locks": "Who Has This Open",
     "exiftool": "ExifTool",
     "trash": "the system trash",
+    "remote": "Remote Help",
 }
 LIBRARIES = {
     "xxhash": "XXH64 checksums",
@@ -32,6 +33,7 @@ ROUTES = (
     ("", "/api/files/locks", "locks"),
     ("POST", "/api/exif/fetch", "exiftool"),
     ("POST", "/api/files/trash", "trash"),
+    ("", "/api/remote", "remote"),
 )
 
 

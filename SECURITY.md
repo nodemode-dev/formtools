@@ -49,6 +49,12 @@ something outside it could get in:
   and copied with a size limit; saves go only through Android's save sheet. Anything
   that lets another app read the engine, or reach files outside the app's storage,
   counts.
+- **Remote Help** is done by `formremote`, a separate program from formai-binaries;
+  the engine itself still answers this computer only. Anything that installs or
+  starts a program that does not match its record, starts sharing or answers a
+  question without a person in the window, lets an agent or a web page read the
+  address, the code or the picture, or keeps a session going after Stop or after
+  formtools closed, counts.
 - **Files**: reading, extracting or converting a file or archive in a way that writes
   outside where it should, and moving to the trash anything it should refuse.
 - **Desktop utilities** that change system settings, such as the hosts file and
