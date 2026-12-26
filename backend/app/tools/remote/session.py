@@ -23,6 +23,7 @@ ASKS_AT_ONCE = 8
 WINDOW_GRACE = 10.0
 QUEUE_LIMIT = 1000
 CODE = re.compile(r"\d{9}")
+PRIVATE = tuple(ipaddress.ip_network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "127.0.0.0/8", "fc00::/7", "fe80::/10", "::1/128"))
 WINDOW_URL = re.compile(r"ws://127\.0\.0\.1:\d{1,5}/[0-9a-f]{32,128}")
 
 log = logging.getLogger("formtools.remote")
@@ -299,13 +300,13 @@ class Session:
             self._note(f"You may no longer {what}." if had else f"They did not allow you to {what}.")
 
     def _file(self, state: str, event: dict) -> None:
-        if state not in ("sending", "progress", "sent", "saved", "stopped"):
+        if state not in ("offered", "progress", "sent", "saved", "stopped"):
             return
-        sending = event.get("sender") is True or state in ("sending", "sent")
         ident = number(event.get("id"))
+        self.asks = [item for item in self.asks if item["id"] != f"f{ident}"]
         row = next((item for item in reversed(self.transfers) if item["id"] == ident and item["state"] == "running"), None)
         if row is None:
-            row = {"key": len(self.transfers) + 1, "id": ident, "name": "", "state": "running", "sending": sending, "done": 0, "total": 0, "path": "", "reason": ""}
+            row = {"key": len(self.transfers) + 1, "id": ident, "name": "", "state": "running", "sending": state in ("offered", "sent"), "done": 0, "total": 0, "path": "", "reason": ""}
             self.transfers = [*self.transfers, row]
         if state in ("sent", "saved", "stopped"):
             row["state"] = state
@@ -325,6 +326,7 @@ class Session:
             if item["file"] is None:
                 self.send({"answer": "allow" if allow else "deny", "id": asked})
             elif allow:
+                self.transfers = [*self.transfers, {"key": len(self.transfers) + 1, "id": asked, "name": item["file"]["name"], "state": "running", "sending": False, "done": 0, "total": 0, "path": "", "reason": ""}]
                 self.send({"answer": "accept", "id": asked, "folder": item["file"]["folder"]})
             else:
                 self.send({"answer": "refuse", "id": asked})
@@ -397,7 +399,7 @@ def clean_address(raw: str) -> str:
         address = ipaddress.ip_address(host)
     except ValueError:
         raise ApiError(400, "Type the address exactly as the other computer shows it, such as 192.168.1.20:47821.")
-    if not address.is_private and not address.is_link_local:
+    if not any(address in net for net in PRIVATE):
         raise ApiError(400, "That address is not on your own network. Remote Help works only between computers on the same network.")
     if port and not (port.isdigit() and 0 < int(port) < 65536):
         raise ApiError(400, "The number after the colon is not a port. Type the address exactly as the other computer shows it.")

@@ -19,7 +19,7 @@ const ANDROID = 'Not available in formtools for Android: Remote Help. Use formto
 const RIGHTS = [
   ['view', 'See the screen'],
   ['control', 'Use the mouse and keyboard'],
-  ['files', 'Exchange files'],
+  ['files', 'Send you files'],
 ] as const;
 
 const NETWORK = `
@@ -94,7 +94,7 @@ export class RemotePage {
               <select class="cv-hf-sort ft-rm-display" aria-label="Screen to show" data-native hidden></select>
               <button class="ft-btn" type="button" data-r="ask-view" hidden>Ask to See the Screen</button>
               <button class="ft-btn" type="button" data-r="ask-control">Ask for Control</button>
-              <button class="ft-btn" type="button" data-r="ask-files">Ask to Exchange Files</button>
+              <button class="ft-btn" type="button" data-r="ask-files">Ask to Send Files</button>
               <span class="ft-rm-send" hidden><input type="text" class="ft-input ft-rm-path" spellcheck="false" placeholder="Full path of a file" aria-label="File to send"><button class="ft-btn" type="button" data-r="pick">Choose...</button><button class="ft-btn" type="button" data-r="send">Send File</button></span>
               <button class="ft-btn ft-rm-stop" type="button" data-r="stop">${icon('ftStopSquare', 14)} Stop</button>
             </div>
@@ -118,7 +118,7 @@ export class RemotePage {
   private job: string | null = null;
 
   constructor(private readonly deps: { jobs: Jobs; back: () => void; open: (tab: RemoteTab) => void; changed: () => void }) {
-    this.ask = new AskDialog((id, allow) => void this.run(() => remoteApi.answer(id, allow)));
+    this.ask = new AskDialog((id, allow) => this.now(() => remoteApi.answer(id, allow)));
     this.bar = new RemoteBar(() => deps.open(this.state?.session?.role ?? 'share'), () => this.stop());
     this.stream = new RemoteStream(
       (s) => { this.lost = false; this.render(s); },
@@ -154,7 +154,11 @@ export class RemotePage {
 
   sayBar(): void { const s = this.state?.session ?? null; this.bar.update(s, s?.role === 'view' && !this.root.hidden); }
 
-  stop(): void { void this.run(() => remoteApi.stop()); }
+  stop(): void { this.now(() => remoteApi.stop()); }
+
+  private now(work: () => Promise<RemoteState>): void {
+    void work().then((s) => this.render(s)).catch((e) => toast(e instanceof Error ? e.message : 'That did not work.', 'error'));
+  }
 
   private paintTabs(): void {
     for (const tab of ['share', 'view'] as const) {
@@ -315,7 +319,7 @@ export class RemotePage {
     setHidden(q(this.root, '[data-r="ask-files"]'), files);
     setHidden(q(this.root, '.ft-rm-send'), !files);
     setHidden(q(this.root, '[data-r="pick"]'), !inDesktop());
-    for (const [act, right, label] of [['ask-view', 'view', 'Ask to See the Screen'], ['ask-control', 'control', 'Ask for Control'], ['ask-files', 'files', 'Ask to Exchange Files']] as const) {
+    for (const [act, right, label] of [['ask-view', 'view', 'Ask to See the Screen'], ['ask-control', 'control', 'Ask for Control'], ['ask-files', 'files', 'Ask to Send Files']] as const) {
       const b = q<HTMLButtonElement>(this.root, `[data-r="${act}"]`);
       const asked = s.asked.includes(right);
       setText(b, asked ? 'Waiting for Their Answer' : label);

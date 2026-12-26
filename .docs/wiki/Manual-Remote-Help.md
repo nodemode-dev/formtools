@@ -13,7 +13,7 @@ FormTools does not do this itself. A separate program, `formremote`, does it. Th
 1. Desktop, **Share This Screen...**
 2. Read the warning and tick **I know this person, and I contacted them myself**, then press **Start Sharing**.
 3. Read the **address** and the **code** to the person helping you, by phone or in the room. The code works once.
-4. FormTools asks before each thing: seeing the screen, using the mouse and keyboard, exchanging files. Choose **Allow Once** or **Deny**. A question nobody answers counts as Deny.
+4. FormTools asks before each thing: seeing the screen, using the mouse and keyboard, receiving files. Choose **Allow Once** or **Deny**. A question nobody answers counts as Deny.
 
 The page shows who is connected and what is allowed. **Take Back** ends one permission and keeps the rest. **Stop** ends everything at once; it is on the strip at the bottom of every page, on the notice that stays on your screen, and pressing Esc three times does the same. Closing FormTools ends it too.
 
@@ -25,7 +25,7 @@ A file the other person offers is asked about by name. If you allow it, it goes 
 2. Type the address and the code they read to you, and press **Connect**.
 3. When they allow it, their screen appears. **Fit** shows all of it, **Full Size** shows it pixel for pixel with scrolling. With more than one screen, pick which to see.
 4. It is **View only** until they allow more. **Ask for Control** asks to use their mouse and keyboard. Then click the picture to start; Shift+Esc gives you your own keyboard back. Nothing is sent while the picture does not have the focus.
-5. **Ask to Exchange Files**, then choose a file and press **Send File**. They are asked before it is saved.
+5. **Ask to Send Files**, then choose a file and press **Send File**. They are asked before it is saved.
 
 ## Limits
 

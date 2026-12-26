@@ -90,7 +90,7 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 
 Desktop, Share This Screen... lets someone you know see your screen; Desktop, Help Someone... shows you theirs. **Only share with someone you know and reached yourself. Nobody from a bank or a support line needs this.**
 
-The person sharing reads out an address and a nine-digit code that works once. Seeing the screen, using the mouse and keyboard, and exchanging files are three separate questions, each with Allow Once and Deny, and each ends with the session. Stop is on every page, on the notice that stays on the shared screen, and on the Esc key pressed three times. Everything ends when formtools closes. There is no unattended access.
+The person sharing reads out an address and a nine-digit code that works once. Seeing the screen, using the mouse and keyboard, and receiving files are three separate questions, each with Allow Once and Deny, and each ends with the session. Stop is on every page, on the notice that stays on the shared screen, and on the Esc key pressed three times. Everything ends when formtools closes. There is no unattended access.
 
 FormTools does not do this itself. It is done by `formremote`, a separate open-source program (Apache-2.0) that formtools installs when you press Install and runs only while you share or help. What each does on the network:
 

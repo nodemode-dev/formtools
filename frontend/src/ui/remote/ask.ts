@@ -4,13 +4,13 @@ import { el, q, setHidden, setText } from '../dom';
 const TITLES = {
   view: (who: string): string => `Let ${who} see this screen?`,
   control: (who: string): string => `Let ${who} use this mouse and keyboard?`,
-  files: (who: string): string => `Let ${who} exchange files with this computer?`,
+  files: (who: string): string => `Let ${who} send files to this computer?`,
 };
 
 const TEXTS = {
   view: 'They will see everything on this screen, messages and notifications included, until you stop. They cannot click or type.',
   control: 'They will be able to click and type as if they sat here, in every program and with your files. Watch what they do. Stop ends it at once.',
-  files: 'You can send each other files. You are asked again about every file they offer, and none is opened by itself.',
+  files: 'They will be able to offer you files. You are asked again about each one, and none is opened by itself.',
 };
 
 export class AskDialog {
