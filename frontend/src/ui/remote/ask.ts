@@ -22,7 +22,7 @@ export class AskDialog {
         <div class="ft-ask-body">
           <p class="ft-ask-who"></p>
           <p class="ft-ask-text" id="ft-ask-text"></p>
-          <p class="ft-note">If you did not contact this person yourself, choose Deny. A question nobody answers counts as Deny.</p>
+          <p class="ft-note">If you did not contact this person yourself, choose Deny. <span class="ft-ask-left"></span></p>
         </div>
         <footer class="ft-dlg-foot"><button class="ft-btn" type="button" data-ask="deny">Deny</button><button class="ft-btn" type="button" data-ask="allow">Allow Once</button></footer>
       </div></div>`);
@@ -30,6 +30,8 @@ export class AskDialog {
   private shown: string | null = null;
   private from: Element | null = null;
   private ready = 0;
+  private ends = 0;
+  private clock = 0;
 
   constructor(private readonly answer: (id: string, allow: boolean) => void) {
     this.root.addEventListener('click', (e) => {
@@ -54,11 +56,16 @@ export class AskDialog {
     if (!first) {
       if (this.shown === null) return;
       this.shown = null;
+      window.clearInterval(this.clock);
+      this.clock = 0;
       setHidden(this.root, true);
       if (this.from instanceof HTMLElement) this.from.focus({ preventScroll: true });
       this.from = null;
       return;
     }
+    this.ends = performance.now() + first.seconds * 1000;
+    this.count();
+    if (!this.clock) this.clock = window.setInterval(() => this.count(), 1000);
     const key = keyOf(first);
     if (this.shown === key) return;
     if (this.shown === null) this.from = document.activeElement;
@@ -70,6 +77,11 @@ export class AskDialog {
     setText(q(this.root, '.ft-ask-text'), first.file ? `${first.file.size ? `It is ${first.file.size}. ` : ''}It goes into ${first.file.folder} and is not opened.${first.file.program ? ' It is a program: do not open it unless you know exactly what it does.' : ''}` : TEXTS[first.right]);
     setHidden(this.root, false);
     q<HTMLButtonElement>(this.root, '[data-ask="deny"]').focus();
+  }
+
+  private count(): void {
+    const left = Math.max(0, Math.ceil((this.ends - performance.now()) / 1000));
+    setText(q(this.root, '.ft-ask-left'), `Without an answer it counts as Deny in ${left} ${left === 1 ? 'second' : 'seconds'}.`);
   }
 
   private pick(allow: boolean): void {

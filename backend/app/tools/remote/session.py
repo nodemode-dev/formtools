@@ -14,7 +14,7 @@ from pathlib import Path
 
 from app.core import config
 from app.core.errors import ApiError
-from app.tools.remote import fetch
+from app.tools.remote import fetch, leftover
 
 RIGHTS = ("view", "control", "files")
 LIVE = ("starting", "waiting", "connected", "stopping")
@@ -100,6 +100,7 @@ class Session:
         self.notice = ""
         self.notices = 0
         self.failed = False
+        self.lost = False
         self.started = time.time()
         self.outbox: queue.Queue = queue.Queue()
         self.stopping = False
@@ -122,7 +123,7 @@ class Session:
                 "window": self.window,
                 "peer": self.peer,
                 "rights": list(self.rights),
-                "asks": [dict(item) for item in self.asks],
+                "asks": [{**item, "seconds": max(0, math.ceil(item["seconds"] - time.monotonic()))} for item in self.asks],
                 "asked": list(self.asked),
                 "transfers": [dict(item) for item in self.transfers],
                 "message": self.message,
@@ -190,9 +191,16 @@ class Session:
             if not self.message:
                 self.failed = code != 0
                 self.message = f"The formremote program stopped by itself (code {code})." if self.failed else "Remote Help has ended."
+                self.message += self._unfinished()
+            if self.peer is not None and not self.lost:
+                leftover.sweep()
             self.phase = "ended"
         log.info("remote help (%s) ended: %s", self.role, self.message)
         hub.changed()
+
+    def _unfinished(self) -> str:
+        row = next((item for item in self.transfers if item["state"] == "running" and not item["sending"]), None)
+        return f" {row['name']} had not arrived whole, so nothing of it is kept." if row else ""
 
     def _clear(self) -> None:
         self.asks = []
@@ -210,7 +218,7 @@ class Session:
     def take(self, event: dict) -> None:
         kind = event["event"]
         with _lock:
-            if self.stopping and kind != "file-saved":
+            if self.stopping and kind not in ("file-saved", "file-begun"):
                 return
             if kind == "code":
                 self._code(event)
@@ -232,12 +240,17 @@ class Session:
                 self._ask_file(event)
             elif kind == "right" and event.get("right") in RIGHTS:
                 self._right(event["right"], event.get("given") is True)
+            elif kind == "file-begun":
+                leftover.begun(event.get("path"), downloads())
             elif kind.startswith("file-"):
                 self._file(kind[5:], event)
             elif kind == "error":
                 self._note(words(event.get("message")))
             elif kind == "ended":
-                self.message = words(event.get("message")) or "Remote Help has ended."
+                self.message = words(event.get("message"), 900) or "Remote Help has ended."
+                self.lost = event.get("reason") == "lost"
+                if self.lost and leftover.waiting():
+                    self.message += " If it is not sent again, formtools removes that part after the next session, or when it starts again."
                 self.failed = event.get("reason") not in ("stopped", "notice", "escape", "other-side", "nobody")
                 self._clear()
                 self.phase = "stopping"
@@ -270,7 +283,7 @@ class Session:
             "name": words(event.get("name"), 64),
             "address": words(event.get("address"), 60),
             "file": None,
-            "seconds": whole(event.get("seconds")),
+            "seconds": time.monotonic() + whole(event.get("seconds")),
         })
 
     def _ask_file(self, event: dict) -> None:
@@ -288,7 +301,7 @@ class Session:
             "name": peer["name"],
             "address": peer["address"],
             "file": {"name": words(event.get("name"), 255), "size": words(event.get("size_text"), 40), "program": event.get("can_run") is True, "folder": str(downloads())},
-            "seconds": 0,
+            "seconds": time.monotonic() + whole(event.get("seconds")),
         })
 
     def _right(self, right: str, given: bool) -> None:
@@ -310,10 +323,11 @@ class Session:
         if state not in ("offered", "progress", "sent", "saved", "stopped"):
             return
         ident = number(event.get("id"))
+        name = next((item["file"]["name"] for item in self.asks if item["id"] == f"f{ident}"), "")
         self.asks = [item for item in self.asks if item["id"] != f"f{ident}"]
-        row = next((item for item in reversed(self.transfers) if item["id"] == ident and item["state"] == "running"), None)
+        row =next((item for item in reversed(self.transfers) if item["id"] == ident and item["state"] == "running"), None)
         if row is None:
-            row = self._transfer(ident, "", state in ("offered", "sent"))
+            row = self._transfer(ident, name, state in ("offered", "sent"))
         if state in ("sent", "saved", "stopped"):
             row["state"] = state
         row["name"] = words(event.get("name"), 255) or row["name"] or os.path.basename(words(event.get("path"), 4000))
@@ -382,7 +396,7 @@ class Session:
         with _lock:
             if self.stopping or not self.live:
                 return
-            self.message = reason
+            self.message = reason + self._unfinished()
             self.failed = failed
             self._clear()
             self.phase = "stopping"

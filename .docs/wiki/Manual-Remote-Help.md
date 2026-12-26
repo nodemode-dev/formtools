@@ -17,7 +17,9 @@ FormTools does not do this itself. A separate program, `formremote`, does it. Th
 
 The page shows who is connected and what is allowed. **Take Back** ends one permission and keeps the rest. **Stop** ends everything at once; it is on the strip at the bottom of every page, on the notice that stays on your screen, and pressing Esc three times does the same. Closing FormTools ends it too.
 
-A file the other person offers is asked about by name. If you allow it, it goes into your Downloads folder and is not opened.
+A file the other person offers is asked about by name. If you allow it, it goes into your Downloads folder and is not opened. Like every question, it counts as Deny after a minute, and the dialog counts the seconds.
+
+If the session ends before a file has arrived whole, nothing of it is kept. Only when the connection breaks does the part that came stay in Downloads, as a file that ends in `.part`, and FormTools says so: connect again and have the same file sent, and it goes on from there. Otherwise FormTools removes the part after the next session, or when it starts again.
 
 ## Help Someone
 
@@ -30,5 +32,6 @@ A file the other person offers is asked about by name. If you allow it, it goes 
 ## Limits
 
 - It works between computers on the same private network, not across the internet, and only while a person is at the shared computer.
+- A screen larger than 8K (8192 x 4320 pixels) is shown smaller. If the other computer announces a larger picture anyway, Remote Help stops and says so.
 - Agents and the Assistant cannot start it, answer its questions or stop it.
 - Not available on Android; the app says so.

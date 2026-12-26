@@ -77,6 +77,7 @@
 .ft-ask-body { padding: var(--space-3) var(--space-4); }
 .ft-ask-body p { margin: 0 0 var(--space-2); line-height: 1.5; }
 .ft-ask-who { color: var(--text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.ft-ask-left { font-variant-numeric: tabular-nums; }
 .ft-ask-text { color: var(--text-primary); font-size: 13px; }
 .ft-ask .ft-dlg-foot .ft-btn { min-width: 110px; }
 

@@ -5,6 +5,9 @@ const BUTTONS = ['left', 'middle', 'right', 'back', 'forward'] as const;
 const NOTCH = 100;
 const TILE = 1;
 const SHAPE = 2;
+const SIDE = 8192;
+const PIXELS = 8192 * 4320;
+const fits = (width: number, height: number): boolean => [width, height].every((n) => Number.isInteger(n) && n > 0 && n <= SIDE) && width * height <= PIXELS;
 const KEYS = /^(Key[A-Z]|Digit\d|F([1-9]|1\d|2[0-4])|Arrow(Up|Down|Left|Right)|(Control|Shift|Alt|Meta)(Left|Right)|Numpad(\d|Divide|Multiply|Subtract|Add|Enter|Decimal|Equal|Comma)|Enter|Escape|Backspace|Tab|Space|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash|CapsLock|PrintScreen|ScrollLock|Pause|Insert|Home|End|PageUp|PageDown|Delete|NumLock|IntlBackslash|IntlRo|IntlYen|KanaMode|Convert|NonConvert|Lang[12]|ContextMenu|AudioVolume(Mute|Up|Down))$/;
 
 export interface RemoteDisplay { index: number; name: string; width: number; height: number; primary: boolean }
@@ -22,6 +25,7 @@ export class RemoteScreen {
       <div class="ft-rscreen-box"><canvas class="ft-rscreen-canvas" tabindex="0" role="application" aria-label="The other computer's screen" width="16" height="9"></canvas><canvas class="ft-rscreen-pointer" aria-hidden="true" width="1" height="1"></canvas></div>
       <p class="ft-rscreen-msg"></p>
     </div>`);
+  onRefused: (text: string) => void = () => undefined;
   onDisplays: (list: RemoteDisplay[], shown: number) => void = () => undefined;
   private readonly box = q(this.root, '.ft-rscreen-box');
   private readonly canvas = q<HTMLCanvasElement>(this.root, '.ft-rscreen-canvas');
@@ -34,6 +38,7 @@ export class RemoteScreen {
   private due = 0;
   private painted = false;
   private url = '';
+  private refused = '';
   private ws: WebSocket | null = null;
   private work: Promise<void> = Promise.resolve();
   private displays: RemoteDisplay[] = [];
@@ -89,7 +94,7 @@ export class RemoteScreen {
   private get active(): boolean { return this.control && document.activeElement === this.canvas && document.hasFocus(); }
 
   connect(url: string): void {
-    if (url === this.url) return;
+    if (url === this.url || (url && url === this.refused)) return;
     this.url = url;
     const old = this.ws;
     this.ws = null;
@@ -144,6 +149,7 @@ export class RemoteScreen {
 
   private said(m: Said): void {
     if (m.type === 'start') {
+      if (!fits(m.width, m.height)) { this.refuse(m.width, m.height); return; }
       if (this.canvas.width !== m.width || this.canvas.height !== m.height) {
         this.canvas.width = m.width;
         this.canvas.height = m.height;
@@ -164,11 +170,18 @@ export class RemoteScreen {
     } else if (m.type === 'right' && m.right === 'view' && !m.given) this.clear();
   }
 
+  private refuse(width: number, height: number): void {
+    this.refused = this.url;
+    this.connect('');
+    this.onRefused(`Remote Help was stopped: the other computer announced a screen of ${Number(width)} x ${Number(height)} pixels. formtools shows at most ${SIDE} on a side and ${Math.floor(PIXELS / 1e6)} million in all.`);
+  }
+
   private async picture(data: ArrayBuffer): Promise<void> {
     const view = new DataView(data);
     const kind = view.getUint8(0);
     if (kind === TILE) {
       const [x, y] = [view.getUint16(5), view.getUint16(7)];
+      if (x + view.getUint16(9) > this.canvas.width || y + view.getUint16(11) > this.canvas.height) return;
       const bitmap = await createImageBitmap(new Blob([data.slice(14)], { type: view.getUint8(13) === 0 ? 'image/png' : 'image/jpeg' }));
       this.ctx?.drawImage(bitmap, x, y);
       bitmap.close();

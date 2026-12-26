@@ -115,6 +115,7 @@ export class RemotePage {
   private readonly display = q<HTMLSelectElement>(this.root, '.ft-rm-display');
   private busy = false;
   private lost = false;
+  private refused = '';
   private job: string | null = null;
 
   constructor(private readonly deps: { jobs: Jobs; back: () => void; open: (tab: RemoteTab) => void; changed: () => void }) {
@@ -125,6 +126,7 @@ export class RemotePage {
       () => { if (this.live && !this.lost) { this.lost = true; toast('The formtools engine is not answering. Remote Help ends with it.', 'error'); } },
     );
     this.screen = new RemoteScreen();
+    this.screen.onRefused = (text) => { this.refused = text; this.stop(); };
     this.screen.onDisplays = (list, shown) => this.displays(list, shown);
     this.display.addEventListener('change', () => this.screen.pick(Number(this.display.value)));
     q(this.root, '.ft-rm-stage').append(this.screen.root);
@@ -257,7 +259,13 @@ export class RemotePage {
     const s = state.session;
     if (this.live !== was) {
       if (this.live) { this.current = s!.role; this.say(''); }
-      else if (s) { this.know.checked = false; this.say(s.message, s.failed); if (before) toast(s.message, s.failed ? 'error' : 'info', 5000); }
+      else if (s) {
+        const [text, failed] = this.refused ? [this.refused, true] : [s.message, s.failed];
+        this.refused = '';
+        this.know.checked = false;
+        this.say(text, failed);
+        if (before) toast(text, failed ? 'error' : 'info', 5000);
+      }
       this.deps.changed();
     }
     if (s && this.live && s.notices > (before?.started === s.started ? before.notices : 0)) toast(s.notice, 'info', 5000);
