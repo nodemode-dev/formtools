@@ -2,7 +2,7 @@
 
 Context for the frontend code, kept here instead of in comments.
 
-## Unreleased · 2026-12-26 · Remote Help
+## 0.19.0 · 2026-12-26 · Remote Help
 
 - `src/ui/remote/` (`page.ts`, `screen.ts`, `ask.ts`, `bar.ts`, `icons.ts`), `src/io/remote-api.ts`, `src/styles/remote.css` · one page, built once, two tabs, everything patched from the state the engine sends on `/api/remote/stream`. While a session runs the other tab is off, because one computer cannot be both.
 - The warning comes before the button and the box has to be ticked again for every session. The wording follows the public advice on such calls (consumer.ftc.gov on tech support scams, fca.org.uk on screen sharing scams): the test is who contacted whom.

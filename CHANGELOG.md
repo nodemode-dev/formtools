@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.19.0 · 2026-12-26
+
+The window for Remote Help is here. It cannot be used yet: the separate program that does the work, `formremote`, has not been released, and the page says so.
+
+### Added
+
+- Desktop, Share This Screen... and Help Someone..., for two people who know each other, on computers in the same private network. The person sharing reads out an address and a code that works once, after a plain warning about scams and a box to tick.
+- Seeing the screen, using the mouse and keyboard, and receiving a file are asked for one by one, with Allow Once and Deny. A question nobody answers counts as Deny, and the dialog counts the seconds. Each permission can be taken back by itself.
+- Stop is on every page while a session runs, and closing formtools ends the session too.
+- The person helping sees the other screen fitted or at full size, and sends keyboard and pointer only when that is allowed and the picture has the focus. Shift+Esc gives the keyboard back.
+- Remote Help is done by `formremote`, a program of its own that is installed only when you press Install and only when it matches the hashes recorded in formtools. The page says what it does on the network. Agents, the Assistant and the command line cannot start it or answer its questions.
+
+### Not there yet
+
+- `formremote` cannot be installed: this version has no build recorded for any computer. A later version will name one.
+- Once it can be installed, a screen can be shared only from Linux with X11. On Wayland, macOS and Windows the program says that it cannot share.
+- Remote Help is not available on Android.
+
 ## 0.18.1 · 2026-12-23
 
 A small fix release.

@@ -2,7 +2,7 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
-## Unreleased · 2026-12-26 · Remote Help, with a separate program
+## 0.19.0 · 2026-12-26 · Remote Help, with a separate program
 
 - **Who does what.** `formremote` (formai-binaries, Apache-2.0, contract C8) captures, listens, encrypts and asks. This tool finds it, installs it on request, starts it as a child and speaks JSON lines over its stdin and stdout. The engine opens no port and sends nothing to another computer, and `core/guard.py` is unchanged.
 - **Finding it** (`fetch.py`) · `FORMTOOLS_FORMREMOTE` (an absolute path, for a build of your own), then the installed copy in `<data folder>/formtools-binaries/formremote-<version>/`. PATH is not searched: a program that can show the screen should not be picked up by name.
