@@ -20,6 +20,7 @@ RIGHTS = ("view", "control", "files")
 LIVE = ("starting", "waiting", "connected", "stopping")
 LINE_LIMIT = 1024 * 1024
 ASKS_AT_ONCE = 8
+TRANSFERS_KEPT = 100
 WINDOW_GRACE = 10.0
 QUEUE_LIMIT = 1000
 CODE = re.compile(r"\d{9}")
@@ -299,6 +300,12 @@ class Session:
             what = {"view": "see their screen", "control": "use their mouse and keyboard", "files": "send files"}[right]
             self._note(f"You may no longer {what}." if had else f"They did not allow you to {what}.")
 
+    def _transfer(self, ident: int | None, name: str, sending: bool) -> dict:
+        key = self.transfers[-1]["key"] + 1 if self.transfers else 1
+        row = {"key": key, "id": ident, "name": name, "state": "running", "sending": sending, "done": 0, "total": 0, "path": "", "reason": ""}
+        self.transfers = [*self.transfers, row][-TRANSFERS_KEPT:]
+        return row
+
     def _file(self, state: str, event: dict) -> None:
         if state not in ("offered", "progress", "sent", "saved", "stopped"):
             return
@@ -306,8 +313,7 @@ class Session:
         self.asks = [item for item in self.asks if item["id"] != f"f{ident}"]
         row = next((item for item in reversed(self.transfers) if item["id"] == ident and item["state"] == "running"), None)
         if row is None:
-            row = {"key": len(self.transfers) + 1, "id": ident, "name": "", "state": "running", "sending": state in ("offered", "sent"), "done": 0, "total": 0, "path": "", "reason": ""}
-            self.transfers = [*self.transfers, row]
+            row = self._transfer(ident, "", state in ("offered", "sent"))
         if state in ("sent", "saved", "stopped"):
             row["state"] = state
         row["name"] = words(event.get("name"), 255) or row["name"] or os.path.basename(words(event.get("path"), 4000))
@@ -326,7 +332,7 @@ class Session:
             if item["file"] is None:
                 self.send({"answer": "allow" if allow else "deny", "id": asked})
             elif allow:
-                self.transfers = [*self.transfers, {"key": len(self.transfers) + 1, "id": asked, "name": item["file"]["name"], "state": "running", "sending": False, "done": 0, "total": 0, "path": "", "reason": ""}]
+                self._transfer(asked, item["file"]["name"], False)
                 self.send({"answer": "accept", "id": asked, "folder": item["file"]["folder"]})
             else:
                 self.send({"answer": "refuse", "id": asked})

@@ -13,6 +13,8 @@ const TEXTS = {
   files: 'They will be able to offer you files. You are asked again about each one, and none is opened by itself.',
 };
 
+const keyOf = (ask: RemoteAsk): string => JSON.stringify([ask.id, ask.right, ask.file]);
+
 export class AskDialog {
   readonly root = el<HTMLElement>(`<div class="cv-scrim ft-ask-scrim" hidden>
       <div class="cv-dialog ft-ask" role="alertdialog" aria-modal="true" aria-labelledby="ft-ask-title" aria-describedby="ft-ask-text">
@@ -57,7 +59,7 @@ export class AskDialog {
       this.from = null;
       return;
     }
-    const key = first.id;
+    const key = keyOf(first);
     if (this.shown === key) return;
     if (this.shown === null) this.from = document.activeElement;
     this.shown = key;
@@ -72,7 +74,7 @@ export class AskDialog {
 
   private pick(allow: boolean): void {
     const first = this.asks[0];
-    if (!first || first.id !== this.shown) return;
+    if (!first || keyOf(first) !== this.shown) return;
     if (allow && performance.now() < this.ready) return;
     this.answer(first.id, allow);
   }
