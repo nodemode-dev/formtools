@@ -1,5 +1,6 @@
 import asyncio
 import ipaddress
+import itertools
 import json
 import logging
 import math
@@ -59,6 +60,7 @@ hub = Hub()
 _lock = threading.RLock()
 _current: "Session | None" = None
 _grace: threading.Timer | None = None
+_told = itertools.count(time.time_ns() // 1_000_000)
 
 
 def words(value, limit: int = 300) -> str:
@@ -453,8 +455,9 @@ def unattended() -> None:
 
 
 def state() -> dict:
-    session = _current
-    return {"program": fetch.status(), "session": session.describe() if session else None}
+    program = fetch.status()
+    with _lock:
+        return {"at": next(_told), "program": program, "session": _current.describe() if _current else None}
 
 
 def shutdown() -> None:

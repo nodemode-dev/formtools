@@ -35,6 +35,11 @@ def remote_status(request: Request) -> dict:
     return session.state()
 
 
+@router.get("/program")
+def remote_program() -> dict:
+    return fetch.status()
+
+
 @router.post("/install")
 def remote_install(request: Request) -> dict:
     window_key.require(request)
