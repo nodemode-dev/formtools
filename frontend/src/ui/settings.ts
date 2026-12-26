@@ -176,7 +176,8 @@ export class SettingsDialog {
     this.add('Privacy and data',
       grp('Where things are kept', this.engine.data,
         note('Preferences, the theme and the Desktop utilities settings stay in this window\'s storage. Ratings, labels and tags are written beside your files as XMP sidecars.')),
-      grp('Privacy', note('Every file is read on this computer by formtools\' own engine. Nothing is uploaded.')));
+      grp('Privacy', note('Every file is read on this computer by formtools\' own engine. Nothing is uploaded.'),
+        note('Remote Help is the one thing that shows this computer to another, and only after you start it. A separate program, formremote, does it: it sends this screen to the person you allow, on your own network, until you press Stop.')));
 
     this.add('Engine',
       grp('Status', this.engine.status,

@@ -2,6 +2,17 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## Unreleased · 2026-12-26 · Remote Help
+
+- `src/ui/remote/` (`page.ts`, `screen.ts`, `ask.ts`, `bar.ts`, `icons.ts`), `src/io/remote-api.ts`, `src/styles/remote.css` · one page, built once, two tabs, everything patched from the state the engine sends on `/api/remote/stream`. While a session runs the other tab is off, because one computer cannot be both.
+- The warning comes before the button and the box has to be ticked again for every session. The wording follows the public advice on such calls (consumer.ftc.gov on tech support scams, fca.org.uk on screen sharing scams): the test is who contacted whom.
+- `ask.ts` · one question at a time over every page and dialog, on `--z-context`. Focus starts on Deny, Escape is Deny, and Allow Once takes no click in its first 600 ms, so a click meant for something else cannot allow it.
+- `bar.ts` · the strip with Stop shows on every page while a session runs, on `--z-toast` so Preferences cannot cover it. On Help Someone the toolbar has Stop, so the strip hides there.
+- `screen.ts` · a direct WebSocket to `formremote view` on this computer. Messages are worked off in order in one promise chain, since decoding a tile is asynchronous and `end` must come after its tiles. The picture's box is sized with container units and the other pointer is placed in percent of it, so Fit and Full Size need no script. Keys go by `code`, checked against the names the program knows, because it closes the connection on any other.
+- Keyboard and pointer are sent only while control is allowed and the picture has focus. The click that focuses it is not sent. Losing focus, the window or the right lets go of everything held. Shift+Esc gives the keyboard back, so the picture is no keyboard trap.
+- `src/automation/bridge.ts` · `remote-share`, `remote-view` and `remote-stop` run only from the window.
+- `src/app.ts` · the page keeps its own way back (`remoteReturn`); sharing `toolReturn` would let the two point at each other.
+
 ## 0.18.1 · 2026-12-23 · right-click no longer opens the browser's menu
 
 - `src/ui/browser-menu.ts` (new, the family's file unchanged) :: `hideBrowserMenu`, `keepsBrowserMenu` · formtools is a web page in a Tauri window, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). One `contextmenu` listener on `document`, in the bubble phase, cancels it; formtools' own handlers run first.
