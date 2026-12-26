@@ -86,6 +86,22 @@
 
 Desktop utilities: colour picker · screen ruler · text extractor · zoom and draw · break timer · Awake · always on top · hosts file · environment variables.
 
+## Remote Help
+
+Desktop, Share This Screen... lets someone you know see your screen; Desktop, Help Someone... shows you theirs. **Only share with someone you know and reached yourself. Nobody from a bank or a support line needs this.**
+
+The person sharing reads out an address and a nine-digit code that works once. Seeing the screen, using the mouse and keyboard, and exchanging files are three separate questions, each with Allow Once and Deny, and each ends with the session. Stop is on every page, on the notice that stays on the shared screen, and on the Esc key pressed three times. Everything ends when formtools closes. There is no unattended access.
+
+FormTools does not do this itself. It is done by `formremote`, a separate open-source program (Apache-2.0) that formtools installs when you press Install and runs only while you share or help. What each does on the network:
+
+| | What it does on the network |
+|---|---|
+| formtools' engine | nothing new: it still answers only this computer and uploads nothing itself. Pressing Install downloads `formremote` once from [formai-binaries](https://github.com/nodemode-dev/formai-binaries/releases) and keeps it only if it matches the hashes recorded in this repository |
+| `formremote`, sharing | listens on this computer's private network addresses from Start Sharing until one person has connected or you press Stop; then sends pictures of the screen straight to that computer over TLS 1.3, and takes input and files only for what you allowed |
+| `formremote`, helping | connects only to the address you typed, which must be on a private network, and hands the picture to the formtools window over a connection inside this computer |
+
+There is no server in between, no account, and no connection across the internet. Agents, the Assistant and the command line have no way to share, approve or control: only a person in the window can. Not available on Android.
+
 ## Built for agents
 
 35 MCP tools, one engine; the window, the CLI and the MCP server call the same code.
@@ -121,15 +137,15 @@ formtools for Android (Android 14 and later, arm64) is the same window over the 
 
 - Files come in from Android's file picker (File, Open...) or when another app shares them with formtools, and stay in the app's own storage. Every save, export, snapshot, sums file and batch result goes out through Android's save sheet, where you pick the place and the name; File, Save a Copy... saves the file in the viewer.
 - The viewers, the batch tools, Find Duplicates, Disk Usage, Checksums (BLAKE3 included), Clean Up, templates, the 3D viewer, archives (zip, tar and the single compressed files) and fonts work as on a computer. Video and audio use FFmpeg shipped inside the APK.
-- Not available on Android, and the app says so where you would use them: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, always on top, the hosts file and environment variables), Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures (PSD shows its flattened picture), and 7z, RAR and ISO archives.
+- Not available on Android, and the app says so where you would use them: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, always on top, the hosts file and environment variables), Remote Help, Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures (PSD shows its flattened picture), and 7z, RAR and ISO archives.
 - The dock there has the Assistant, Ollama at any address on your network, and a Termux Agents tab: with Termux installed and allowed, it starts Claude Code, Codex, OpenCode or Grok Build in Termux when Termux has them, or shows the two setup steps.
 
 ## Under the hood
 
 - **Window:** vanilla TypeScript and Vite, on port 5360 in development.
-- **Engine:** Python and FastAPI on 127.0.0.1:8360, with 9 tool modules registered at start.
+- **Engine:** Python and FastAPI on 127.0.0.1:8360, with 10 tool modules registered at start.
 - **Desktop:** a Tauri 2 shell that starts its own engine on a free port.
-- **Local:** every file is read on this computer and nothing is uploaded.
+- **Local:** every file is read on this computer and nothing is uploaded. Only [Remote Help](#remote-help), a separate program you start yourself, shows this screen to another computer.
 - **Media:** FFmpeg (LGPL build) for playback, inspection and lossless clips; transcoding stays in FormEncoder.
 - **Checked in CI:** frontend build, type check, byte-compile of the engine and the agents kit.
 
