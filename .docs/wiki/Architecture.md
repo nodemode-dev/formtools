@@ -8,7 +8,7 @@ FormTools is one engine with several faces. The Python engine reads files, decod
 | --- | --- | --- | --- |
 | Window | `frontend/` | vanilla TypeScript and Vite: Home, folder browser, viewers, tools, Preferences, command palette, dock | [[Window]] |
 | Engine | `backend/` | Python and FastAPI: the tool registry, file access, jobs, MCP, terminals, providers | [[Engine-and-Tools]] |
-| Tool modules | `backend/app/tools/` | nine modules: batch, demos, desktop, exif, files, image, media, model, utilities | [[Engine-and-Tools]] |
+| Tool modules | `backend/app/tools/` | ten modules: batch, demos, desktop, exif, files, image, media, model, remote, utilities | [[Engine-and-Tools]] |
 | Desktop shell | `src-tauri/` | Tauri 2: splash, window, menus, file dialogs, the desktop utilities' native side, the engine start | [[Desktop-Shell]] |
 | Overlay window | `frontend/overlay.html`, `frontend/src/overlay/` | the full-screen layer for the colour picker, ruler, text extractor, zoom and draw, and timer | [[Desktop-Shell]] |
 | Android shell | `android/` | Kotlin WebView app; the engine runs in process under Chaquopy | [[Android]] |

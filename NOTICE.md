@@ -24,6 +24,7 @@ The full licence texts (copyright lines, conditions and disclaimers) of everythi
 | windows | 0.62 | MIT OR Apache-2.0 | desktop shell (Windows) |
 | objc2-vision and the objc2 crates it needs | 0.3 | Zlib OR Apache-2.0 OR MIT | desktop shell (macOS text recognition) |
 | ExifTool by Phil Harvey | 13.60 | GPL-1.0-or-later OR Artistic-1.0-Perl | not shipped in the app: an `exiftool` on PATH (or `FORMTOOLS_EXIFTOOL`) is used first; otherwise the engine fetches, on request, the npm packages exiftool-vendored.pl or exiftool-vendored.exe 13.60.0 (MIT packaging by Matthew McEachen), checks the registry's sha512 integrity, and keeps it in the per-person folder `formtools-binaries`; it runs as a separate process |
+| formremote (formai-binaries), Copyright (C) 2026 NodeAgentc, Inc. | 0.1.0 | Apache-2.0 | not shipped in the app: the engine fetches it on request from `nodemode-dev/formai-binaries`, checks the SHA-256 of the archive and of the program, and keeps it with its own notices in the per-person folder `formtools-binaries`; it runs as a separate process |
 | Tesseract OCR | system copy, not shipped | Apache-2.0 | used on Linux when installed, run as a separate process |
 | @tauri-apps/api | 2.12.4 | Apache-2.0 OR MIT | frontend |
 | @tauri-apps/plugin-clipboard-manager | 2.5.0 | MIT OR Apache-2.0 | frontend (desktop utilities) |

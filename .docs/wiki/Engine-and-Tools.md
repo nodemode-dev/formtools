@@ -34,6 +34,7 @@ The engine is the Python and FastAPI program in `backend/`. It owns file access,
 | exif | `backend/app/tools/exif/` | finds, fetches and runs ExifTool |
 | desktop | `backend/app/tools/desktop/` | hosts file and environment variables (with elevation), the Linux thumbnailer |
 | demos | `backend/app/tools/demos/` | makes the three demo folders on the person's computer |
+| remote | `backend/app/tools/remote/` | Remote Help: finds, installs on request (`record.py` pins it), starts and stops the separate `formremote` program and speaks to it over stdin and stdout; no MCP tool, by intent |
 
 ## How it works
 
