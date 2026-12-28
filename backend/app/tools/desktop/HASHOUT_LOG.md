@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · 0.18.2 · every hosts file that opens can be saved (`router.py` :: `HostsEntry`, `HostsBody`; `hosts.py` :: `save`)
+
+- Reading had one limit, 8 MB. Saving had four more in the request's model (20000 entries, 64 names in an entry, 1000 characters of comment, 64 of address), so a blocking list opened, and the save of one changed line answered "the request is missing or has a bad value for entries". They are gone; `clean_entry` still checks every address, name and comment.
+- The size of the result is the one limit on both sides: a save that would pass 8 MB is refused with a sentence, since the file could not be opened again. Removed: `MAX_ENTRIES`.
+
 ## 2026-11-03 · v0.5.0 · desktop tool and thumbnailer
 
 ### Layout

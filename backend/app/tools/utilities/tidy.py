@@ -9,6 +9,7 @@ from app.tools.utilities import walk
 NOT_PICTURES = frozenset({"svg", "jxl"})
 UNSUPPORTED = (
     "not supported by this build",
+    "Not available in formtools for Android",
     "does not decode that kind",
     "no cleared decoder",
     "shown by the window",

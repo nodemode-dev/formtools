@@ -2,6 +2,11 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): a glTF whose nodes loop is refused (`gltfinfo.py` :: `summarize`)
+
+- The walk keeps one iterator for each open node, so its memory follows the depth of the tree, and a node met again below itself answers 422. glTF forbids such a loop, so no valid file is refused. A node with two parents (also forbidden, but written by some exporters) is still counted once for each parent, as before.
+- `view` and `convert` go through trimesh, which visits each edge once, and three's loader in the window ends with an error by itself; neither needed a change.
+
 ## v0.4.0 (2026-11-03): model tool
 
 ### Formats

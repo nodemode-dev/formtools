@@ -16,7 +16,6 @@ from app.tools.desktop import elevate
 LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 LINES = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+")
 MAX_BYTES = 8_000_000
-MAX_ENTRIES = 20000
 BOM = b"\xef\xbb\xbf"
 STALE = "the hosts file changed since it was read; reload it and try again"
 
@@ -243,14 +242,14 @@ def write_direct(path: Path, data: bytes) -> None:
 
 
 def save(entries: list[dict], version: str | None = None) -> dict:
-    if len(entries) > MAX_ENTRIES:
-        raise ApiError(400, "that is more entries than formtools will write")
     snap = Snapshot(hosts_path())
     if version and version != snap.version:
         raise ApiError(409, STALE)
     data = build(snap, entries)
     if snap.exists and data == snap.data:
         return {"ok": True, "backup": None, "elevated": False, "changed": False}
+    if len(data) > MAX_BYTES:
+        raise ApiError(400, "that would make the hosts file larger than 8 MB, which formtools could not open again; nothing was written")
     saved = backup(snap)
     elevated = False
     if writable(snap.path):

@@ -2,6 +2,39 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · v0.18.2 · a run gives the names the plan showed
+
+- `service.py` :: `run` (`settle`, `place`, `ready`, `unplaced`) · names were given as the workers finished, so with `a.jpg` and `a.png` the small picture often took `a.webp` and the large one `a (2).webp`, the other way round from the plan. Finished pictures now wait under their temporary names and are named in input order. The plan's names cannot simply be reused: `{width}` and `{height}` are only certain after the work.
+- With "Add a number", a picture that fails keeps its planned name reserved, so the next one does not take the name shown for the failed one.
+- Progress still counts when a worker finishes. After a cancel the pictures that are done and only waited for a slower one before them get their names too; the names of the ones that were not converted stay reserved.
+- Checked with three workers: names as planned in every run (before: wrong in four of four), a failed picture, size tokens, a cancel, a killed worker. 200 mixed pictures take 3.0 to 4.0 s, 3.1 to 3.8 s before.
+
+## 2026-12-25 · v0.18.2 · a recursive run never reads its own output folders
+
+- `service.py` :: `output_test`, `within` · only a named output folder was left out of the walk. With the window's defaults (no folder, sub-folder "converted") every run read the last run's results, so the files doubled each time and `converted/converted` appeared. The walk now also leaves out each `<source folder>/<sub-folder>`, matched on the whole sub-folder path below the folder given, so with "web/small" the pictures in `web` are still read.
+- The same test had the opposite fault: an output folder equal to or above the input folder made every sub-folder count as output, and its pictures were left out without a word. Then only folder plus sub-folder is left out, and nothing when that too holds the input.
+- A file or folder named as an input is always read, also inside an output folder. "Add a number" still writes `a (2).jpg` on a second run; that is the setting. Results beside their sources (no folder, no sub-folder) cannot be told from sources and are still read.
+
+## 2026-12-25 · v0.18.2 · replace leaves animations, pages and depth alone
+
+- `service.py` :: `resolve`, `same_file`, `LEFT_ALONE` · with `replace`, an output that would land on its own source is skipped when `info.lost_when_flattened` says the source holds more than one 8-bit picture. The plan carries the reason in `skip`, the run counts it as skipped and puts it in the job's errors, since nothing else would tell the person. The test is `samefile`, so an output folder that is a link to the source folder is covered. This replaces "Animated GIF and WebP sources write their first frame" below for that one case; a new file still gets the first frame.
+- `frontend/src/ui/tools/batch.ts` :: `plan` · Check names shows a skipped file's reason in place of a name that will not be written.
+
+## 2026-12-25 · v0.18.2 · TIFF output keeps its metadata, and TIFF sources with an EXIF block convert (`worker.py` :: `write` new; `source_meta`, `metadata_for`, `save`)
+
+- For TIFF output the save with EXIF always failed inside libtiff and the retry without it succeeded, so Keep metadata did nothing there. The EXIF now goes in through the picture tool's `tiffexif.attach`, after Pillow has written the pixels.
+- A TIFF source with an interoperability block failed for every output format, because that block was read after the file had been closed; `source_meta` reads it while the file is open, through `transform.carried_exif`, as the editor does.
+- The tags of a TIFF source that describe its own strips, size and packing (`transform.TIFF_STORAGE`) are taken out of what is carried, for every output format. They described the old file; in a resized TIFF they made the result unreadable.
+- The retry stays, and says at debug level what it left out.
+
+## 2026-12-25 · v0.18.2 · a rename takes the XMP sidecar along (`rename.py` :: `sidecar_moves`, `takes_shared`, `owner_rank` new; `plan`, `apply`, `undo`)
+
+- Ratings and labels live in `photo.jpg.xmp`. A rename moved the picture only, so the rating was lost and the next picture to get the old name took it over. `photo.jpg.xmp` now always follows `photo.jpg`; a sidecar that is itself in the list follows its picture too when that picture changes.
+- `photo.xmp` belongs to every file with that stem. It follows the RAW file when there is one (it holds the RAW's develop settings), else a picture, else any file, and it stays when another file of the same kind keeps the stem. So renaming only the JPEG of a RAW and JPEG pair leaves it with the RAW.
+- `plan` items carry `sidecars`, and a sidecar whose new name is taken, wanted twice or not allowed makes its picture a conflict with a `reason`, which the window shows as the row's tooltip. Nothing moves then, as for any conflict. `renamed` and `restored` count the listed items only.
+- The undo journal keeps the sidecar pairs under their own key, `sidecars`; older entries have none and still work. A sidecar that has been deleted since does not stop an undo, and one written since the rename (a picture rated under its new name) goes back with its picture.
+- Left alone: a picture without a sidecar may still take a name beside which an old sidecar lies, because that is how a picture renamed by an earlier version finds its rating again.
+
 ## 2026-11-03 · v0.3.0 · batch tool, presets, rename
 
 ### Layout

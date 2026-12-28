@@ -13,6 +13,10 @@ Context for the frontend code, kept here instead of in comments.
 - `src/automation/bridge.ts` · `remote-share`, `remote-view` and `remote-stop` run only from the window.
 - `src/app.ts` · the page keeps its own way back (`remoteReturn`); sharing `toolReturn` would let the two point at each other.
 
+## 0.18.2 · 2026-12-25 · quick turns of one picture are saved in order
+
+- `src/ui/viewer.ts` · `transform`, `saveTurn`, `turns` · every click on Rotate or Flip started its own request, so quick clicks reached the engine together. Turns of one picture now wait for each other; no click is dropped and each still gets its message. The picture is loaded again (and Android's save sheet opens) once, after the last waiting turn, and only when that picture is still on screen. The engine has a lock of its own for agents and a second window.
+
 ## 0.18.1 · 2026-12-23 · right-click no longer opens the browser's menu
 
 - `src/ui/browser-menu.ts` (new, the family's file unchanged) :: `hideBrowserMenu`, `keepsBrowserMenu` · formtools is a web page in a Tauri window, so a right-click opened the web view's own menu (Back, Refresh, Save as, Print). One `contextmenu` listener on `document`, in the bubble phase, cancels it; formtools' own handlers run first.

@@ -18,6 +18,33 @@ The window for Remote Help is here. It cannot be used yet: the separate program 
 - Once it can be installed, a screen can be shared only from Linux with X11. On Wayland, macOS and Windows the program says that it cannot share.
 - Remote Help is not available on Android.
 
+## 0.18.2 · 2026-12-25
+
+A fix release: pictures, their camera data and their ratings come through saving, turning, converting and renaming whole.
+
+### Changed
+
+- Crop, Resize and batch runs no longer write over an original that holds an animation, several pages, Photoshop layers or more than 8 bits for each colour, because they write one flat 8-bit picture. The save is refused with the reason; a batch leaves the file alone and lists it. Saving to a new file works as before.
+- After a Similar pictures scan you tick the files to remove yourself. Pictures that look alike can still be different photos, so the three Keep choices are for identical content only.
+
+### Fixed
+
+- Saving, cropping or resizing a TIFF gives a file that opens in other programs. Before, the saved file could not be read, also when it replaced the original. TIFF files saved that way by an earlier version cannot be repaired.
+- TIFF files with camera data can be cropped, resized and converted, and photos with a date can be saved as TIFF. The camera, date, exposure and place stay in the file, also when a batch writes TIFF.
+- Quick clicks on Rotate and Flip all count, one after the other. Before, a turn could be lost or the picture damaged.
+- Rename takes the rating and the colour label along, and undo brings them back. Before, they stayed under the old name and could end up on another picture.
+- Turning a WebP or a GIF keeps its rating, label, description and copyright, and turning a TIFF keeps its date, exposure and place.
+- Accents and the copyright sign in a picture's camera data stay as they are when it is turned, saved or converted. Before, they became question marks.
+- TIFF files with an orientation tag are shown and saved the right way up. Before, they were turned twice.
+- Batch results get the names that Check names showed. Before, two pictures with the same name could be given each other's.
+- Converting a folder with its sub-folders again no longer converts the earlier results, which doubled the files on every run. An output folder that is the source folder, or one above it, no longer makes the sub-folders be left out.
+- Similar pictures no longer puts blank pages, single colours and simple icons in one group.
+- Checksums verifies BLAKE2 files (B2SUMS) and files written by OpenSSL 3, and says which algorithm it used. Before, a sound file could be called changed.
+- The Hosts File utility saves large blocking lists. Before, a file with more than 20000 entries opened but could not be saved.
+- A 3D model whose parts contain themselves is refused with a plain message.
+- Cursor files (`.cur`) open in the viewer, and Find broken files no longer lists sound ones.
+- The README no longer promises an undo for batch conversion; renaming has one.
+
 ## 0.18.1 · 2026-12-23
 
 A small fix release.

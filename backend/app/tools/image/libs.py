@@ -54,7 +54,7 @@ def pillow_feature(name: str) -> bool:
         return False
 
 
-PILLOW_ENGINE = frozenset("tif tiff ico icns tga qoi dds pcx ppm pgm pbm pnm".split())
+PILLOW_ENGINE = frozenset("tif tiff ico cur icns tga qoi dds pcx ppm pgm pbm pnm".split())
 WEBVIEW_NATIVE = frozenset("jpg jpeg jpe jfif png apng gif webp bmp svg".split())
 HEIC = frozenset("heic heif heics heifs".split())
 

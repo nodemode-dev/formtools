@@ -8,6 +8,8 @@ import { InputList } from '../tools/inputs';
 import { progressText, RunButton, track, type UtilDeps } from './common';
 
 const SUM_NAME: Record<string, string> = { sha256: 'SHA256SUMS', sha1: 'SHA1SUMS', md5: 'MD5SUMS', sha512: 'SHA512SUMS', blake3: 'B3SUMS', sha3_256: 'SHA3-256SUMS', xxh64: 'XXH64SUMS', crc32: 'CRC32SUMS' };
+const VERIFY_ONLY: Record<string, string> = { sha224: 'SHA-224', sha384: 'SHA-384', 'blake2b-512': 'BLAKE2b', blake2s: 'BLAKE2s' };
+const algoLabel = (id: string): string => HASH_ALGOS.find((a) => a[0] === id)?.[1] ?? VERIFY_ONLY[id] ?? id.toUpperCase().replace('_', '-');
 
 export class ChecksumsView {
   readonly root = el<HTMLElement>(`<div class="ft-util-view" data-util="hash" hidden>
@@ -158,13 +160,15 @@ export class ChecksumsView {
     setHidden(q(this.root, '.ft-h-cmp-row'), true);
     setHidden(q(this.root, '.ft-h-cmp-out'), true);
     setText(q(this.root, '.ft-h-title'), 'Verification');
-    setText(q(this.root, '.ft-h-sum'), `${r.items.length.toLocaleString()} entries`);
+    const used = [...new Set(r.items.filter((i) => !i.missing && i.algorithm).map((i) => algoLabel(i.algorithm!)))];
+    setText(q(this.root, '.ft-h-sum'), `${r.items.length.toLocaleString()} entries${used.length ? ` · checked as ${used.join(', ')}` : ''}`);
     const box = q(this.root, '.ft-h-verify');
     setHidden(box, false);
-    const rank = (i: VerifyItem): number => i.missing ? 1 : i.ok ? 2 : 0;
-    const items = [...r.items].sort((a, b) => rank(a) - rank(b));
+    const unread: VerifyItem[] = (r.unread ?? []).map((u) => ({ path: `Line ${u.line}`, expected: u.text, actual: null, ok: false, missing: false, line: u.line }));
+    const rank = (i: VerifyItem): number => i.line ? 1 : i.missing ? 2 : i.ok ? 3 : 0;
+    const items = [...r.items, ...unread].sort((a, b) => rank(a) - rank(b));
     patchList(box, items.slice(0, 2000), {
-      key: (i) => i.path,
+      key: (i) => `${i.path}|${i.expected}`,
       create: (i) => {
         const n = el<HTMLElement>(`<div class="ft-v-item"><span class="ft-v-badge"></span><span class="ft-v-name"></span><code class="ft-v-hex"></code></div>`);
         this.paintVerify(n, i);
@@ -175,9 +179,9 @@ export class ChecksumsView {
   }
 
   private paintVerify(n: HTMLElement, i: VerifyItem): void {
-    n.dataset.state = i.missing ? 'missing' : i.ok ? 'ok' : 'bad';
-    setText(q(n, '.ft-v-badge'), i.missing ? 'Missing' : i.ok ? 'Good' : 'Changed');
-    setText(q(n, '.ft-v-name'), i.path);
-    setText(q(n, '.ft-v-hex'), i.ok || i.missing ? i.expected : `expected ${i.expected}, found ${i.actual ?? ''}`);
+    n.dataset.state = i.line ? 'unread' : i.missing ? 'missing' : i.ok ? 'ok' : 'bad';
+    setText(q(n, '.ft-v-badge'), i.line ? 'Unknown' : i.missing ? 'Missing' : i.ok ? 'Good' : 'Changed');
+    setText(q(n, '.ft-v-name'), i.line ? `${i.path}: formtools cannot check this kind of checksum` : i.path);
+    setText(q(n, '.ft-v-hex'), i.ok || i.missing || i.line ? i.expected : `expected ${i.expected}, found ${i.actual ?? ''}`);
   }
 }

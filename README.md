@@ -64,7 +64,7 @@
     <td width="33%" valign="top">
       <img src="docs/images/formtools-batch-convert.webp" alt="Batch convert with twelve photos listed, a resize action, WebP output and a live preview" width="100%">
       <br><sub>Batch convert: twelve photos, a resize action, WebP output.</sub>
-      <h3>Batch convert</h3>Chain actions, pick a format and naming tokens, check the names, then convert. Undo is built in.
+      <h3>Batch convert</h3>Chain actions, pick a format and naming tokens, check the names, then convert. Renaming can be undone.
     </td>
     <td width="33%" valign="top">
       <img src="docs/images/formtools-3d-viewer.webp" alt="The 3D viewer showing a brass lantern glTF model on a grid with triangle and vertex counts" width="100%">

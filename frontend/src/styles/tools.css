@@ -61,6 +61,7 @@
 .ft-plan-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ft-plan-row .icon { color: var(--text-muted); }
 .ft-plan-dst { color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; direction: rtl; text-align: left; }
+.ft-plan-row[data-skipped="true"] .ft-plan-dst { font-family: inherit; direction: ltr; }
 .ft-plan-row[data-changed="false"] .ft-plan-dst { color: var(--text-muted); }
 .ft-plan-row:not([data-conflict="none"]) { background: var(--danger-soft); }
 .ft-plan-row:not([data-conflict="none"]) .ft-plan-dst { color: var(--danger-text); }

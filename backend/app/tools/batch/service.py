@@ -14,7 +14,7 @@ from app.routers.fs import absolute, natural_key
 from app.tools.batch import actions, naming, worker
 from app.tools.batch.pool import runner, worker_count
 from app.tools.image import decode, libs
-from app.tools.image.info import raw_info
+from app.tools.image.info import lost_when_flattened, raw_info
 
 log = logging.getLogger("formtools.batch")
 
@@ -23,6 +23,7 @@ OVERWRITE = ("skip", "replace", "rename")
 FORMAT_CHOICES = ("same",) + tuple(worker.FORMATS)
 NOT_DECODED = frozenset(("svg", "jxl", "fvd", "fmv", "formvis", "fc", "fmw", "fsc", "fequeue", "fldb"))
 NATIVE = frozenset("jpg jpeg jpe jfif png apng gif webp bmp dib".split())
+LEFT_ALONE = "left alone, because replacing it would lose "
 
 DEFAULT_OUTPUT = {
     "format": "same",
@@ -81,13 +82,6 @@ def collect(inputs: Any, recursive: bool, extensions: Any, out: dict) -> tuple[l
     skipped: list[dict] = []
     entries: list[dict] = []
     seen: set[str] = set()
-    out_root = os.path.realpath(out["folder"]) if out["folder"] else None
-
-    def inside_output(path: str) -> bool:
-        if not out_root:
-            return False
-        real = os.path.realpath(path)
-        return real == out_root or real.startswith(out_root + os.sep)
 
     def add(path: str, root: str | None, explicit: bool) -> None:
         key = naming.fs_key(path)
@@ -107,12 +101,29 @@ def collect(inputs: Any, recursive: bool, extensions: Any, out: dict) -> tuple[l
     for raw in inputs:
         target = str(absolute(str(raw)))
         if os.path.isdir(target):
-            walk(target, recursive, add, inside_output)
+            walk(target, recursive, add, output_test(target, out))
         elif os.path.isfile(target):
             add(target, None, True)
         else:
             skipped.append({"path": target, "reason": "it does not exist"})
     return entries, skipped
+
+
+def within(path: str, root: str) -> bool:
+    path, root = naming.fs_key(os.path.realpath(path)), naming.fs_key(os.path.realpath(root))
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def output_test(top: str, out: dict):
+    parts = naming.safe_parts(out["subfolder"])
+    if out["folder"]:
+        for root in (out["folder"], os.path.join(out["folder"], *parts)):
+            if not within(top, root):
+                return lambda folder: within(folder, root)
+        return lambda folder: False
+    start = len(top.rstrip(os.sep))
+    tail = os.sep + naming.fs_key(os.path.join(*parts)) if parts else None
+    return lambda folder: tail is not None and naming.fs_key(folder[start:]).endswith(tail)
 
 
 def walk(top: str, recursive: bool, add, inside_output) -> None:
@@ -160,7 +171,7 @@ def source_size(src: str) -> tuple[int, int]:
         return found["width"], found["height"]
     with Image.open(src) as image:
         width, height = image.size
-        if image.getexif().get(0x0112, 1) in (5, 6, 7, 8):
+        if image.format != "TIFF" and image.getexif().get(0x0112, 1) in (5, 6, 7, 8):
             width, height = height, width
     return width, height
 
@@ -179,6 +190,13 @@ def unique(directory: str, stem: str, ext: str, claimed: set) -> str:
         if naming.fs_key(candidate) not in claimed and not os.path.lexists(candidate):
             return candidate
     raise ApiError(400, "no free file name was found")
+
+
+def same_file(first: str, second: str) -> bool:
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return False
 
 
 def resolve(directory: str, stem: str, ext: str, src: str, policy: str, claimed: set, source_keys: set) -> tuple[str, str, str | None]:
@@ -200,6 +218,9 @@ def resolve(directory: str, stem: str, ext: str, src: str, policy: str, claimed:
             skip = "a folder has that name"
         elif key in source_keys and key != naming.fs_key(src):
             skip = "it would overwrite another picture of this run"
+        elif same_file(dst, src):
+            lost = lost_when_flattened(src)
+            skip = LEFT_ALONE + lost if lost else None
     if skip is None:
         claimed.add(naming.fs_key(dst))
     return dst, conflict, skip
@@ -276,8 +297,13 @@ def run(body: dict) -> dict:
         result: dict = {"written": 0, "skipped": pre_skipped, "failed": 0, "outputs": []}
         claimed: set = set()
         pending: dict = {}
+        ready: dict = {}
         queue = list(runnable)
+        unplaced = list(runnable)
         window = worker_count() + 2
+        for item in items:
+            if item["skip"] and item["skip"].startswith(LEFT_ALONE):
+                job.error(item["src"], item["skip"])
 
         def launch(item: dict) -> None:
             task = {
@@ -302,9 +328,14 @@ def run(body: dict) -> dict:
             except Exception as exc:
                 outcome = {"error": f"{type(exc).__name__}: {exc}"}
             job.step(current=os.path.basename(item["src"]))
+            ready[item["n"]] = outcome
+
+        def place(item: dict, outcome: dict) -> None:
             if "error" in outcome:
                 result["failed"] += 1
                 job.error(item["src"], outcome["error"])
+                if out["overwrite"] == "rename":
+                    claimed.add(naming.fs_key(item["dst"]))
                 return
             try:
                 written, reason = finish(item, outcome, out, claimed, source_keys)
@@ -318,6 +349,8 @@ def run(body: dict) -> dict:
                     result["outputs"].append(written)
             else:
                 result["skipped"] += 1
+                if reason and reason.startswith(LEFT_ALONE):
+                    job.error(item["src"], reason)
 
         try:
             while queue or pending:
@@ -328,6 +361,9 @@ def run(body: dict) -> dict:
                 for future in finished:
                     item, held = pending.pop(future)
                     settle(future, item, held)
+                while unplaced and unplaced[0]["n"] in ready:
+                    item = unplaced.pop(0)
+                    place(item, ready.pop(item["n"]))
         except Cancelled:
             for future in list(pending):
                 future.cancel()
@@ -339,7 +375,13 @@ def run(body: dict) -> dict:
                     discard(leftover.get("tmp"))
                 except Exception:
                     pass
-            result["skipped"] += len(queue) + len(pending)
+            for item in unplaced:
+                if item["n"] in ready:
+                    place(item, ready[item["n"]])
+                    continue
+                result["skipped"] += 1
+                if out["overwrite"] == "rename":
+                    claimed.add(naming.fs_key(item["dst"]))
         return result
 
     title = f"Batch: {len(runnable)} picture{'s' if len(runnable) != 1 else ''}"
