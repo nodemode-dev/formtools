@@ -2,6 +2,10 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.19.0 · 2026-12-28 · Vite 8.3.8
+
+- `package.json`, `package-lock.json` · GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite and its bundler.
+
 ## 0.19.0 · 2026-12-26 · Remote Help
 
 - `src/ui/remote/` (`page.ts`, `screen.ts`, `ask.ts`, `bar.ts`, `icons.ts`), `src/io/remote-api.ts`, `src/styles/remote.css` · one page, built once, two tabs, everything patched from the state the engine sends on `/api/remote/stream`. While a session runs the other tab is off, because one computer cannot be both.
