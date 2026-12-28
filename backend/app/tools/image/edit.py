@@ -1,4 +1,6 @@
+import logging
 import os
+import struct
 from pathlib import Path
 from typing import Annotated, Literal, Union
 
@@ -8,10 +10,13 @@ from pydantic import BaseModel, Field
 from app.core.errors import ApiError
 from app.core.filetypes import ext_of
 from app.routers.fs import absolute
-from app.tools.image import decode
+from app.tools.image import decode, info, tiffexif
+from app.tools.image.inplace import one_at_a_time, temporary_beside
 from app.tools.image.service import existing_file
+from app.tools.image.transform import carried_exif
 
-ORIENTATION_TAG = 0x0112
+log = logging.getLogger("formtools.image")
+
 MAX_SIDE = 65535
 FORMATS = {"jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "avif": "AVIF", "tiff": "TIFF"}
 EXTENSIONS = {"jpg": "jpeg", "jpeg": "jpeg", "jpe": "jpeg", "png": "png", "webp": "webp", "avif": "avif", "tif": "tiff", "tiff": "tiff"}
@@ -148,22 +153,24 @@ def check_destination(source: Path, destination: Path, overwrite: bool, explicit
     if same:
         if not (overwrite and explicit):
             raise ApiError(400, "that would replace the original; set overwrite to true and give the same out.path to confirm")
+        lost = info.lost_when_flattened(str(source))
+        if lost:
+            raise ApiError(415, f"replacing the original would lose {lost}, so formtools leaves it alone; save to a new file instead")
         return
     if not overwrite:
         raise ApiError(400, "a file with that name already exists; set overwrite to true to replace it")
 
 
-def source_details(source: Path) -> tuple[Image.Exif | None, bytes | None]:
+def source_details(source: Path) -> tuple[bytes, bytes | None]:
+    exif, keep = b"", None
     try:
         with Image.open(source) as opened:
-            exif = opened.getexif()
-            if ORIENTATION_TAG in exif:
-                exif[ORIENTATION_TAG] = 1
             profile = opened.info.get("icc_profile")
             keep = profile if profile and "srgb" in (decode.profile_description(profile) or "").lower() else None
-            return exif, keep
-    except Exception:
-        return None, None
+            exif = carried_exif(opened)
+    except Exception as exc:
+        log.info("a picture is saved without its EXIF (%s)", type(exc).__name__)
+    return exif, keep
 
 
 def flatten(image: Image.Image) -> Image.Image:
@@ -174,7 +181,17 @@ def flatten(image: Image.Image) -> Image.Image:
     return image.convert("RGB") if image.mode != "RGB" else image
 
 
-def encode(image: Image.Image, fmt: str, quality: int | None, exif, profile: bytes | None, destination: Path) -> None:
+def write(image: Image.Image, target: Path, pillow_format: str, exif: bytes, options: dict) -> None:
+    if not exif:
+        image.save(target, pillow_format, **options)
+    elif pillow_format == "TIFF":
+        image.save(target, pillow_format, **options)
+        tiffexif.attach(target, exif)
+    else:
+        image.save(target, pillow_format, exif=exif, **options)
+
+
+def encode(image: Image.Image, fmt: str, quality: int | None, exif: bytes, profile: bytes | None, destination: Path) -> None:
     pillow_format = FORMATS[fmt]
     if fmt == "jpeg":
         image = flatten(image)
@@ -183,8 +200,6 @@ def encode(image: Image.Image, fmt: str, quality: int | None, exif, profile: byt
     options = {}
     if profile:
         options["icc_profile"] = profile
-    if exif is not None and len(exif):
-        options["exif"] = exif.tobytes()
     if fmt in DEFAULT_QUALITY:
         options["quality"] = quality or DEFAULT_QUALITY[fmt]
     if fmt == "jpeg":
@@ -197,13 +212,13 @@ def encode(image: Image.Image, fmt: str, quality: int | None, exif, profile: byt
         options["method"] = 4
     elif fmt == "tiff":
         options["compression"] = "tiff_adobe_deflate"
-    temporary = destination.with_name(f".{destination.name}.formtools-{os.getpid()}.tmp")
+    temporary = temporary_beside(destination)
     try:
         try:
-            image.save(temporary, pillow_format, **options)
-        except (ValueError, TypeError, KeyError):
-            options.pop("exif", None)
-            image.save(temporary, pillow_format, **options)
+            write(image, temporary, pillow_format, exif, options)
+        except (ValueError, TypeError, KeyError, RuntimeError, OSError, struct.error) as exc:
+            log.info("a picture is saved without its EXIF (%s)", type(exc).__name__)
+            write(image, temporary, pillow_format, b"", options)
         os.replace(temporary, destination)
     finally:
         if temporary.exists():
@@ -214,6 +229,11 @@ def run(request: EditRequest) -> dict:
     source = existing_file(request.path)
     if not request.ops:
         raise ApiError(400, "ops needs at least one step")
+    with one_at_a_time(source):
+        return save(source, request)
+
+
+def save(source: Path, request: EditRequest) -> dict:
     explicit = bool(request.out.path)
     destination_hint = absolute(request.out.path) if explicit else None
     fmt = choose_format(source, request.out, destination_hint)

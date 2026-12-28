@@ -10,7 +10,7 @@ Tools, Checksums... computes checksums for many files at once.
 2. Tick the **Algorithms** you want: MD5, SHA-1, SHA-256, SHA-512, SHA3-256, BLAKE3, XXH64 and CRC32.
 3. **Compute.** Click a value to copy it ("Checksum copied.").
 4. **Compare with:** paste a published value; FormTools says which file matches, or "No file matches this checksum."
-5. **Verify a checksum file:** give the path of a sums file (SHA256SUMS, MD5SUMS, B3SUMS and the like). Each line is marked Good, Changed or Missing.
+5. **Verify a checksum file:** give the path of a sums file (SHA256SUMS, MD5SUMS, B2SUMS, B3SUMS and the like, or what `openssl dgst` prints). Each line is marked Good, Changed or Missing; a line with a kind of checksum FormTools does not know is marked Unknown. The heading says which algorithm was used.
 
 **Save as a sums file** writes the results in the standard sums format (named SHA256SUMS, B3SUMS and so on by algorithm).
 
@@ -21,7 +21,8 @@ Tools, Find Duplicates... looks for copies.
 - **Match:** **Identical content** (byte for byte) or **Similar pictures** (with a **Closeness** slider).
 - Choose a minimum size (**Any size** by default) and whether to **Include hidden files**.
 - **Find** lists the groups.
-- **Select copies...** picks the extra copies for you: **Keep the newest in each group**, **Keep the oldest in each group**, **Keep the shortest path** or keep the **Smallest file**. **Clear the selection** starts over.
+- **Select copies...** picks the extra copies for you: **Keep the newest in each group**, **Keep the oldest in each group** or **Keep the shortest path**. **Clear the selection** starts over. After a **Similar pictures** scan you tick the files yourself, because pictures that look alike can still be different photos.
+- **Similar pictures** leaves out pictures with nothing to compare, such as a blank page or a single colour, and says how many there were.
 - **Move to trash** moves the selected copies to the system trash. Nothing is deleted outright.
 
 ## Disk Usage

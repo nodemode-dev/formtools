@@ -11,6 +11,8 @@ from app.tools.image import decode, family, libs, orient
 
 GPS_IFD = 0x8825
 EXIF_IFD = 0x8769
+LAYERS_TAG = 37724
+LAYER_BLOCKS = (b"8BIMLayr", b"MIB8ryaL")
 SKIPPED_TAGS = frozenset(
     {EXIF_IFD, GPS_IFD, 0x927C, 0xA005, 0x02BC, 0x8649, 0x8773}
     | {256, 257, 258, 259, 262, 273, 277, 278, 279, 284, 317, 322, 323, 324, 325, 338, 339, 530}
@@ -92,11 +94,51 @@ def png_depth(path: str) -> int | None:
     return None
 
 
+def avif_depth(path: str) -> int:
+    with open(path, "rb") as handle:
+        head = handle.read(1 << 16)
+    depth = 8
+    found = head.find(b"av1C")
+    while found >= 0 and found + 6 < len(head):
+        flags = head[found + 6]
+        if flags & 0x40:
+            depth = max(depth, 12 if flags & 0x20 else 10)
+        found = head.find(b"av1C", found + 4)
+    return depth
+
+
+def pictures_in(image: Image.Image) -> int:
+    if image.format == "MPO":
+        kinds = [entry["Attribute"]["MPType"] for entry in image.mpinfo[0xB002]]
+        return sum(not kind.startswith("Large Thumbnail") for kind in kinds)
+    return getattr(image, "n_frames", 1)
+
+
+def lost_when_flattened(path: str) -> str | None:
+    try:
+        image = Image.open(path)
+    except Exception:
+        return None
+    with image:
+        try:
+            if pictures_in(image) > 1:
+                return "the other frames or pages"
+            if image.format == "TIFF" and any(key in image.tag_v2.get(LAYERS_TAG, b"") for key in LAYER_BLOCKS):
+                return "its layers"
+            if pillow_depth(image, path) > 8:
+                return "the colour depth above 8 bits"
+        except Exception:
+            return "the parts of it formtools cannot read"
+    return None
+
+
 def pillow_depth(image: Image.Image, path: str) -> int:
     if image.format == "PNG":
         depth = png_depth(path)
         if depth:
             return depth
+    if image.format == "AVIF":
+        return avif_depth(path)
     if image.format == "TIFF":
         bits = getattr(image, "tag_v2", {}).get(258)
         if isinstance(bits, int):
@@ -116,9 +158,11 @@ def has_alpha(image: Image.Image) -> bool:
 
 def pillow_info(path: str) -> dict:
     try:
-        image = Image.open(path)
+        image = decode.open_picture(path)
     except Image.DecompressionBombError:
         raise ApiError(400, "that picture is larger than 400 megapixels")
+    except NotImplementedError:
+        raise ApiError(415, "that variant of the picture's format is not supported by this build")
     except (Image.UnidentifiedImageError, OSError, ValueError, SyntaxError):
         raise ApiError(415, "formtools cannot read that file as a picture")
     try:
@@ -129,13 +173,13 @@ def pillow_info(path: str) -> dict:
         width, height = image.size
         if image.format == "ICO" and image.info.get("sizes"):
             width, height = sorted(image.info["sizes"], key=lambda item: item[0] * item[1])[-1]
-        if orient.swaps_axes(orientation):
+        if orient.swaps_axes(orientation) and image.format != "TIFF":
             width, height = height, width
-        frames = int(getattr(image, "n_frames", 1) or 1)
+        frames =int(getattr(image, "n_frames", 1) or 1)
         return {
             "width": width,
             "height": height,
-            "format": image.format,
+            "format": "CUR" if image.format == "ICO" and ext_of(path) == "cur" else image.format,
             "mode": image.mode,
             "frames": frames,
             "animated": bool(getattr(image, "is_animated", False)),

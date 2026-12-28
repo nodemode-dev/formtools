@@ -29,6 +29,7 @@ const TOOLS: ToolDef[] = [
   { id: 'always-on-top', name: 'Always on top', group: 'desktop', icon: 'ftTopmost', summary: 'Pin another app\'s window above the rest.', status: 'ready', command: 'desk-topmost', needs: 'topmost' },
   { id: 'hosts', name: 'Hosts file', group: 'desktop', icon: 'ftHosts', summary: 'Edit the hosts file with checks and a backup.', status: 'ready', command: 'desk-hosts', needs: 'hosts' },
   { id: 'env-vars', name: 'Environment variables', group: 'desktop', icon: 'ftEnv', summary: 'See and change environment variables per scope.', status: 'ready', command: 'desk-env', needs: 'env' },
+  { id: 'remote-help', name: 'Remote Help', group: 'desktop', icon: 'ftRemote', summary: 'Share this screen with someone you know, or help them with theirs, on the same network.', status: 'ready', command: 'remote-share' },
 ];
 
 for (const t of TOOLS) registerTool(t);

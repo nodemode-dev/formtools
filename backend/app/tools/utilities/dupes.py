@@ -13,6 +13,7 @@ from app.tools.utilities import walk
 
 HEAD = 65536
 CHUNK = 1 << 20
+LEAST_DETAIL = 8
 NOT_PICTURES = frozenset({"svg", "jxl"})
 SWAPPED = (5, 6, 7, 8)
 
@@ -177,20 +178,22 @@ def finish(groups: list[dict], scanned: int, tally: walk.Tally, mode: str) -> di
     }
 
 
-def difference_hash(path: str) -> tuple[int, int | None, int | None]:
+def difference_hash(path: str) -> tuple[int | None, int | None, int | None]:
     image = decode.render(path, 256)
     try:
         small = image.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
     finally:
         image.close()
     pixels = np.asarray(small, dtype=np.int16)
+    if int(np.ptp(pixels, axis=1).max()) < LEAST_DETAIL:
+        return None, None, None
     bits = (pixels[:, 1:] > pixels[:, :-1]).ravel()
     value = int.from_bytes(np.packbits(bits).tobytes(), "big")
     width = height = None
     try:
         with Image.open(path) as header:
             width, height = header.size
-            if header.getexif().get(0x0112, 1) in SWAPPED:
+            if header.format != "TIFF" and header.getexif().get(0x0112, 1) in SWAPPED:
                 width, height = height, width
     except Exception:
         pass
@@ -262,12 +265,16 @@ def run_similar(job: Job, params: dict) -> dict:
     unique = collapse(items)
     progress.grow(len(unique))
     by_hash: dict[int, list[Item]] = {}
+    flat = 0
     for item, result, exc in walk.parallel(job, unique, lambda member: difference_hash(member.path)):
         progress.tick(item.path)
         if exc is not None:
             settle_error(tally, item, exc)
             continue
         value, item.width, item.height = result
+        if value is None:
+            flat += 1
+            continue
         by_hash.setdefault(value, []).append(item)
     progress.flush()
     groups = []
@@ -284,4 +291,4 @@ def run_similar(job: Job, params: dict) -> dict:
                 "files": listing(members, lambda member: (-((member.width or 0) * (member.height or 0)), -member.size, member.path)),
             }
         )
-    return finish(groups, len(items), tally, "similar-images")
+    return {**finish(groups, len(items), tally, "similar-images"), "flat": flat}

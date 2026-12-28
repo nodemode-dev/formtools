@@ -22,6 +22,7 @@ import { UtilitiesPage, type UtilId } from './ui/utilities/page';
 import './ui/desk/icons';
 import { DeskPage } from './ui/desk/page';
 import { DeskPrefs } from './ui/desk/prefs';
+import { RemotePage, type RemoteTab } from './ui/remote/page';
 import { ContextMenuPanel } from './ui/osmenu';
 import { AppMenuRow } from './ui/desktop-entry';
 import { ProvidersPage } from './ui/providers-page';
@@ -38,7 +39,7 @@ import { setDockTourSeen } from './dock-tour';
 import { enhanceAllSelects } from './ui/dropdown';
 import { DEMOS, demoCommand, registerDemos } from './demos';
 
-type Page = 'home' | 'browse' | 'view' | 'tool' | 'util' | 'desk';
+type Page = 'home' | 'browse' | 'view' | 'tool' | 'util' | 'desk' | 'remote';
 
 const SHELL = `
   <div class="cv-app ft-app">
@@ -113,6 +114,7 @@ export function startApp(): void {
     if (next !== 'view') setText(q(header, '.cv-tb-doc'), next === 'browse' ? browser.path : '');
     if (next === 'browse') browser.focus();
     if (next === 'view') viewer.focus();
+    remote.sayBar();
     menus?.refresh();
   };
 
@@ -216,6 +218,14 @@ export function startApp(): void {
     deskPage.show(section);
     setPage('desk');
   };
+  let remoteReturn: Page = 'home';
+  const openRemote = (tab: RemoteTab): void => {
+    if (page !== 'remote') remoteReturn = page;
+    remote.show(tab);
+    setPage('remote');
+  };
+  const remote = new RemotePage({ jobs, back: () => setPage(remoteReturn), open: openRemote, changed: () => menus?.refresh() });
+  overlay.append(remote.bar.root, remote.ask.root);
   const deskRun = (id: string): void => {
     if (!inDesktop()) { toast('The desktop utilities run in the formtools desktop app.'); return; }
     deskPage.handleShortcut(id);
@@ -241,10 +251,10 @@ export function startApp(): void {
     }
     void openPath(paths[0]);
   };
-  area.append(home.root, browser.root, viewer.root, tools.root, utilities.root, deskPage.root);
+  area.append(home.root, browser.root, viewer.root, tools.root, utilities.root, deskPage.root, remote.root);
   if (!onAndroid()) enhanceAllSelects();
 
-  const anyOverlay = (): boolean => settings.isOpen || palette.isOpen || saveDialog.isOpen;
+  const anyOverlay = (): boolean => settings.isOpen || palette.isOpen || saveDialog.isOpen || remote.ask.isOpen;
   const desktopOnly = (): boolean => !onAndroid();
   const isText = (t: EventTarget | null): boolean => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
 
@@ -270,6 +280,9 @@ export function startApp(): void {
     { id: 'desk-awake', label: 'Awake...', group: 'Desktop', description: 'Keep the computer awake for a while or until turned off.', useWhen: 'Use during long copies, renders or talks.', run: () => openDesk('awake') },
     { id: 'desk-hosts', label: 'Hosts File...', group: 'Desktop', description: 'Edit the hosts file with checks and a backup before every save.', useWhen: 'Use to point a name at an address on this computer.', run: () => openDesk('hosts') },
     { id: 'desk-env', label: 'Environment Variables...', group: 'Desktop', description: 'See and change environment variables per scope where the system allows it.', useWhen: 'Use to set PATH or a tool variable for the person.', run: () => openDesk('env') },
+    { id: 'remote-share', label: 'Share This Screen...', group: 'Desktop', description: 'Remote Help: let someone you know see this screen, and use it only if you allow that too.', useWhen: 'Use when the person wants help from someone they reached themselves.', run: () => openRemote('share'), checked: () => remote.live && remote.current === 'share' },
+    { id: 'remote-view', label: 'Help Someone...', group: 'Desktop', description: 'Remote Help: see the screen of someone you know on the same network, with the address and code they read to you.', useWhen: 'Use when the person helps somebody else with their computer.', run: () => openRemote('view'), checked: () => remote.live && remote.current === 'view' },
+    { id: 'remote-stop', label: 'Stop Remote Help', group: 'Desktop', description: 'End Remote Help at once, whichever side this computer is.', useWhen: 'Use when Remote Help should end now.', enabled: () => remote.live, run: () => remote.stop() },
     { id: 'go-desk', label: 'Desktop Utilities', group: 'Go', description: 'Show the desktop utilities page.', useWhen: 'Use when the person wants colour history, Awake or the hosts file.', run: () => openDesk('picker'), checked: () => page === 'desk' },
     { id: 'select-all-files', label: 'Select All Files', group: 'Edit', description: 'Select everything in the browser.', useWhen: 'Use before a batch tool.', enabled: () => page === 'browse', run: () => browser.selectAll() },
     { id: 'go-viewer', label: 'Viewer', group: 'Go', description: 'Return to the image last opened.', useWhen: 'Use when the person wants the viewer back.', run: () => setPage('view'), enabled: () => viewer.current !== null, checked: () => page === 'view' },
@@ -325,7 +338,7 @@ export function startApp(): void {
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings', 'providers'] },
     { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },
-    { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'go-desk'] },
+    { label: 'Desktop', items: ['desk-picker', 'desk-ruler', 'desk-text', 'desk-zoom', 'desk-draw', 'desk-timer', '-', 'desk-topmost', 'desk-awake', '-', 'desk-hosts', 'desk-env', '-', 'remote-share', 'remote-view', 'remote-stop', '-', 'go-desk'] },
     { label: 'Window', items: [...(wantsCustomTitleBar() || linuxDesktop() ? ['window-minimize', 'window-maximize', '-'] : []), 'terminal-toggle', ...(onAndroid() ? [] : ['terminal-new', 'claude-code', 'claude-chat']), 'assistant', ...(linuxDesktop() ? ['-', 'desktop-titlebar'] : [])] },
     { label: 'Help', items: [{ label: 'Demos', items: DEMOS.map((d) => demoCommand(d.id)) }, '-', 'palette'] },
   ];
@@ -396,6 +409,7 @@ export function startApp(): void {
   setPage(start === 'browse' ? 'browse' : 'home');
   void browser.start();
   void watchEngine();
+  remote.start();
   if (lastViewerPath) browser.selectPath(lastViewerPath);
 
   const applyCaps = (caps: DeskCaps | null): void => {

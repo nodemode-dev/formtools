@@ -144,14 +144,22 @@ def summarize(document: dict) -> dict:
     triangles = 0
     low = None
     high = None
-    stack = [(index, np.eye(4)) for index in roots_of(document, nodes)]
+    stack = [(None, iter(roots_of(document, nodes)), np.eye(4))]
+    path = set()
     steps = 0
     while stack and steps < STEP_LIMIT:
+        owner, waiting, parent = stack[-1]
+        index = next(waiting, None)
+        if index is None:
+            stack.pop()
+            path.discard(owner)
+            continue
         steps += 1
-        index, parent = stack.pop()
         node = pick(nodes, index)
         if not node:
             continue
+        if index in path:
+            raise ApiError(422, "that glTF file is not valid: one of its nodes is inside itself")
         world = parent @ local_matrix(node)
         mesh_index = node.get("mesh")
         if isinstance(mesh_index, int) and 0 <= mesh_index < len(totals):
@@ -163,8 +171,9 @@ def summarize(document: dict) -> dict:
                 low = moved.min(axis=0) if low is None else np.minimum(low, moved.min(axis=0))
                 high = moved.max(axis=0) if high is None else np.maximum(high, moved.max(axis=0))
         children = node.get("children")
-        if isinstance(children, list):
-            stack.extend((child, world) for child in children if isinstance(child, int))
+        if isinstance(children, list) and children:
+            path.add(index)
+            stack.append((index, (child for child in children if isinstance(child, int)), world))
     images = items(document, "images")
     textures = items(document, "textures")
     return {

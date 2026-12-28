@@ -55,7 +55,7 @@ def test_every_tool_with_routes_answers_a_plain_get_on_one_of_them(client):
     assert registry.tools()
     quiet = []
     for tool in registry.tools():
-        plain = [r.path for router in tool.routers for r in router.routes if "GET" in r.methods and "{" not in r.path and not any(p.field_info.is_required() for p in r.dependant.query_params)]
+        plain = [r.path for router in tool.routers for r in router.routes if "GET" in getattr(r, "methods", ()) and "{" not in r.path and not any(p.field_info.is_required() for p in r.dependant.query_params)]
         if not plain:
             continue
         answered = [client.get(path) for path in plain[:3]]

@@ -24,6 +24,7 @@ The full licence texts (copyright lines, conditions and disclaimers) of everythi
 | windows | 0.62 | MIT OR Apache-2.0 | desktop shell (Windows) |
 | objc2-vision and the objc2 crates it needs | 0.3 | Zlib OR Apache-2.0 OR MIT | desktop shell (macOS text recognition) |
 | ExifTool by Phil Harvey | 13.60 | GPL-1.0-or-later OR Artistic-1.0-Perl | not shipped in the app: an `exiftool` on PATH (or `FORMTOOLS_EXIFTOOL`) is used first; otherwise the engine fetches, on request, the npm packages exiftool-vendored.pl or exiftool-vendored.exe 13.60.0 (MIT packaging by Matthew McEachen), checks the registry's sha512 integrity, and keeps it in the per-person folder `formtools-binaries`; it runs as a separate process |
+| formremote (formai-binaries), Copyright (C) 2026 NodeAgentc, Inc. | 0.1.0 | Apache-2.0 | not shipped in the app: the engine fetches it on request from `nodemode-dev/formai-binaries`, checks the SHA-256 of the archive and of the program, and keeps it with its own notices in the per-person folder `formtools-binaries`; it runs as a separate process |
 | Tesseract OCR | system copy, not shipped | Apache-2.0 | used on Linux when installed, run as a separate process |
 | @tauri-apps/api | 2.12.4 | Apache-2.0 OR MIT | frontend |
 | @tauri-apps/plugin-clipboard-manager | 2.5.0 | MIT OR Apache-2.0 | frontend (desktop utilities) |
@@ -63,7 +64,7 @@ The full licence texts (copyright lines, conditions and disclaimers) of everythi
 | FFmpeg and ffprobe (LGPL build with libvpx and libopus, configured `--disable-gpl --disable-nonfree --disable-version3`) | 7.1.5 (record 7.1.5-3) | LGPL-2.1-or-later | not shipped in the app: an `ffmpeg` on PATH is used first; otherwise the frozen engine downloads the family's pinned build from `nodemode-dev/formai-binaries` (and, when that address does not answer, from the older `nodemode-dev/formcut-binaries` address that builds made before the rename use and that keeps working), checks every file's SHA-256, and keeps it in the per-person folder `formcut-binaries/ffmpeg-7.1.5-3` shared with formcut and formvis; the binaries are run as separate processes. Source: the offer published with formai-binaries and formcut-binaries |
 | formvis `ffmpeg_fetch.py` and `ffmpeg_record.py`, ported to `backend/app/tools/media/fetch.py` and `record.py`, Copyright (C) 2026 NodeAgentc, Inc. | 1.98.7 | Apache-2.0 | engine |
 | PyInstaller | 6.22.3 | GPL-2.0 with the bootloader exception | build tool only; the exception covers the frozen engine |
-| TypeScript, Vite, @tauri-apps/cli | 7.0.2, 8.3.5, 2.12.4 | Apache-2.0, MIT, Apache-2.0 OR MIT | build tools only |
+| TypeScript, Vite, @tauri-apps/cli | 7.0.2, 8.3.8, 2.12.4 | Apache-2.0, MIT, Apache-2.0 OR MIT | build tools only |
 | vitest | 5.0.5 | MIT | test only, not shipped |
 | happy-dom | 21.0.4 | MIT | test only, not shipped |
 | The three demo folders (pictures, documents, 3D models, sounds and the Demo Pixel font) | generated | Apache-2.0, own work | made on the person's computer by `backend/app/tools/demos`; nothing is bundled in the app and no third-party picture or font is used. The browser demo pages (`demo/`, `demos/family/`, `demos/bench/`) carry the engine's recorded answers for these folders in `assets/recording.js`, made by `scripts/demo-record.py` |

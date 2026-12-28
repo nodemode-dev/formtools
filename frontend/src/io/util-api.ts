@@ -3,7 +3,7 @@ import { keyed } from './window-key';
 
 export interface DupeFile { path: string; size: number; mtime: number; width?: number; height?: number }
 export interface DupeGroup { key: string; size: number; files: DupeFile[] }
-export interface DupesResult { groups: DupeGroup[]; scanned: number; wasted: number }
+export interface DupesResult { groups: DupeGroup[]; scanned: number; wasted: number; mode?: string; flat?: number }
 export interface DupesQuery { roots: string[]; recursive: boolean; min_size: number; mode: 'exact' | 'similar-images'; threshold: number; include_hidden: boolean }
 
 export type UsageCategory = 'images' | 'raw' | 'video' | 'audio' | 'documents' | 'code' | 'data' | 'archives' | '3d' | 'fonts' | 'apps' | 'system' | 'other';
@@ -22,8 +22,8 @@ export interface UsageStats {
 export interface UsageResult extends UsageNode { errors?: number; stats?: UsageStats }
 
 export interface HashItem { path: string; size: number; hashes: Record<string, string> }
-export interface VerifyItem { path: string; expected: string; actual: string | null; ok: boolean; missing: boolean }
-export interface VerifyResult { items: VerifyItem[]; ok: number; failed: number; missing: number }
+export interface VerifyItem { path: string; expected: string; actual: string | null; ok: boolean; missing: boolean; algorithm?: string; line?: number }
+export interface VerifyResult { items: VerifyItem[]; ok: number; failed: number; missing: number; unread?: Array<{ line: number; text: string }> }
 
 export interface BrokenItem { path: string; type: string; error: string }
 export interface Holder { pid: number; name: string; user: string | null }

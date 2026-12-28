@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.18.2 (2026-12-25): BLAKE2 and OpenSSL 3 sums files (`hashing.py` :: `parse_sums`, `tagged`, `fits`, `rivals`, `make`, `start_verify`)
+
+- `b2sum` and `sha512sum` write the same shape, so a B2SUMS file was checked as SHA-512 and every line failed. The names and tags of BLAKE2b (any length `b2sum -l` writes), BLAKE2s and the other SHA-3 lengths are known now, as are OpenSSL 3's `SHA2-` tags. A sums file's name counts without its extension too (`B2SUMS.txt`). These are for verifying only; `ALGORITHMS` is unchanged.
+- When nothing but the digest's length names the algorithm, a line that does not match is tried with the others of that length (`SAME_LENGTH`) before it is called changed, and the one that matched is used first for the next lines. A sums file that matches at once is read once, as before.
+- Each item says its `algorithm`. A line with an unknown tag, or a digest of a length no algorithm here has, is listed in `unread` with its line number instead of being dropped, and a file of such lines only is answered with that list, not with 400.
+
 ## v0.4.0 (2026-11-03): files, data, archives, checksums
 
 ### Layout

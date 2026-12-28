@@ -2,6 +2,12 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 2026-12-25 · 0.18.2 · Similar pictures leaves plain pictures out (`dupes.py` :: `difference_hash`, `run_similar`, `LEAST_DETAIL`)
+
+- The fingerprint holds only whether brightness rises from one cell to the next along a row, so a blank page, a single colour, a glyph on a transparent ground and a flag of bands all gave 0 and formed one group. A picture whose rows each span less than 8 of 255 steps has no fingerprint now. The span is measured along the rows, as the fingerprint is; over the whole picture the flag would pass.
+- Such pictures are counted in the result's new `flat` key, not as errors: nothing is wrong with them. `scanned` still counts them.
+- In the window the three automatic choices of Select copies are off after a Similar pictures scan (`frontend/src/ui/utilities/dupes.ts`): a visual match is for the person to judge. They work as before for identical content.
+
 ## 2026-11-03 · v0.6.0 · Disk usage heatmap and types
 
 Additive to the v0.4.0 contract: every earlier key, the 60-children fold, depth 8 and `errors` are unchanged, so an older window keeps working.

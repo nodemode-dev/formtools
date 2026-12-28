@@ -99,7 +99,7 @@
 .ft-v-item[data-state="ok"] .ft-v-badge { color: var(--success-fill); }
 .ft-v-item[data-state="bad"] { background: var(--danger-soft); }
 .ft-v-item[data-state="bad"] .ft-v-badge { color: var(--danger-text); }
-.ft-v-item[data-state="missing"] .ft-v-badge { color: var(--text-muted); }
+.ft-v-item[data-state="missing"] .ft-v-badge, .ft-v-item[data-state="unread"] .ft-v-badge { color: var(--text-muted); }
 
 .ft-tp, .ft-lk { display: block; padding: var(--space-3); overflow-y: auto; }
 .ft-tp > .ft-panel, .ft-lk > .ft-panel { max-width: 860px; }

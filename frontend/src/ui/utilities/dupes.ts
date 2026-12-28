@@ -19,7 +19,7 @@ export class DupesView {
           <label class="ft-row ft-d-thr is-off"><span class="ft-row-label">Closeness</span><span class="ft-range"><input type="range" min="0" max="16" value="6" data-d="threshold" disabled><output class="ft-range-out">6</output></span></label>
           <label class="ft-row"><span class="ft-row-label">Smallest file</span><select class="cv-hf-sort" data-d="min"><option value="1">Any size</option><option value="1024">1 KB</option><option value="102400">100 KB</option><option value="1048576">1 MB</option><option value="10485760">10 MB</option></select></label>
           <label class="ft-row"><span class="ft-row-label">Include hidden files</span><input type="checkbox" class="ft-check" data-d="hidden"></label>
-          <p class="ft-note">Identical content compares sizes, then a quick hash of each end, then a full BLAKE3 hash. Similar pictures compares a small fingerprint of each picture.</p>
+          <p class="ft-note">Identical content compares sizes, then a quick hash of each end, then a full BLAKE3 hash. Similar pictures compares a small fingerprint of each picture; they can still be different photos, so you tick the ones to remove yourself.</p>
         </section>
         <div class="ft-run-bar"><span class="ft-run-state"></span><button class="ft-btn is-primary" type="button" data-u="run" data-mode="run">${icon('ftScan', 14)} <span class="ft-u-run-label">Find duplicates</span></button></div>
       </div>
@@ -37,6 +37,7 @@ export class DupesView {
     </div>`);
   readonly inputs: InputList;
   private groups: DupeGroup[] = [];
+  private flat = 0;
   private readonly picked = new Set<string>();
   private readonly run: RunButton;
   private readonly list = q(this.root, '.ft-d-groups');
@@ -93,6 +94,8 @@ export class DupesView {
     if (end.state !== 'done') return;
     const r = end.result as DupesResult;
     this.groups = r.groups;
+    this.flat = r.flat ?? 0;
+    for (const o of q<HTMLSelectElement>(this.root, '.ft-d-keep').options) if (o.value && o.value !== 'none') o.disabled = r.mode === 'similar-images';
     this.picked.clear();
     setText(state, `${r.scanned.toLocaleString()} files looked at`);
     this.render();
@@ -141,8 +144,10 @@ export class DupesView {
     if (!this.groups.length) setText(empty, 'No duplicates found. Choose other folders, or try Similar pictures.');
     const shown = this.groups.slice(0, SHOWN);
     const more = q(this.root, '.ft-d-more');
-    setHidden(more, this.groups.length <= SHOWN);
-    setText(more, `Showing the ${SHOWN} groups that waste the most space of ${this.groups.length.toLocaleString()}. Clear some and scan again for the rest.`);
+    const cut = this.groups.length > SHOWN ? `Showing the ${SHOWN} groups that waste the most space of ${this.groups.length.toLocaleString()}. Clear some and scan again for the rest.` : '';
+    const plain = this.flat ? `${this.flat.toLocaleString()} ${this.flat === 1 ? 'picture is' : 'pictures are'} too plain to compare (a blank page, a single colour) and ${this.flat === 1 ? 'is' : 'are'} in no group.` : '';
+    setHidden(more, !cut && !plain);
+    setText(more, [cut, plain].filter(Boolean).join(' '));
     patchList(this.list, shown, {
       key: (g) => g.key,
       create: (g) => {
