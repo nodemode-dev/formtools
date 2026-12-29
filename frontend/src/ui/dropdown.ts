@@ -6,7 +6,7 @@ const PAD = 4;
 
 export function enhanceSelect(select: HTMLSelectElement): void {
   const btn = el<HTMLButtonElement>(`<button class="cv-dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="cv-dd-label"></span>${icon('chevronDown', 12)}</button>`);
-  const pop = el<HTMLElement>('<div class="cv-dd-pop" role="listbox" hidden><input class="cv-dd-search" type="search" placeholder="Search" aria-label="Search the list"><div class="cv-dd-list"></div></div>');
+  const pop = el<HTMLElement>('<div class="cv-dd-pop" role="listbox" hidden><input class="cv-dd-search" enterkeyhint="done" type="search" placeholder="Search" aria-label="Search the list"><div class="cv-dd-list"></div></div>');
   const list = q<HTMLElement>(pop, '.cv-dd-list'), search = q<HTMLInputElement>(pop, '.cv-dd-search');
   for (const c of Array.from(select.classList)) btn.classList.add(c);
   const name = select.getAttribute('aria-label') ?? '';

@@ -13,8 +13,8 @@ export class SaveDialog {
         <header class="ft-dlg-head"><span class="ft-dlg-title"></span><button class="cv-tt-btn" type="button" data-close aria-label="Close">${icon('close', 16)}</button></header>
         <div class="ft-save-body">
           <div class="ft-save-size">
-            <label class="ft-row"><span class="ft-row-label">Width</span><span class="ft-num"><input type="number" class="ft-input ft-w" min="1" max="100000"> px</span></label>
-            <label class="ft-row"><span class="ft-row-label">Height</span><span class="ft-num"><input type="number" class="ft-input ft-h" min="1" max="100000"> px</span></label>
+            <label class="ft-row"><span class="ft-row-label">Width</span><span class="ft-num"><input type="number" class="ft-input ft-w" enterkeyhint="done" min="1" max="100000"> px</span></label>
+            <label class="ft-row"><span class="ft-row-label">Height</span><span class="ft-num"><input type="number" class="ft-input ft-h" enterkeyhint="done" min="1" max="100000"> px</span></label>
             <label class="ft-row"><span class="ft-row-label">Keep proportions</span><input type="checkbox" class="ft-check ft-lock" checked></label>
             <label class="ft-row"><span class="ft-row-label">Resampling</span><select class="cv-hf-sort ft-resample"><option value="lanczos">Lanczos (sharpest)</option><option value="bicubic">Bicubic</option><option value="bilinear">Bilinear</option><option value="nearest">Nearest (pixel art)</option></select></label>
           </div>

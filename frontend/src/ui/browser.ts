@@ -1,6 +1,8 @@
-import { api, type Entry, type Label, type Listing, type Place, type Tag } from '../io/api';
+import { androidFilesAllow, onAndroid } from '../io/android';
+import { api, type Entry, type Home, type Label, type Listing, type Place, type Tag } from '../io/api';
 import { delayedIndicator, el, escapeHtml, isMac, patchList, q, setClass, setHidden, setText, setValue, type Disposer } from './dom';
 import { icon } from './icons';
+import { openMenu } from './menu';
 import { loadPrefs, onPrefs, updatePrefs, type Prefs } from './prefs';
 import { toast } from './toast';
 import { FolderTree } from './tree';
@@ -53,6 +55,9 @@ export class Browser {
   private loadSeq = 0;
   private stopIndicator: Disposer | null = null;
   private readonly io: IntersectionObserver;
+  private roots: Place[] = [];
+  private reloading: Promise<void> = Promise.resolve();
+  needsAccess = false;
 
   constructor(private readonly deps: BrowserDeps) {
     const p = loadPrefs();
@@ -63,8 +68,9 @@ export class Browser {
           <div class="ft-bbar">
             <button class="cv-tt-btn" type="button" data-act="up" title="Enclosing folder" aria-label="Enclosing folder">${icon('ftUp', 16)}</button>
             <button class="cv-tt-btn" type="button" data-act="refresh" title="Reload" aria-label="Reload">${icon('refresh', 16)}</button>
-            <input class="ft-path" type="text" spellcheck="false" autocomplete="off" aria-label="Folder path" placeholder="Type a folder path and press Enter">
-            <label class="cv-hf-filter">${icon('search', 14)}<input class="cv-hf-input ft-filter" type="search" placeholder="Filter" aria-label="Filter by name"></label>
+            <button class="cv-tt-btn ft-places-btn" type="button" data-act="places" title="Places" aria-label="Places" aria-haspopup="menu">${icon('folder', 16)}</button>
+            <form class="ft-path-form"><input class="ft-path" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="Folder path" placeholder="Type a folder path and press Enter"></form>
+            <label class="cv-hf-filter">${icon('search', 14)}<input class="cv-hf-input ft-filter" type="search" enterkeyhint="search" placeholder="Filter" aria-label="Filter by name"></label>
             <select class="cv-hf-sort ft-sort" aria-label="Sort by">
               <option value="name">Name</option><option value="date">Date</option><option value="size">Size</option><option value="type">Type</option>
             </select>
@@ -76,6 +82,7 @@ export class Browser {
             </div>
             <span class="ft-bbar-busy" aria-hidden="true"></span>
           </div>
+          <div class="ft-access" hidden><p class="ft-note">formtools cannot see your shared folders. Allow access to browse Download, DCIM, Documents and SD cards.</p><button class="ft-btn" type="button">Allow Access</button></div>
           <div class="ft-grid" role="listbox" tabindex="0" aria-label="Files"></div>
           <p class="cv-hf-empty ft-grid-empty" hidden></p>
         </div>
@@ -96,6 +103,8 @@ export class Browser {
     this.syncPrefs(p);
     onPrefs((np) => this.syncPrefs(np));
     this.wire();
+    q(this.root, '.ft-access button').addEventListener('click', () => void this.allow());
+    window.addEventListener('form-files', () => void this.reload());
   }
 
   private wire(): void {
@@ -105,12 +114,13 @@ export class Browser {
       if (act === 'up') this.up();
       else if (act === 'refresh' && this.listing) void this.open(this.listing.path, true);
       else if (act === 'sortdir') updatePrefs({ sortDesc: !loadPrefs().sortDesc });
+      else if (act === 'places') openMenu(t!.closest<HTMLElement>('[data-act]')!, this.roots.map((r) => ({ label: r.name, run: () => void this.open(r.path) })));
       const view = t?.closest<HTMLElement>('[data-view]')?.dataset.view;
       if (view === 'grid' || view === 'list') updatePrefs({ browserView: view });
     });
+    q(this.root, '.ft-path-form').addEventListener('submit', (e) => { e.preventDefault(); void this.open(this.pathInput.value.trim()); this.grid.focus(); });
     this.pathInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); void this.open(this.pathInput.value.trim()); this.grid.focus(); }
-      else if (e.key === 'Escape') { this.pathInput.value = this.listing?.path ?? ''; this.grid.focus(); }
+      if (e.key === 'Escape') { this.pathInput.value = this.listing?.path ?? ''; this.grid.focus(); }
     });
     this.filter.addEventListener('input', () => this.render());
     this.filter.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); this.grid.focus(); if (this.selected < 0 && this.shown.length) this.select(0); } });
@@ -150,15 +160,44 @@ export class Browser {
   async start(): Promise<void> {
     try {
       const home = await api.home();
-      this.setPlaces(home.roots);
-      const roots = home.roots.map((r) => ({ name: r.name, path: r.path, has_children: true }));
-      if (home.home.startsWith('/') && !roots.some((r) => r.path === '/')) roots.push({ name: 'Computer', path: '/', has_children: true });
-      this.tree.setRoots(roots);
-      const last = loadPrefs().lastFolder;
-      await this.open(last || home.home, false, home.home);
+      this.applyHome(home);
+      const first = home.android ? home.roots[0].path : home.home;
+      await this.open(loadPrefs().lastFolder || first, false, first);
     } catch (e) {
       this.deps.status(e instanceof Error ? e.message : 'The engine is not answering.');
     }
+  }
+
+  private applyHome(home: Home): void {
+    this.roots = home.roots;
+    this.needsAccess = home.android?.access === false;
+    setHidden(q(this.root, '.ft-access'), !this.needsAccess);    this.setPlaces(home.roots);
+    const roots = home.roots.map((r) => ({ name: r.name, path: r.path, has_children: true }));
+    if (!onAndroid() && home.home.startsWith('/') && !roots.some((r) => r.path === '/')) roots.push({ name: 'Computer', path: '/', has_children: true });
+    this.tree.setRoots(roots);
+  }
+
+  async allow(): Promise<void> {
+    let left = false;
+    const away = (): void => { left ||= document.hidden; };
+    document.addEventListener('visibilitychange', away);
+    const allowed = await androidFilesAllow();
+    document.removeEventListener('visibilitychange', away);
+    if (allowed) await this.reload();
+    else if (!left) toast('Open Android\'s settings and allow All files access for formtools.');
+  }
+
+  /** One at a time: the shell's `form-files` and the answer to `allow` arrive together. */
+  reload(): Promise<void> {
+    this.reloading = this.reloading.then(async () => {
+      const home = await api.home();
+      const gained = this.needsAccess && home.android?.access === true;
+      this.applyHome(home);
+      const first = home.roots[0]?.path ?? home.home;
+      if (gained) await this.open(first);
+      else if (this.listing) await this.open(this.listing.path, true, first);
+    }).catch((e) => this.deps.status(e instanceof Error ? e.message : 'The engine is not answering.'));
+    return this.reloading;
   }
 
   private setPlaces(roots: Place[]): void {

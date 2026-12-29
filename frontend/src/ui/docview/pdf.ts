@@ -37,7 +37,7 @@ export class PdfView implements DocKind {
         <button class="cv-tt-btn is-on" type="button" data-p="thumbs" title="Page thumbnails" aria-label="Page thumbnails">${icon('dvThumbs', 16)}</button>
         <span class="ft-vbar-sep"></span>
         <button class="cv-tt-btn" type="button" data-p="prev" title="Previous page (Page Up)" aria-label="Previous page">${icon('dvUp', 16)}</button>
-        <input class="ft-input dv-pageno" type="text" inputmode="numeric" aria-label="Page number">
+        <input class="ft-input dv-pageno" enterkeyhint="go" type="text" inputmode="numeric" aria-label="Page number">
         <span class="dv-pages"></span>
         <button class="cv-tt-btn" type="button" data-p="next" title="Next page (Page Down)" aria-label="Next page">${icon('dvDown', 16)}</button>
         <span class="ft-vbar-sep"></span>

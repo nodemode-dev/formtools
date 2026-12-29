@@ -22,7 +22,7 @@ export class TextView implements DocKind {
       <div class="dv-bar">
         <button class="cv-tt-btn" type="button" data-t="wrap" title="Wrap long lines" aria-label="Wrap long lines">${icon('dvWrap', 16)}</button>
         <button class="cv-tt-btn" type="button" data-t="case" title="Match case" aria-label="Match case">${icon('dvCaseUp', 16)}</button>
-        <input class="ft-input dv-find" type="text" placeholder="Find" spellcheck="false" aria-label="Find in text">
+        <input class="ft-input dv-find" enterkeyhint="search" type="text" placeholder="Find" spellcheck="false" aria-label="Find in text">
         <button class="cv-tt-btn" type="button" data-t="prev" title="Previous match (Shift+Enter)" aria-label="Previous match">${icon('dvUp', 16)}</button>
         <button class="cv-tt-btn" type="button" data-t="next" title="Next match (Enter)" aria-label="Next match">${icon('dvDown', 16)}</button>
         <span class="dv-count"></span>

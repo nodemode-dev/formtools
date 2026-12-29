@@ -135,6 +135,37 @@ class Popup {
   }
 }
 
+let underButton: { anchor: HTMLElement; close: () => void } | null = null;
+
+/** The menu under a button, for rows that are not commands. It goes away on a choice, a second press on the button, a
+ *  press or focus outside, Escape or a resize. */
+export function openMenu(anchor: HTMLElement, rows: Array<{ label: string; run: () => void }>): void {
+  if (underButton) { const same = underButton.anchor === anchor; underButton.close(); if (same) return; }
+  const commands = { get: (id: string) => ({ label: rows[Number(id)].label }), keyLabel: () => '', enabled: () => true, run: (id: string) => rows[Number(id)].run() } as unknown as Commands;
+  const gone = new AbortController();
+  const close = (): void => { gone.abort(); pop.panel.remove(); underButton = null; anchor.setAttribute('aria-expanded', 'false'); };
+  underButton = { anchor, close };
+  anchor.setAttribute('aria-expanded', 'true');
+  const pop = new Popup(commands, rows.map((_, i) => String(i)), close);
+  (document.getElementById('overlay-root') ?? document.body).appendChild(pop.panel);
+  const r = anchor.getBoundingClientRect();
+  pop.openUnder(r.left, r.bottom + 4);
+  const opts = { capture: true, signal: gone.signal };
+  const outside = (e: Event): void => { const t = e.target as Node; if (!pop.contains(t) && !anchor.contains(t)) close(); };
+  document.addEventListener('pointerdown', outside, opts);
+  document.addEventListener('focusin', outside, opts);
+  window.addEventListener('keydown', (e) => {
+    const items = pop.items(), at = items.indexOf(document.activeElement as HTMLButtonElement), n = items.length;
+    const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? (at < 0 ? n : at) - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+    if (to === null && e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (to !== null) items[(to + n) % n]?.focus(); else { close(); anchor.focus(); }
+  }, opts);
+  window.addEventListener('resize', close, opts);
+  pop.items()[0]?.focus({ preventScroll: true });
+}
+
 export class MenuBar {
   readonly root = el<HTMLDivElement>('<nav class="cv-menubar" role="menubar" aria-label="Menu"></nav>');
   private readonly buttons: HTMLButtonElement[] = [];

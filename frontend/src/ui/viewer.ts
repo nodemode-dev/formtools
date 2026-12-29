@@ -1,4 +1,4 @@
-import { androidSave, onAndroid } from '../io/android';
+import { androidKeep, onAndroid } from '../io/android';
 import { api, type Entry, type ImageInfo, type Label, type MediaInfo, type Tag, type TransformOp } from '../io/api';
 import { delayedIndicator, el, escapeHtml, patchList, q, setClass, setHidden, setText, type Disposer } from './dom';
 import { icon } from './icons';
@@ -654,7 +654,7 @@ export class Viewer {
     this.turns.delete(e.path);
     if (!saved) return;
     if (this.entries.slice(this.index, this.index + this.paneCount()).some((x) => x.path === e.path)) void this.show(this.index);
-    if (onAndroid()) void androidSave(e.path, e.name);
+    if (onAndroid()) void androidKeep(e.path, e.name);
   }
 
   private async saveTurn(e: Entry, op: TransformOp, earlier: Promise<boolean> | undefined): Promise<boolean> {

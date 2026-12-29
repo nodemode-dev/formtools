@@ -5,7 +5,15 @@
 .ft-place { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); font-size: 13px; text-align: left; cursor: pointer; }
 .ft-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ft-place:hover { background: var(--surface-1); color: var(--text-primary); }
-.ft-browser-main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; position: relative; }
+.ft-browser-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; position: relative; }
+.ft-bbar { grid-row: 1; }
+.ft-access { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line-0); background: var(--surface-0); }
+.ft-access[hidden] { display: none; }
+.ft-access p { flex: 1 1 240px; margin: 0; }
+.ft-browser-main > .ft-grid { grid-row: 3; }
+.ft-browser-main > .ft-grid-empty { grid-row: 3; top: 52px; }
+.ft-path-form { display: contents; }
+.ft-places-btn { display: none; }
 .ft-bbar { display: flex; align-items: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-3); border-bottom: 1px solid var(--line-0); background: var(--surface-0); }
 .ft-path { flex: 1 1 auto; min-width: 120px; height: 28px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface-field); color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; outline: 0; user-select: text; -webkit-user-select: text; }
 .ft-path:focus { border-color: var(--accent-color); }

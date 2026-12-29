@@ -1,4 +1,4 @@
-import { androidSave, onAndroid } from '../io/android';
+import { androidKeep, onAndroid } from '../io/android';
 import { api, type Entry, type Job, type MediaInfo } from '../io/api';
 import { el, q, setClass, setHidden, setStyleVar, setText, setValue } from './dom';
 import { icon } from './icons';
@@ -45,7 +45,7 @@ export class MediaBar {
     if (job.state !== 'done') return;
     this.refresh();
     const out = (job.result as { path?: string } | null)?.path;
-    if (onAndroid() && out) void androidSave(out, out.split(/[\\/]/).pop() ?? 'media');
+    if (onAndroid() && out) void androidKeep(out, out.split(/[\\/]/).pop() ?? 'media');
   }
 
   constructor(private readonly jobs: Jobs, private readonly refresh: () => void) {
@@ -221,7 +221,7 @@ export class MediaBar {
         void api.mediaCopy(e.path, 'trim', { start: this.a, end: this.b }).then((j) => this.jobs.track(j, (job) => this.kept(job))).catch((err) => toast(err instanceof Error ? err.message : 'The clip was not saved.', 'error'));
         break;
       case 'snap':
-        void api.snapshot(e.path, m.currentTime).then((r) => { toast(`Saved ${r.path.split(/[\\/]/).pop()}.`); this.refresh(); if (onAndroid()) void androidSave(r.path, r.path.split(/[\\/]/).pop() ?? 'frame.png'); }).catch((err) => toast(err instanceof Error ? err.message : 'The frame was not saved.', 'error'));
+        void api.snapshot(e.path, m.currentTime).then((r) => { toast(`Saved ${r.path.split(/[\\/]/).pop()}.`); this.refresh(); if (onAndroid()) void androidKeep(r.path, r.path.split(/[\\/]/).pop() ?? 'frame.png'); }).catch((err) => toast(err instanceof Error ? err.message : 'The frame was not saved.', 'error'));
         break;
       case 'audio': {
         const a = this.info?.streams.find((s) => s.type === 'audio');

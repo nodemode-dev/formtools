@@ -26,7 +26,7 @@ import { RemotePage, type RemoteTab } from './ui/remote/page';
 import { ContextMenuPanel } from './ui/osmenu';
 import { AppMenuRow } from './ui/desktop-entry';
 import { ProvidersPage } from './ui/providers-page';
-import { androidInbox, androidPick, androidSave, listenAndroid, onAndroid } from './io/android';
+import { androidInbox, androidKeep, androidPick, androidSave, listenAndroid, onAndroid } from './io/android';
 import { scaleChord, syncScale, zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { desk, type DeskCaps } from './io/desk';
 import { addRecent, loadPrefs } from './ui/prefs';
@@ -124,7 +124,8 @@ export function startApp(): void {
       if (listing) { await browser.open(listing.path); setPage('browse'); addRecent(listing.path); return; }
       const parent = path.replace(/[\\/][^\\/]+$/, '') || path;
       await browser.open(parent);
-      const list = await api.list(parent);
+      const list = await api.list(parent).catch(() => null);
+      if (!list) return;
       const files = list.entries.filter((e) => e.kind === 'file');
       const i = files.findIndex((e) => e.path === path);
       if (i < 0) { toast(`Could not open ${path}.`, 'error'); return; }
@@ -165,7 +166,7 @@ export function startApp(): void {
     tagged: (p, t) => browser.setTag(p, t),
     saved: (p) => {
       if (browser.path) void browser.open(browser.path, true);
-      if (onAndroid() && p && p !== viewer.current?.path) void androidSave(p, p.split(/[\\/]/).pop() ?? 'file');
+      if (onAndroid() && p && p !== viewer.current?.path) void androidKeep(p, p.split(/[\\/]/).pop() ?? 'file');
     },
     jobs,
     saveDialog,
@@ -288,7 +289,7 @@ export function startApp(): void {
     { id: 'go-viewer', label: 'Viewer', group: 'Go', description: 'Return to the image last opened.', useWhen: 'Use when the person wants the viewer back.', run: () => setPage('view'), enabled: () => viewer.current !== null, checked: () => page === 'view' },
     { id: 'open-folder', label: 'Open Folder...', group: 'File', description: 'Pick a folder and browse it.', useWhen: 'Use when the person names a folder to look at.', keys: ['Mod+Shift+O'], run: async () => {
       if (inDesktop()) { const p = await host.pickFolder(); if (p) void openPath(p); }
-      else if (onAndroid()) { const inbox = await androidInbox(); if (inbox) void openPath(inbox); }
+      else if (onAndroid()) { const home = await api.home().catch(() => null); const to = home?.android?.access ? home.roots[0].path : await androidInbox(); if (to) void openPath(to); }
       else { setPage('browse'); browser.focusPath(); }
     } },
     { id: 'open-files', label: 'Open...', group: 'File', description: 'Pick a file and view it.', useWhen: 'Use when the person names a file to view.', keys: ['Mod+O'], run: async () => {
@@ -297,6 +298,7 @@ export function startApp(): void {
       else { setPage('browse'); browser.focusPath(); }
     } },
     { id: 'save-copy', label: 'Save a Copy...', group: 'File', description: 'Android: save the file shown in the viewer to a place you pick, through Android\'s save sheet.', useWhen: 'Use when the person wants a file out of formtools on Android.', enabled: () => onAndroid() && page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) void androidSave(c.path, c.name); } },
+    { id: 'allow-files', label: 'Allow File Access...', group: 'File', description: 'Android: open the "All files access" setting, so shared folders and SD cards can be browsed.', useWhen: 'Use when shared folders are missing from the browser on Android.', enabled: () => onAndroid() && browser.needsAccess, run: () => { setPage('browse'); void browser.allow(); } },
     { id: 'open-path', label: 'Open Path', group: 'File', description: 'Open a file or folder by its full path (argument: path).', useWhen: 'Use when an agent has the exact path.', run: (a) => { const p = typeof a?.path === 'string' ? a.path : ''; if (p) void openPath(p); } },
     { id: 'reveal', label: 'Show in Folder', group: 'File', description: 'Show the current file in the system file manager.', useWhen: 'Use when the person wants the file in Finder or Explorer.', keys: ['Mod+Shift+R'], enabled: () => inDesktop() && page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) void host.reveal(c.path); } },
     { id: 'open-in', label: 'Open in Its App', group: 'File', description: 'Hand the current file to the app that makes it.', useWhen: 'Use when the person wants to edit the file.', keys: ['Mod+E'], enabled: () => page === 'view' && viewer.current !== null, run: () => { const c = viewer.current; if (c) openIn(c); } },
@@ -334,7 +336,7 @@ export function startApp(): void {
   registerDemos(commands, (p) => openPath(p));
 
   const MENUS: MenuDef[] = [
-    { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', ...(onAndroid() ? ['save-copy'] : ['open-in', 'reveal'])] },
+    { label: 'File', items: ['open-files', 'open-folder', 'util-templates', '-', ...(onAndroid() ? ['save-copy', 'allow-files'] : ['open-in', 'reveal'])] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'select-all', '-', 'settings', 'providers'] },
     { label: 'View', items: ['go-home', 'go-browse', 'go-viewer', '-', 'previous', 'next', '-', 'palette', 'toggle-light', '-', 'zoom-in', 'zoom-out', 'zoom-reset'] },
     { label: 'Tools', items: ['tool-convert', 'tool-resize', 'tool-rename', '-', 'util-dupes', 'util-disk', 'util-hash', 'util-cleanup', 'util-locks', '-', 'select-all-files'] },

@@ -14,7 +14,7 @@ export function assistantTab(openProviders: () => void): DockAppTab {
 <div class="ft-assist-head"><span class="cv-note ft-assist-now" role="status"></span><button class="cv-btn" type="button">Providers...</button></div>
 <p class="cv-note ft-assist-off" hidden>The Assistant is off. Turn it on in Preferences, Providers, and choose a provider and a model there.</p>
 <div class="ft-assist-log" role="log" aria-live="polite"></div>
-<form class="ft-assist-ask"><input class="cv-input" type="text" spellcheck="true" maxlength="8000" placeholder="Ask the Assistant to open, convert, resize or tidy your files" aria-label="Ask the Assistant"><button class="cv-btn cv-btn-primary" type="submit">Ask</button></form>
+<form class="ft-assist-ask"><input class="cv-input" type="text" enterkeyhint="send" spellcheck="true" maxlength="8000" placeholder="Ask the Assistant to open, convert, resize or tidy your files" aria-label="Ask the Assistant"><button class="cv-btn cv-btn-primary" type="submit">Ask</button></form>
 </div>`);
       const now = q(root, '.ft-assist-now');
       const off = q(root, '.ft-assist-off');

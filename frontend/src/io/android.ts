@@ -3,6 +3,9 @@
  *  `FormtoolsAndroid` for Android's save sheet, Android's own file picker and Termux. Files other apps hand to formtools
  *  arrive through `window.__formtoolsOpen`. */
 
+import { toast } from '../ui/toast';
+import { api } from './api';
+
 export interface FormPlatform { os: string; form: 'desktop' | 'tablet' | 'phone' }
 interface Bridge {
   save(token: string, path: string, name: string, mime: string): void;
@@ -12,6 +15,9 @@ interface Bridge {
   termuxProbe(token: string): void;
   termuxAllow(token: string): void;
   termuxStart(token: string, id: string): void;
+  filesAccess(token: string): void;
+  filesAllow(token: string): void;
+  scan?(paths: string): void;
 }
 type Host = Window & { __FORM_PLATFORM__?: Partial<FormPlatform>; FormtoolsAndroid?: Bridge; __formtoolsAndroidDone?: (token: string, text: string) => void; __formtoolsOpen?: (paths: string[]) => void };
 
@@ -52,6 +58,24 @@ export function androidSave(path: string, name: string, mime = ''): Promise<stri
   return ask(b ? (token) => b.save(token, path, name, mime) : undefined);
 }
 
+/** A file formtools wrote outside the app's own folder is in shared storage, where the person can already find it. */
+const sharedCheck = async (): Promise<(path: string) => boolean> => {
+  const home = await api.home().catch(() => null);
+  return (path) => !!home?.android && !path.startsWith(`${home.home}/`);
+};
+
+/** Tells the media scanner about shared files, so the Gallery shows them. */
+const scan = (paths: string[]): void => { if (paths.length) host.FormtoolsAndroid?.scan?.(JSON.stringify(paths)); };
+
+/** After a write: says where a shared file is, and opens the save sheet for one inside the app. */
+export async function androidKeep(path: string, name: string): Promise<void> {
+  if ((await sharedCheck())(path)) { scan([path]); toast(`Saved to ${path}.`); }
+  else await androidSave(path, name);
+}
+
+/** Android's settings page for "All files access"; whether it is on when the person comes back. */
+export const androidFilesAllow = (): Promise<boolean> => { const b = host.FormtoolsAndroid; return ask(b ? (token) => b.filesAllow(token) : undefined).then((said) => said === 'yes'); };
+
 /** Android: the files a batch wrote into the app's storage, each through the save sheet in turn; a cancelled sheet ends
  *  the round. The number saved. */
 export async function androidSaveAll(paths: string[]): Promise<number> {
@@ -73,8 +97,14 @@ export async function androidSaveJob(job: { id: string; state: string; result: u
   const paths = Array.isArray(out) ? out.filter((p): p is string => typeof p === 'string') : [];
   if (!paths.length) return '';
   savedJobs.add(job.id);
-  const n = await androidSaveAll(paths);
-  return `${n} of ${paths.length} files saved.`;
+  const shared = await sharedCheck();
+  const own = paths.filter((p) => !shared(p)), kept = paths.filter(shared);
+  scan(kept);
+  const n = await androidSaveAll(own);
+  const files = (count: number): string => (count === 1 ? 'file' : 'files');
+  const folders = [...new Set(kept.map((p) => p.replace(/\/[^/]+$/, '')))];
+  const there = kept.length ? `${kept.length} ${files(kept.length)} saved in ${folders.length === 1 ? folders[0] : `${folders.length} folders`}.` : '';
+  return [there, own.length ? `${n} of ${own.length} ${files(own.length)} saved.` : ''].filter(Boolean).join(' ');
 }
 
 /** Android's save sheet for a file the window made (a snapshot, a sums file). */

@@ -15,6 +15,10 @@
 :root[data-form="phone"] .cv-title-tools .cv-tt-btn:not([data-cmd="settings"]) { display: none; }
 :root[data-form="phone"] .ft-browser { grid-template-columns: minmax(0, 1fr); }
 :root[data-form="phone"] .ft-places { display: none; }
+:root[data-form="phone"] .ft-places-btn { display: inline-grid; place-items: center; flex: none; }
+:root[data-form="phone"] .ft-browser-main { grid-template-columns: minmax(0, 1fr); }
+:root[data-form="phone"] .ft-bbar { flex-wrap: wrap; height: auto; padding: var(--space-2) var(--space-3); }
+:root[data-form="phone"] .ft-path { order: -1; flex-basis: 100%; height: 40px; }
 :root[data-form="phone"] .ft-vbody { grid-template-columns: minmax(0, 1fr); }
 :root[data-form="phone"] .ft-info { position: absolute; inset: auto 0 0 0; max-height: 50%; overflow-y: auto; z-index: var(--z-raised); }
 :root[data-form="phone"] .ft-tool-page, :root[data-form="phone"] .ft-util-view { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

@@ -10,7 +10,7 @@ export class TimerSection extends DeskSection {
   constructor(deps: DeskDeps) {
     super('timer', 'Break timer', 'ftTimer', 'The break timer runs in the desktop app. Open formtools there to dim the screen for a few minutes.', `
         <div class="ft-desk-actions">
-          <label class="ft-num">Minutes <input type="number" class="ft-input ft-desk-minutes" min="1" max="120" step="1" inputmode="numeric" aria-label="Minutes"></label>
+          <label class="ft-num">Minutes <input type="number" class="ft-input ft-desk-minutes" enterkeyhint="go" min="1" max="120" step="1" inputmode="numeric" aria-label="Minutes"></label>
           ${btn('start', 'ftTimer', 'Start a break', true)}
           <span class="ft-desk-hint"></span>
         </div>

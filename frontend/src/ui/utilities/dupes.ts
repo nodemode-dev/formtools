@@ -1,3 +1,4 @@
+import { onAndroid } from '../../io/android';
 import { api, type Job } from '../../io/api';
 import { baseName, dirName, fmtBytes, utilApi, type DupeFile, type DupeGroup, type DupesResult } from '../../io/util-api';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setText } from '../dom';
@@ -29,6 +30,7 @@ export class DupesView {
             <select class="cv-hf-sort ft-d-keep" aria-label="Select copies"><option value="">Select copies...</option><option value="newest">Keep the newest in each group</option><option value="oldest">Keep the oldest in each group</option><option value="shortest">Keep the shortest path</option><option value="none">Clear the selection</option></select>
             <button class="ft-btn" type="button" data-d="trash" disabled>${icon('ftTrash', 14)} <span class="ft-u-btn-label">Move to trash</span></button>
           </header>
+          ${onAndroid() ? '<p class="ft-note">Android has no system trash for formtools to use, so files cannot be removed here.</p>' : ''}
           <p class="ft-note ft-d-empty">Choose folders on the left and press Find duplicates. Nothing is moved until you choose files and confirm.</p>
           <div class="ft-d-groups"></div>
           <p class="ft-note ft-d-more" hidden></p>
@@ -130,7 +132,7 @@ export class DupesView {
 
   private syncPicked(): void {
     const btn = q<HTMLButtonElement>(this.root, '[data-d="trash"]');
-    setDisabled(btn, this.picked.size === 0);
+    setDisabled(btn, onAndroid() || this.picked.size === 0);
     let bytes = 0;
     for (const g of this.groups) for (const f of g.files) if (this.picked.has(f.path)) bytes += f.size;
     setText(q(btn, '.ft-u-btn-label'), this.picked.size ? `Move ${this.picked.size} to trash (${fmtBytes(bytes)})` : 'Move to trash');

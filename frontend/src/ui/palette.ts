@@ -4,7 +4,7 @@ import type { Command, Commands } from './commands';
 export class Palette {
   readonly root = el<HTMLElement>(`<div class="cv-scrim ft-palette-scrim" hidden>
       <div class="cv-search-pop ft-palette" role="dialog" aria-label="Commands">
-        <input class="cv-search-input" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command" aria-label="Command">
+        <input class="cv-search-input" enterkeyhint="go" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command" aria-label="Command">
         <div class="cv-search-results" role="listbox"></div>
       </div></div>`);
   private readonly input = q<HTMLInputElement>(this.root, 'input');

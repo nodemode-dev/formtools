@@ -23,7 +23,7 @@ export class ChecksumsView {
         <div class="ft-run-bar"><span class="ft-run-state ft-h-state"></span><button class="ft-btn is-primary" type="button" data-u="run" data-mode="run">${icon('ftHash', 14)} <span class="ft-u-run-label">Compute</span></button></div>
         <section class="ft-panel">
           <header class="ft-panel-head"><span class="ft-panel-title">Verify a checksum file</span></header>
-          <input type="text" class="ft-input ft-input-wide ft-h-sums" spellcheck="false" placeholder="Path to SHA256SUMS, .md5, .sfv and similar" aria-label="Checksum file path">
+          <input type="text" class="ft-input ft-input-wide ft-h-sums" enterkeyhint="go" spellcheck="false" placeholder="Path to SHA256SUMS, .md5, .sfv and similar" aria-label="Checksum file path">
           <div class="ft-run-bar"><span class="ft-run-state ft-v-state"></span><button class="ft-btn" type="button" data-h="verify">${icon('check', 14)} Verify</button></div>
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { onAndroid } from '../../io/android';
 import { api, type Job } from '../../io/api';
 import { baseName, utilApi, type BrokenItem } from '../../io/util-api';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setValue } from '../dom';
@@ -23,6 +24,7 @@ export class CleanupView {
         <header class="ft-panel-head"><span class="ft-panel-title ft-cu-title">Clean up</span><span class="ft-panel-count ft-cu-sum"></span>
           <button class="ft-btn" type="button" data-cu="all" disabled>Select all</button>
           <button class="ft-btn" type="button" data-cu="trash" disabled>${icon('ftTrash', 14)} <span class="ft-u-btn-label">Move to trash</span></button></header>
+        ${onAndroid() ? '<p class="ft-note">Android has no system trash for formtools to use, so files cannot be removed here.</p>' : ''}
         <p class="ft-note ft-cu-empty">Empty folders hold no files anywhere inside them. Broken files are pictures that do not decode and media files the media reader rejects.</p>
         <div class="ft-cu-list"></div>
       </section>
@@ -104,7 +106,7 @@ export class CleanupView {
 
   private syncButtons(): void {
     const trash = q<HTMLButtonElement>(this.root, '[data-cu="trash"]');
-    setDisabled(trash, this.picked.size === 0);
+    setDisabled(trash, onAndroid() || this.picked.size === 0);
     setDisabled(q<HTMLButtonElement>(this.root, '[data-cu="all"]'), this.rows.length === 0);
     setText(q(this.root, '[data-cu="all"]'), this.rows.length && this.picked.size === Math.min(this.rows.length, SHOWN) ? 'Select none' : 'Select all');
     setText(q(trash, '.ft-u-btn-label'), this.picked.size ? `Move ${this.picked.size} to trash` : 'Move to trash');
