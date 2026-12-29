@@ -2,6 +2,15 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.20.0 (2026-12-29): shared storage on Android (`app/core/android.py`, `app/routers/fs.py`, `formtools_android.py`, `batch/service.py`, `utilities/templates.py`)
+
+- **Places.** `/api/fs/home` listed the app's private folder and `/mnt`. On Android it now lists the volumes the shell reports and their usual folders, then App files; the desktop answer is unchanged. Volume roots and App files have no parent, because no app may list `/storage`. Without All files access a shared folder answers 403 with the way out.
+- **Writes.** Shared storage may refuse `utime` and `chmod`. Batch's keep dates and a new file from a template failed on that although the content was written; both now keep the file without the dates. Other writes already tolerate it.
+
+- **Other apps on the device.** With All files access the engine can read the person's files, so on Android it now answers only its own window: every `/api/` request needs the window key (header, or the window's cookie for reads only), and `/api/window/key` answers 404.
+- **Outside agents.** `/mcp` stays reachable without a key for other Form apps, but on Android an outside caller is asked about in the window for reading tools too (`consent.gated`), except `batch_actions`, which returns no file data. In-app callers are asked as before.
+- **Case.** Shared storage ignores case, so batch and bulk rename treat names that differ only in case as one file on Android.
+
 ## 0.18.0 (2026-12-21): showing whether a key is saved no longer opens the keychain (`app/core/key_index.py` new, `app/services/keys.py`, `app/services/providers.py` :: `key_views`)
 
 - `key_views` read every provider's key from the system keychain each time the settings opened. `key_index` keeps the names and last four characters in `keys.json` (0600), and a key read for use is held for the session. `form_secrets.py` is unchanged and no saved key moves.

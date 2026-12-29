@@ -27,6 +27,7 @@ def _environment(home: str, native: str, here: Path) -> Path:
     os.environ["HOME"] = home
     os.environ["FORMTOOLS_DATA_DIR"] = str(data)
     os.environ["FORMTOOLS_PLATFORM"] = "android"
+    os.environ["FORMTOOLS_WINDOW_KEY_STDOUT"] = "1"
     os.environ["FORMTOOLS_AGENT_DIR"] = str(data / "Agent")
     os.environ.setdefault("TMPDIR", str(Path(home) / "tmp"))
     Path(os.environ["TMPDIR"]).mkdir(parents=True, exist_ok=True)
@@ -56,9 +57,11 @@ def start(home: str, secret_key=None, native: str = "") -> str:
 
     import uvicorn
 
-    from app.core import runtime, window_key
+    from app.core import android, runtime, window_key
     from app.services import keys
 
+    if _HELD.get("storage"):
+        android.set_storage(_HELD["storage"])
     keys.start(android_key=bytes(secret_key))
     runtime.start_logging(data)
     log = logging.getLogger("formtools")
@@ -88,6 +91,16 @@ def start(home: str, secret_key=None, native: str = "") -> str:
     log.info("android engine serving on 127.0.0.1:%s with data in %s", port, data)
     _HELD.update(server=server, thread=thread, address=f"http://127.0.0.1:{port}\n{window_key.KEY}")
     return _HELD["address"]
+
+
+def storage(state: str) -> None:
+    """state: JSON with "access" and the mounted "volumes" (path, name, primary), which Python cannot list on Android.
+    Engine.kt calls this before start() and again on each change."""
+    _HELD["storage"] = state
+    if _HELD.get("address"):
+        from app.core import android
+
+        android.set_storage(state)
 
 
 def stop() -> None:

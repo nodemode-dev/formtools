@@ -6,13 +6,14 @@ from functools import lru_cache
 
 from PIL import ExifTags, Image
 
+from app.core import config
 from app.core.errors import ApiError
 
 TOKEN = re.compile(r"\{([A-Za-z_]+)(?::([^{}]*))?\}")
 KNOWN = ("name", "ext", "n", "date", "width", "height", "folder", "exif")
 ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 RESERVED = frozenset(["con", "prn", "aux", "nul"] + [f"com{i}" for i in range(1, 10)] + [f"lpt{i}" for i in range(1, 10)])
-CASE_BLIND = sys.platform == "darwin" or sys.platform.startswith("win")
+CASE_BLIND = sys.platform == "darwin" or sys.platform.startswith("win") or config.is_android()
 DATE_TAKEN = 0x9003
 EXIF_IFD = 0x8769
 

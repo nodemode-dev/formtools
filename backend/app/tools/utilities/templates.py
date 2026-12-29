@@ -97,6 +97,15 @@ def free_name(destination: Path, name: str, is_folder: bool) -> Path:
             raise ApiError(400, "formtools cannot create anything in that folder")
 
 
+def copy_file(source, made) -> None:
+    with open(source, "rb") as reading, open(made, "wb") as writing:
+        shutil.copyfileobj(reading, writing)
+    try:
+        shutil.copystat(source, made)
+    except OSError:
+        pass
+
+
 def create(template: str, target: str, name: str | None) -> dict:
     root = ready()
     source = root / clean_name(template)
@@ -114,11 +123,13 @@ def create(template: str, target: str, name: str | None) -> dict:
     made = free_name(destination, wanted, is_folder)
     try:
         if is_folder:
-            shutil.copytree(source, made, symlinks=True, dirs_exist_ok=True)
+            try:
+                shutil.copytree(source, made, symlinks=True, dirs_exist_ok=True, copy_function=copy_file)
+            except shutil.Error as exc:
+                if not all(os.path.isdir(failed[1]) for failed in exc.args[0]):
+                    raise
         else:
-            with open(source, "rb") as reading, open(made, "wb") as writing:
-                shutil.copyfileobj(reading, writing)
-            shutil.copystat(source, made)
+            copy_file(source, made)
     except OSError as exc:
         raise ApiError(500, f"the template could not be copied ({exc.strerror or type(exc).__name__})")
     return {"ok": True, "path": str(made)}

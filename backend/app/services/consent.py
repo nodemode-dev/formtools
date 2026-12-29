@@ -22,6 +22,7 @@ DETAIL_LINES = 8
 VALUE_CHARS = 160
 ITEM_CHARS = 60
 LIST_SHOWN = 5
+NO_FILES = ("batch_actions",)
 PATH_WORDS = ("path", "folder", "dir", "dest", "target", "out", "input")
 DENIED = "The person did not allow this in the formtools window, so it was refused. Do not retry unless they ask you to."
 NO_WINDOW = f"formtools asks the person before an outside agent changes anything, and no formtools window is open to ask. Ask them to open formtools, or to choose Allowed in {WHERE}."
@@ -51,8 +52,10 @@ def _write(values: dict) -> None:
     os.replace(temp, path)
 
 
-def gated(tool) -> bool:
-    return not tool.read_only
+def gated(tool, inapp: bool = False) -> bool:
+    if not tool.read_only:
+        return True
+    return config.is_android() and not inapp and tool.name not in NO_FILES
 
 
 def state() -> dict:
@@ -204,7 +207,7 @@ def answer(request_id: str, choice: str) -> dict:
 
 
 def check(tool, inapp: bool, agent: str = "", arguments: dict | None = None) -> str | None:
-    if not gated(tool):
+    if not gated(tool, inapp):
         return None
     mode = access()
     if mode == "blocked":
@@ -215,7 +218,7 @@ def check(tool, inapp: bool, agent: str = "", arguments: dict | None = None) -> 
     if extra:
         return unknown_refusal(tool, extra)
     if not bridge.connected():
-        return NO_WINDOW
+        return NO_WINDOW.replace("changes anything", "reads or changes files") if config.is_android() else NO_WINDOW
     now = time.time()
     item = {"id": secrets.token_urlsafe(12), "tool": tool.name, "title": tool.description, "effect": tool.effect, "at": now, "answer": None, "done": threading.Event(),
             "agent": agent or agents.UNNAMED, "agentNamed": bool(agent) and agent != agents.UNNAMED, "what": what(tool, arguments), "details": details(tool, arguments, agent),

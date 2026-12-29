@@ -21,17 +21,21 @@ class Engine(private val context: Context) {
     private val waiting = mutableListOf<(Result<Address>) -> Unit>()
     private var outcome: Result<Address>? = null
     private var starting = false
+    private var told: String? = null
 
     fun whenReady(done: (Result<Address>) -> Unit) {
         outcome?.let { done(it); return }
         waiting.add(done)
         if (starting) return
         starting = true
+        val storage = Files.storage(context)
+        told = storage
         worker.execute {
             val result = runCatching {
                 val key = FormSecretKey.load(context, SECRET_ALIAS)
                 val said = try {
                     if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+                    Python.getInstance().getModule(MODULE).callAttr("storage", storage)
                     Python.getInstance().getModule(MODULE)
                         .callAttr("start", Files.home(context).absolutePath, key, context.applicationInfo.nativeLibraryDir)
                         .toString()
@@ -55,6 +59,16 @@ class Engine(private val context: Context) {
                 waiting.clear()
                 calls.forEach { it(result) }
             }
+        }
+    }
+
+    /** Tells the engine when access or the volumes changed; then runs on the main thread, after any earlier telling. */
+    fun storage(state: String, then: (Boolean) -> Unit) {
+        val changed = state != told
+        told = state
+        worker.execute {
+            if (changed && Python.isStarted()) runCatching { Python.getInstance().getModule(MODULE).callAttr("storage", state) }
+            main.post { then(changed) }
         }
     }
 
