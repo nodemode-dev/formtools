@@ -16,15 +16,38 @@ Download formtools-<version>-android-arm64.apk from the FormTools release and op
 
 Every menu stays in its row and scrolls sideways when the screen is narrow. Tap where you would click; long lists scroll with a finger. Keyboard shortcuts work with a hardware keyboard.
 
+## Allowing access to your files
+
+FormTools asks for nothing when it starts. To work with the files in your shared folders:
+
+1. Open **Browse** and tap **Allow Access**.
+2. Android opens its own settings page. Turn on All files access for FormTools.
+3. Go back to FormTools.
+
+Places and Folders then show Internal storage, Download, DCIM, Pictures, Documents, Movies, Music, SD cards, USB drives and App files. On a phone, tap **Places** to reach them. To go to a folder by its path, type it in the address bar and tap Go.
+
+Some folders, such as `Android/data` and `Android/obb`, stay closed by Android even with access.
+
+To take the access back, open Android's settings, find All files access (under special app access; the exact place differs between devices) and turn it off for FormTools.
+
+## Without access
+
+The app works with **App files**, its own private storage, which includes the Inbox. File, Open... and sharing from another app copy the file into the Inbox, and saves go out through Android's save sheet.
+
 ## Opening files
 
-- File, Open... opens Android's own file picker. FormTools copies what you pick into its own storage and opens it.
+- File, Open... opens Android's own file picker.
 - Share a file to FormTools from Files, Photos, mail or another app.
-- No storage permission is asked for.
+- With access, a file on the device, an SD card or a USB drive is opened where it is, and next and previous walk its folder.
+- A file FormTools cannot locate that way, such as one from a cloud service, is copied into the Inbox (at most 1 GiB).
 
 ## Saving
 
-Every save, export, snapshot, sums file and batch result goes out through Android's save sheet: you choose the place and the name. File, Save a Copy... saves the file shown in the viewer the same way.
+With access, files FormTools writes next to an original in shared storage stay there, and show up in the Gallery. Files made in App files go out through Android's save sheet: you choose the place and the name. File, Save a Copy... saves the file shown in the viewer the same way.
+
+## Removing files
+
+Android has no system trash FormTools can use, so it does not remove files. Find Duplicates and Clean Up say so before you start, and their trash buttons are off.
 
 ## What works
 
@@ -41,4 +64,8 @@ The app says so where you would use these: terminal tabs and installing agent pr
 3. In Termux, set `allow-external-apps=true` in `~/.termux/termux.properties`.
 4. Open the dock's **Termux Agents** tab; FormTools lists the agents Termux has and starts the one you pick.
 
-The Assistant and Ollama (at any address on your network) work in the dock too. See [[Manual-Agents-and-Assistant]].
+The Assistant and Ollama (at any address on your network) work in the dock too. What the Assistant reads goes to the provider you chose. See [[Manual-Agents-and-Assistant]].
+
+## Outside agents and other apps
+
+An outside agent, FormMCP included, is asked about in the window before it uses any tool that touches files, reading ones included (Settings, Integration, Outside agents: Ask, Allowed or Blocked). Other Form apps signed with the same key can connect to FormTools on the device.

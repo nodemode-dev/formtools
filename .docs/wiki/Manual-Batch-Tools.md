@@ -65,5 +65,5 @@ A picture's XMP sidecar, which holds its rating, label and tags, is renamed with
 ## Tips
 
 - Everything runs on your computer; large batches use several processor cores.
-- On Android the results of a batch go out through Android's save sheet, where you choose the place (see [[Manual-Android]]).
+- On Android, results written to shared storage stay there; results made in the app's own storage go out through Android's save sheet, where you choose the place (see [[Manual-Android]]). Names that differ only in case count as the same file there.
 - From the command line, `./formtools cli convert`, `resize` and `rename` do the same jobs (they ask in the window first; see [[Manual-Agents-and-Assistant]]).
