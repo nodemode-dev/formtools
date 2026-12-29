@@ -2,7 +2,7 @@
 
 ## 0.19.0 · 2026-12-26
 
-The window for Remote Help is here. It cannot be used yet: the separate program that does the work, `formremote`, has not been released, and the page says so.
+Remote Help is here: let someone you know see your screen, or help them with theirs. In this version a screen can be shared only from Linux with X11.
 
 ### Added
 
@@ -14,8 +14,8 @@ The window for Remote Help is here. It cannot be used yet: the separate program 
 
 ### Not there yet
 
-- `formremote` cannot be installed: this version has no build recorded for any computer. A later version will name one.
-- Once it can be installed, a screen can be shared only from Linux with X11. On Wayland, macOS and Windows the program says that it cannot share.
+- A screen can be shared only from Linux with X11. On Wayland, macOS and Windows the program says that it cannot share; helping someone works there.
+- There is no `formremote` for Linux on ARM, and the page says so.
 - Remote Help is not available on Android.
 
 ## 0.18.2 · 2026-12-25
