@@ -39,7 +39,7 @@ export class ArchiveView implements DocKind {
       <div class="dv-bar">
         <button class="cv-tt-btn" type="button" data-a="up" title="Up one folder (Backspace)" aria-label="Up one folder">${icon('dvUp', 16)}</button>
         <nav class="dv-crumbs" aria-label="Folder"></nav>
-        <input class="ft-input dv-find" type="text" placeholder="Filter this folder" spellcheck="false" aria-label="Filter this folder">
+        <input class="ft-input dv-find" enterkeyhint="go" type="text" placeholder="Filter this folder" spellcheck="false" aria-label="Filter this folder">
         <span class="dv-gap"></span>
         <span class="dv-note"></span>
         <span class="dv-info"></span>

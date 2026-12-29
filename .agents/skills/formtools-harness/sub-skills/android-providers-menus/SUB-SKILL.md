@@ -9,14 +9,14 @@ description: formtools for Android, the language model providers and the Assista
 
 | Where | What it does |
 | --- | --- |
-| `android/` | FormPDF's Kotlin shell: `MainActivity.kt` (WebView, window key and `__FORM_PLATFORM__` at document start, the `FormtoolsAndroid` bridge), `Engine.kt` (Keystore data key, `formtools_android.start`, engine provider), `Files.kt` (Inbox, 1 GiB cap, saves only from the app's own storage). `EngineProvider.kt`, `Termux.kt`, `SecretKey.kt` are the family's shared files: never edit them here beyond the package line |
+| `android/` | FormPDF's Kotlin shell: `MainActivity.kt` (WebView, window key and `__FORM_PLATFORM__` at document start, the `FormtoolsAndroid` bridge), `Engine.kt` (Keystore data key, `formtools_android.start`, engine provider), `Files.kt` (Inbox, 1 GiB cap on copies, shared volumes, locating picked files, saves only from the app's storage or, with All files access, a shared volume). `EngineProvider.kt`, `Termux.kt`, `SecretKey.kt` are the family's shared files: never edit them here beyond the package line |
 | `backend/formtools_android.py` | Starts the same FastAPI app on a free loopback port, data in `files/formtools`, FFmpeg from the native library folder (`FORMTOOLS_NATIVE_DIR`) |
 | `backend/app/core/android.py` | One list of what Android leaves out: `available(name)`, `sentence(name)` and `AndroidGuard`, which answers 501 with one plain sentence for terminal tabs, agent installs, Claude Code in the window, the hosts file and environment variables, Who Has This Open, ExifTool and the trash |
 | `backend/requirements_android.txt`, `setup/android_wheels.py` | Chaquopy's builds of numpy, Pillow, cryptography, Brotli, zstandard and psutil; pydantic-core and blake3 built with maturin; no rawpy, OpenEXR, psd-tools (PSD shows its flattened picture through Pillow), xxhash or libarchive |
 | `setup/build_android`, `setup/android_binaries.py`, `setup/notices_android.py` | The APK, FFmpeg and its libraries from formai-binaries into `jniLibs` (stops without them unless `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1`), and the APK's notices with FFmpeg's LGPL texts |
 | `frontend/src/io/android.ts`, `styles/android.css`, `ui/android-dock.ts` | Form factor (`data-os`, `data-form`, set by the boot script in `index.html` before the first paint), `androidSave`, `androidSaveBlob`, `androidSaveJob`, `androidPick`, the Termux and Ollama tabs |
 
-Rules: every save or export on Android goes through `ACTION_CREATE_DOCUMENT` (never a browser download); intents take `content:` only; nothing is downloaded or run at run time; a feature Android cannot run says so through `android.sentence`, never silently.
+Rules: All files access (`MANAGE_EXTERNAL_STORAGE`) is never asked at start, only from Browse, Allow Access, and the app must work without it; the engine on Android answers only the window's key, reading included; a save or export out of the app's private storage goes through `ACTION_CREATE_DOCUMENT` (never a browser download), while files written next to an original in shared storage stay there; intents take `content:` only; nothing is downloaded or run at run time; a feature Android cannot run says so through `android.sentence`, never silently.
 
 ## Providers and the Assistant (contract C2)
 

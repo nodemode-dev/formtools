@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.20.0 · 2026-12-29
+
+formtools for Android can now work with the files in the phone's or tablet's shared folders, once you allow it.
+
+### Added
+
+- Android, Browse has an Allow Access button. It opens Android's own settings page for All files access, where you decide. Nothing is asked when the app starts, and you can take the access back there at any time.
+- With access, Places and Folders show Internal storage, Download, DCIM, Pictures, Documents, Movies, Music, SD cards, USB drives and App files.
+- With access, files formtools writes next to an original in shared storage stay there, without the save sheet, and show up in the Gallery.
+- Phones have a Places button, because the side panel is hidden there.
+
+### Changed
+
+- The engine inside the Android app now answers only the app's own window.
+- On Android, formtools asks you before an outside agent uses any tool that touches files, reading ones included.
+
+### Fixed
+
+- Android: Browse showed only the app's private Home and the content of `/mnt`, not the shared folders. `/mnt` is no longer listed (#34).
+- Android: the address bar's Enter key had become a Next key that jumped to the filter field. It is now Go, and opens the path (#34).
+- Android: a file picked with Open was copied into the Inbox, so next and previous did not walk its folder. With access, it is opened where it is (#34).
+- Android: batch convert and rename treat names that differ only in case as the same file, so one does not replace the other.
+- Android: Find Duplicates and Clean Up say before you start that Android has no system trash formtools can use, so files cannot be removed there, and the trash buttons are off.
+
 ## 0.19.0 · 2026-12-26
 
 Remote Help is here: let someone you know see your screen, or help them with theirs. In this version a screen can be shared only from Linux with X11.

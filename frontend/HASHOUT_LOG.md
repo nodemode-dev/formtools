@@ -2,6 +2,14 @@
 
 Context for the frontend code, kept here instead of in comments.
 
+## 0.20.0 · 2026-12-29 · Android shared storage (issue #34)
+
+- `src/ui/browser.ts` · the address bar sits in a form (`display: contents`, so the bar's layout is as before): some Android keyboards submit without sending an Enter key event. `enterkeyhint` keeps the keyboard from offering Next.
+- `reload()` is queued, because the shell's `form-files` and the answer to Allow Access arrive together and the second must not overtake the move to Internal storage.
+- Android gets no "Computer" root. Phones hide the places column, so the bar has a Places button that opens `openMenu` from `src/ui/menu.ts`.
+- `src/io/android.ts` · a file written outside the app's folder stays where it is: no save sheet, the path is said, and the media scanner is told.
+- `src/ui/utilities/` · Android has no system trash, so Move to trash is off there and the page says so.
+
 ## 0.19.0 · 2026-12-28 · Vite 8.3.8
 
 - `package.json`, `package-lock.json` · GHSA-p4f5-76q4-ffq7 (critical, Vite 8.3.0 to 8.3.6) lets a development server that is open to the network run foreign code. This one never is (`server.host` is false), and Vite does not ship in the app, so nobody was at risk. Pinned exactly; the lock file is npm's own and moves nothing but Vite and its bundler.

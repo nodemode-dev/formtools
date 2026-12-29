@@ -28,7 +28,7 @@ function parseOffset(s: string): number | null {
 export class HexView implements DocKind {
   readonly root = el<HTMLElement>(`<section class="dv-panel dv-hex" hidden>
       <div class="dv-bar">
-        <input class="ft-input ft-mono dv-goto" type="text" spellcheck="false" placeholder="Go to offset" aria-label="Go to offset (decimal, 0x hex, or 1Fh)">
+        <input class="ft-input ft-mono dv-goto" enterkeyhint="go" type="text" spellcheck="false" placeholder="Go to offset" aria-label="Go to offset (decimal, 0x hex, or 1Fh)">
         <button class="cv-tt-btn" type="button" data-h="go" title="Go to the offset" aria-label="Go to the offset">${icon('dvJump', 16)}</button>
         <span class="dv-at ft-mono"></span>
         <span class="dv-gap"></span>

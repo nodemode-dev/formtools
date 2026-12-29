@@ -11,7 +11,7 @@ import { isMac } from './ui/dom';
 import { toast } from './ui/toast';
 
 const EFFECTS: Record<AgentRequest['effect'], string> = {
-  reads: 'It only looks at things.',
+  reads: 'It changes nothing, but the agent sees what it reads.',
   adds: 'It adds new files and never replaces one that exists.',
   alters: 'It can delete, move or overwrite files.',
 };

@@ -266,7 +266,10 @@ def finish(item: dict, outcome: dict, out: dict, claimed: set, source_keys: set)
     try:
         if out["keep_dates"]:
             info = os.stat(src)
-            os.utime(temporary, ns=(info.st_atime_ns, info.st_mtime_ns))
+            try:
+                os.utime(temporary, ns=(info.st_atime_ns, info.st_mtime_ns))
+            except OSError:
+                pass
         os.replace(temporary, dst)
     except OSError as exc:
         discard(temporary)

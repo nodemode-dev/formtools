@@ -7,13 +7,18 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.hardware.input.InputManager
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
+import android.provider.Settings
 import android.util.Base64
 import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -35,6 +40,7 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.InputStream
 import java.util.concurrent.Executors
 
@@ -52,15 +58,27 @@ class MainActivity : AppCompatActivity() {
     private var asking: String? = null
     private var saving: Pair<String, () -> InputStream?>? = null
     private var picking: String? = null
+    private var granting: String? = null
 
     companion object {
         private const val BRIDGE = "FormtoolsAndroid"
         private const val SAVE_DATA_MAX = 256 shl 20
+        private const val SCAN_MAX = 500
     }
 
     private val allow = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         asking?.let { done(it, if (granted) "yes" else "") }
         asking = null
+    }
+
+    private val filesAccess = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val token = granting ?: return@registerForActivityResult
+        granting = null
+        lookAtStorage { done(token, if (Files.allFiles()) "yes" else "") }
+    }
+
+    private val volumes = object : StorageManager.StorageVolumeCallback() {
+        override fun onStateChanged(volume: StorageVolume) = lookAtStorage()
     }
 
     private val devices = object : InputManager.InputDeviceListener {
@@ -154,11 +172,26 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         (getSystemService(INPUT_SERVICE) as InputManager).registerInputDeviceListener(devices, null)
         reform()
+        getSystemService(StorageManager::class.java).registerStorageVolumeCallback(mainExecutor, volumes)
+        lookAtStorage()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lookAtStorage()
     }
 
     override fun onStop() {
         (getSystemService(INPUT_SERVICE) as InputManager).unregisterInputDeviceListener(devices)
+        getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(volumes)
         super.onStop()
+    }
+
+    private fun lookAtStorage(then: () -> Unit = {}) {
+        (application as FormtoolsApp).engine.storage(Files.storage(this)) { changed ->
+            if (changed) web?.evaluateJavascript("window.dispatchEvent(new CustomEvent('form-files'))", null)
+            then()
+        }
     }
 
     private fun pointer(): Boolean = InputDevice.getDeviceIds().any { id ->
@@ -332,7 +365,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        view.loadUrl(Uri.parse(address.origin).buildUpon().path("/").build().toString())
+        CookieManager.getInstance().setCookie(address.origin, "formtools-window=${address.key}; HttpOnly; SameSite=Strict; Path=/") {
+            if (web === view) view.loadUrl(Uri.parse(address.origin).buildUpon().path("/").build().toString())
+        }
     }
 
     private fun ours(uri: Uri): Boolean {
@@ -352,6 +387,18 @@ class MainActivity : AppCompatActivity() {
                 return@runOnUiThread
             }
             action()
+        }
+    }
+
+    /** A shared file is read from a copy: the person may choose that same file in the save sheet, which empties it first. */
+    private fun aside(file: File): InputStream {
+        if (file.path.startsWith(Files.home(this).path + File.separator)) return file.inputStream()
+        val copy = File.createTempFile("save", null, cacheDir)
+        try {
+            file.copyTo(copy, overwrite = true)
+            return copy.inputStream()
+        } finally {
+            copy.delete()
         }
     }
 
@@ -375,7 +422,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun save(token: String, path: String, name: String, mime: String) = onOurs(token) {
             val file = Files.ours(this@MainActivity, path)
-            if (file == null) done(token, "") else saveSheet(token, name.ifBlank { file.name }, mime) { file.inputStream() }
+            if (file == null) done(token, "") else saveSheet(token, name.ifBlank { file.name }, mime) { aside(file) }
         }
 
         @JavascriptInterface
@@ -406,6 +453,39 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun inbox(token: String) = onOurs(token) { done(token, Files.inbox(this@MainActivity).path) }
+
+        @JavascriptInterface
+        fun filesAccess(token: String) = onOurs(token) { done(token, if (Files.allFiles()) "yes" else "no") }
+
+        @JavascriptInterface
+        fun filesAllow(token: String) = onOurs(token) {
+            if (Files.allFiles()) {
+                lookAtStorage { done(token, "yes") }
+                return@onOurs
+            }
+            granting?.let { done(it, "") }
+            granting = token
+            try {
+                filesAccess.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", packageName, null)))
+            } catch (_: ActivityNotFoundException) {
+                try {
+                    filesAccess.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                } catch (_: ActivityNotFoundException) {
+                    granting = null
+                    done(token, "")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun scan(paths: String) = runOnUiThread {
+            if (!ours(Uri.parse(web?.url ?: ""))) return@runOnUiThread
+            io.execute {
+                val list = runCatching { JSONArray(paths) }.getOrNull() ?: return@execute
+                val found = (0 until minOf(list.length(), SCAN_MAX)).mapNotNull { Files.inShared(this@MainActivity, list.optString(it)) }
+                if (found.isNotEmpty()) MediaScannerConnection.scanFile(applicationContext, found.toTypedArray(), null, null)
+            }
+        }
 
         @JavascriptInterface
         fun termuxProbe(token: String) = onOurs(token) {

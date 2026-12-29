@@ -26,7 +26,7 @@ function setCat(node: HTMLElement, cat: UsageCategory | null): void {
 export class DiskUsageView {
   readonly root = el<HTMLElement>(`<div class="ft-util-view ft-du" data-util="disk" hidden>
       <div class="ft-du-bar">
-        <input type="text" class="ft-input ft-du-path" spellcheck="false" placeholder="Folder to measure" aria-label="Folder to measure">
+        <input type="text" class="ft-input ft-du-path" enterkeyhint="go" spellcheck="false" placeholder="Folder to measure" aria-label="Folder to measure">
         <button class="ft-btn" type="button" data-du="here">Current folder</button>
         <label class="ft-du-hidden"><input type="checkbox" class="ft-check" data-du="hidden"> Hidden files</label>
         <span class="ft-run-state"></span>

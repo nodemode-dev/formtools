@@ -26,8 +26,8 @@ export class EnvSection extends DeskSection {
         </div>
         <p class="ft-note ft-desk-where"></p>
         <div class="ft-desk-eadd">
-          <input type="text" class="ft-input ft-mono" data-add="name" placeholder="NAME" spellcheck="false" autocomplete="off" aria-label="New variable name">
-          <input type="text" class="ft-input ft-mono" data-add="value" placeholder="value" spellcheck="false" autocomplete="off" aria-label="New variable value">
+          <input type="text" class="ft-input ft-mono" data-add="name" enterkeyhint="done" placeholder="NAME" spellcheck="false" autocomplete="off" aria-label="New variable name">
+          <input type="text" class="ft-input ft-mono" data-add="value" enterkeyhint="done" placeholder="value" spellcheck="false" autocomplete="off" aria-label="New variable value">
           ${btn('add', 'plus', 'Add')}
           <span class="ft-desk-rowmsg" data-add="msg" role="status"></span>
         </div>
@@ -108,7 +108,7 @@ export class EnvSection extends DeskSection {
       create: (v) => {
         const n = el<HTMLElement>(`<div class="ft-desk-erow" role="listitem">
             <span class="ft-desk-ename ft-mono"></span>
-            <input type="text" class="ft-input ft-mono" data-f="value" spellcheck="false" autocomplete="off" aria-label="Value">
+            <input type="text" class="ft-input ft-mono" data-f="value" enterkeyhint="done" spellcheck="false" autocomplete="off" aria-label="Value">
             <button class="ft-btn" type="button" data-f="save"><span class="ft-u-btn-label">Save</span></button>
             <button class="ft-btn" type="button" data-f="remove"><span class="ft-u-btn-label">Remove</span></button>
           </div>`);

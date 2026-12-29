@@ -45,10 +45,18 @@ something outside it could get in:
   user config folder; on Android the file is sealed with a key the Android Keystore
   holds. Anything that writes a key in plain text, logs it, hands it to another
   program or sends it anywhere but its provider's own address counts.
-- **The Android app**: files from other apps are taken only as `content:` addresses
-  and copied with a size limit; saves go only through Android's save sheet. Anything
-  that lets another app read the engine, or reach files outside the app's storage,
-  counts.
+- **The Android app**: it can be given All files access
+  (`MANAGE_EXTERNAL_STORAGE`), which lets formtools read, change, rename and
+  delete files anywhere in shared storage, SD cards and USB drives. It is off until
+  you turn it on in Android's settings, nothing is asked at start, and you can turn
+  it off there again. The engine answers only the app's own window, reading
+  included. Outside agents are asked about in that window before any tool that
+  touches files, reading ones included. Other Form apps signed with the same key
+  can connect to the engine, and so reach what formtools can reach. What the
+  Assistant reads goes to the provider you chose. Files from other apps are taken
+  only as `content:` addresses, and copies are size limited. Anything that lets
+  any other app read the engine or get its key, lets an outside agent touch files
+  without your answer, or reaches files without the access you gave, counts.
 - **Remote Help** is done by `formremote`, a separate program from formai-binaries;
   the engine itself still answers this computer only. Anything that installs or
   starts a program that does not match its record, starts sharing or answers a

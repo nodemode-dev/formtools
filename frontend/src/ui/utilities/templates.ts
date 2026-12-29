@@ -72,7 +72,7 @@ export class LocksView {
       <section class="ft-panel">
         <header class="ft-panel-head"><span class="ft-panel-title">Who has this file open</span></header>
         <div class="ft-lk-bar">
-          <input type="text" class="ft-input ft-lk-path" spellcheck="false" placeholder="File or folder path" aria-label="File or folder path">
+          <input type="text" class="ft-input ft-lk-path" enterkeyhint="go" spellcheck="false" placeholder="File or folder path" aria-label="File or folder path">
           <button class="ft-btn" type="button" data-lk="sel">Use the selection</button>
           <button class="ft-btn is-primary" type="button" data-lk="check">${icon('ftLocked', 14)} Check</button>
         </div>

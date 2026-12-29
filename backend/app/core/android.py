@@ -3,8 +3,56 @@ features that need the desktop itself. available() answers for a library or feat
 feature that cannot run there with 501 and one plain sentence, so the window says it instead of failing."""
 import importlib.util
 import json
+import os
+from pathlib import Path
 
-from app.core import config
+from starlette.requests import cookie_parser
+
+from app.core import config, window_key
+
+COOKIE = "formtools-window"
+NO_ACCESS = "Android has not given formtools access to this device's files yet. Allow it with Browse, Allow Access."
+SHARED_FOLDERS = ("Download", "DCIM", "Pictures", "Documents", "Movies", "Music")
+_storage: tuple[bool, tuple[tuple[str, str, bool], ...]] = (False, ())
+
+
+def set_storage(state: str) -> None:
+    global _storage
+    said = json.loads(state)
+    volumes = tuple((str(one["path"]), str(one["name"]), bool(one["primary"])) for one in said["volumes"])
+    _storage = (bool(said["access"]), volumes)
+
+
+def access() -> bool:
+    return _storage[0]
+
+
+def app_files() -> Path:
+    return Path.home() / "formtools"
+
+
+def roots() -> list[dict]:
+    held, volumes = _storage
+    found = []
+    if held:
+        for path, name, primary in sorted(volumes, key=lambda one: not one[2]):
+            found.append({"name": "Internal storage" if primary else name, "path": path})
+            if primary:
+                found.extend({"name": folder, "path": os.path.join(path, folder)} for folder in SHARED_FOLDERS if os.path.isdir(os.path.join(path, folder)))
+    found.append({"name": "App files", "path": str(app_files())})
+    return found
+
+
+def is_root(path: Path) -> bool:
+    real = os.path.realpath(path)
+    return any(real == os.path.realpath(root) for root in [app_files(), *(one[0] for one in _storage[1])])
+
+
+def locked(path: Path) -> bool:
+    if access():
+        return False
+    tops = ["/storage", "/sdcard", *(one[0] for one in _storage[1])]
+    return any(one == top or one.startswith(top + "/") for one in (os.path.normpath(path), os.path.realpath(path)) for top in tops)
 
 FEATURES = {
     "terminal": "terminal tabs",
@@ -59,11 +107,26 @@ def refused(method: str, path: str) -> str | None:
     return None
 
 
+def keyed(scope) -> bool:
+    path = str(scope.get("path", ""))
+    if not path.startswith("/api/") or path == "/api/window/key":
+        return True
+    headers = {name.decode("latin-1").lower(): value.decode("latin-1") for name, value in scope.get("headers", [])}
+    if window_key.valid(headers.get(window_key.HEADER)):
+        return True
+    return scope.get("method") in ("GET", "HEAD") and window_key.valid(cookie_parser(headers.get("cookie", "")).get(COOKIE))
+
+
 class AndroidGuard:
     def __init__(self, app) -> None:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and not keyed(scope):
+            body = json.dumps({"ok": False, "error": window_key.REFUSED}).encode("utf-8")
+            await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+            await send({"type": "http.response.body", "body": body})
+            return
         said = refused(str(scope.get("method", "")), str(scope.get("path", ""))) if scope["type"] == "http" else None
         if said is None:
             await self.app(scope, receive, send)

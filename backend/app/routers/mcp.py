@@ -121,7 +121,7 @@ def session_headers(body: Any, reply: Any, token: str | None) -> dict:
 
 def refused_inside(name: str) -> str | None:
     match = next((item for item in all_tools() if f"mcp__{agents.SERVER}__{item.name}" == name), None)
-    return consent.BLOCKED_INSIDE if match is not None and consent.gated(match) and consent.access() == "blocked" else None
+    return consent.BLOCKED_INSIDE if match is not None and consent.gated(match, True) and consent.access() == "blocked" else None
 
 
 def dispatch(message: Any, token: str | None = None, session: str | None = None) -> dict | None:

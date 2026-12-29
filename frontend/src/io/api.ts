@@ -14,7 +14,7 @@ export interface Entry {
 
 export interface Listing { path: string; parent: string | null; entries: Entry[] }
 export interface Place { name: string; path: string }
-export interface Home { home: string; roots: Place[] }
+export interface Home { home: string; roots: Place[]; android?: { access: boolean } }
 
 export interface Capabilities {
   version: string;

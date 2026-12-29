@@ -12,9 +12,9 @@ FormPDF's Android shell with formtools' names (contract C5): a Kotlin app whose 
 
 | File | What it does |
 | --- | --- |
-| `MainActivity.kt` | The WebView, the window key and `window.__FORM_PLATFORM__` (desktop, tablet or phone) at document start, files shared from other apps (`content:` only, 1 GiB cap, copied into the Inbox), the `FormtoolsAndroid` bridge: `save` and `saveData` through Android's save sheet (`ACTION_CREATE_DOCUMENT`), `pick` through `ACTION_OPEN_DOCUMENT`, and the Termux calls |
+| `MainActivity.kt` | The WebView, the window key and `window.__FORM_PLATFORM__` (desktop, tablet or phone) at document start, the window key again as a cookie for the engine's reads, `scan` to show written files in the Gallery, files shared from other apps (`content:` only; opened in place with All files access, else copied into the Inbox with a 1 GiB cap), watching the storage volumes, the `FormtoolsAndroid` bridge: `save` and `saveData` through Android's save sheet (`ACTION_CREATE_DOCUMENT`), `pick` through `ACTION_OPEN_DOCUMENT`, `filesAccess` and `filesAllow` (Android's All files access page), and the Termux calls |
 | `Engine.kt` | Unwraps the data key (`SecretKey.kt`), starts `formtools_android.start` with the native library folder, publishes the engine through `EngineProvider`, clears it on stop, a failed start and an unexpected exit |
-| `Files.kt` | The Inbox, the size cap, and the check that a file to save lies inside the app's own storage |
+| `Files.kt` | The Inbox, the size cap, the shared volumes, locating a picked file, and the check that a file to save lies inside the app's storage or, with access, a shared volume |
 | `EngineProvider.kt`, `Termux.kt`, `SecretKey.kt` | The family's shared files, unchanged but for the package line |
 
-Every save and export goes through Android's save sheet, never a browser download. Nothing here downloads or runs a program at run time.
+`MANAGE_EXTERNAL_STORAGE` (All files access) is off until the person turns it on from Browse, Allow Access; the APK is sideloaded, not on Google Play. Files written next to an original in shared storage stay there. Saves and exports out of the app's private storage go through Android's save sheet, never a browser download. Nothing here downloads or runs a program at run time.

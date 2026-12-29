@@ -46,4 +46,4 @@ Tools, Who Has This Open... lists the programs holding a file open, for when a f
 
 ## On Android
 
-Checksums (BLAKE3 included, XXH64 not), Find Duplicates, Disk Usage, Clean Up and templates work. The system trash and Who Has This Open are not available there, and the app says so where you would use them. See [[Manual-Android]].
+Checksums (BLAKE3 included, XXH64 not), Find Duplicates, Disk Usage, Clean Up and templates work. The system trash and Who Has This Open are not available there, and the app says so where you would use them. Find Duplicates and Clean Up say before you start that files cannot be removed, and their trash buttons are off. See [[Manual-Android]].

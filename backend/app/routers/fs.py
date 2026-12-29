@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
+from app.core import android, config
 from app.core.errors import ApiError
 from app.core.filetypes import INERT_HEADERS, classify, content_type, ext_of
 
@@ -78,6 +79,8 @@ def mounted_volumes() -> list[dict]:
 
 def home_info() -> dict:
     home = Path.home()
+    if config.is_android():
+        return {"home": str(home), "roots": android.roots(), "android": {"access": android.access()}}
     roots = [{"name": "Home", "path": str(home)}]
     for folder in HOME_FOLDERS:
         candidate = home / folder
@@ -111,8 +114,21 @@ def describe(entry: os.DirEntry) -> dict | None:
     }
 
 
-def list_dir(raw: str, hidden: bool = False) -> dict:
+def folder_at(raw: str) -> Path:
     path = absolute(raw)
+    if config.is_android() and android.locked(path):
+        raise ApiError(403, android.NO_ACCESS)
+    return path
+
+
+def parent_of(path: Path) -> str | None:
+    if path.parent == path or (config.is_android() and android.is_root(path)):
+        return None
+    return str(path.parent)
+
+
+def list_dir(raw: str, hidden: bool = False) -> dict:
+    path = folder_at(raw)
     if not path.exists():
         raise ApiError(404, "that folder does not exist")
     if not path.is_dir():
@@ -135,8 +151,7 @@ def list_dir(raw: str, hidden: bool = False) -> dict:
     except OSError as exc:
         raise ApiError(400, f"that folder cannot be read ({exc.strerror or 'error'})")
     entries.sort(key=lambda item: (item["kind"] != "dir", natural_key(item["name"])))
-    parent = path.parent
-    return {"path": str(path), "parent": None if parent == path else str(parent), "entries": entries}
+    return {"path": str(path), "parent": parent_of(path), "entries": entries}
 
 
 def has_child_dir(path: str, hidden: bool, info: os.stat_result | None = None) -> bool:
@@ -159,7 +174,7 @@ def has_child_dir(path: str, hidden: bool, info: os.stat_result | None = None) -
 
 
 def list_folders(raw: str, hidden: bool = False) -> dict:
-    path = absolute(raw)
+    path = folder_at(raw)
     if not path.exists():
         raise ApiError(404, "that folder does not exist")
     if not path.is_dir():

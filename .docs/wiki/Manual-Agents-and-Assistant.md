@@ -45,4 +45,4 @@ Run `./formtools agents install` from a FormTools checkout to set up Claude Code
 
 ## On Android
 
-The Android dock has the Assistant, Ollama at any address on your network, and **Termux Agents**, which starts Claude Code, Codex, OpenCode or Grok Build inside Termux when Termux has them, or shows the two setup steps. Terminal tabs and installing agents are not available there. See [[Manual-Android]].
+The Android dock has the Assistant, Ollama at any address on your network, and **Termux Agents**, which starts Claude Code, Codex, OpenCode or Grok Build inside Termux when Termux has them, or shows the two setup steps. Terminal tabs and installing agents are not available there. On Android an outside agent is also asked about before any tool that touches files, reading ones included, and what the Assistant reads goes to the provider you chose. See [[Manual-Android]].

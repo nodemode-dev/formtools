@@ -8,7 +8,7 @@ export class InputList {
       <header class="ft-panel-head"><span class="ft-panel-title">Files</span><span class="ft-panel-count"></span>
         <button class="cv-tt-btn" type="button" data-in="clear" title="Clear the list" aria-label="Clear the list">${icon('close', 14)}</button></header>
       <div class="ft-inputs-add">
-        <input type="text" class="ft-input ft-input-wide ft-inputs-path" spellcheck="false" placeholder="Add a file or folder path and press Enter" aria-label="Add a path">
+        <input type="text" class="ft-input ft-input-wide ft-inputs-path" enterkeyhint="done" spellcheck="false" placeholder="Add a file or folder path and press Enter" aria-label="Add a path">
         <button class="ft-btn" type="button" data-in="selection">Use the browser's selection</button>
       </div>
       <label class="ft-row ft-inputs-rec"><span class="ft-row-label">Include sub-folders</span><input type="checkbox" class="ft-check ft-inputs-recursive"></label>

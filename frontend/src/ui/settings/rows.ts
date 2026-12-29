@@ -30,7 +30,7 @@ export const cols = (...content: HTMLElement[]): HTMLElement => {
 };
 
 export function sliderRow(label: string, min: number, max: number, step: number, onInput: (v: number) => void, key = '', def?: number): Row<number> {
-  const root = el(`<div class="cv-field cv-slider"><span></span><div class="cv-slider-ctl"><input type="range" min="${min}" max="${max}" step="${step}"><input class="cv-num" type="number" min="${min}" max="${max}" step="${step}"></div></div>`);
+  const root = el(`<div class="cv-field cv-slider"><span></span><div class="cv-slider-ctl"><input type="range" min="${min}" max="${max}" step="${step}"><input class="cv-num" type="number" enterkeyhint="done" min="${min}" max="${max}" step="${step}"></div></div>`);
   const lab = q(root, 'span');
   setText(lab, label);
   const range = q<HTMLInputElement>(root, 'input[type="range"]');

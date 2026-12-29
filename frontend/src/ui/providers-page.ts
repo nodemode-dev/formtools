@@ -30,7 +30,7 @@ export class ProvidersPage {
   private readonly address = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" autocomplete="off" aria-label="Address">');
   private readonly model = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" autocomplete="off" list="ft-provider-models" aria-label="Model">');
   private readonly listed = el<HTMLDataListElement>('<datalist id="ft-provider-models"></datalist>');
-  private readonly key = el<HTMLInputElement>('<input class="cv-input" type="password" spellcheck="false" autocomplete="off" aria-label="Key">');
+  private readonly key = el<HTMLInputElement>('<input class="cv-input" type="password" enterkeyhint="done" spellcheck="false" autocomplete="off" aria-label="Key">');
   private readonly clearKey = el<HTMLButtonElement>('<button class="cv-btn" type="button">Forget the key</button>');
   private readonly remove = el<HTMLButtonElement>('<button class="cv-btn" type="button">Remove this provider</button>');
   private readonly nameRow = field('Name', this.name);
