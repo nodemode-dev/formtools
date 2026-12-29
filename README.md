@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.19.0" src="https://img.shields.io/badge/version-0.19.0-eef0f4?style=flat-square">
+  <img alt="version 0.20.0" src="https://img.shields.io/badge/version-0.20.0-eef0f4?style=flat-square">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI engine" src="https://img.shields.io/badge/Python-FastAPI-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.19.0" src="https://img.shields.io/badge/status-Live%20--%20v0.19.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.20.0" src="https://img.shields.io/badge/status-Live%20--%20v0.20.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -88,7 +88,7 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 
 ## Remote Help
 
-**In 0.19.0 a screen can be shared only from Linux with X11.** Helping someone works from Linux, macOS and Windows.
+**For now a screen can be shared only from Linux with X11.** Helping someone works from Linux, macOS and Windows.
 
 Desktop, Share This Screen... lets someone you know see your screen; Desktop, Help Someone... shows you theirs. **Only share with someone you know and reached yourself. Nobody from a bank or a support line needs this.**
 
@@ -137,7 +137,8 @@ On Windows and Linux formtools draws one title bar: its icon, the menus (File, E
 
 formtools for Android (Android 14 and later, arm64) is the same window over the same engine, which runs inside the app; the APK is `formtools-<version>-android-arm64.apk`, built by `setup/build_android` and released from FormCompiler. A wide window with a mouse gets the desktop layout, a tablet the same at touch sizes, a phone one column; every menu stays in its row and scrolls sideways when the screen is narrow.
 
-- Files come in from Android's file picker (File, Open...) or when another app shares them with formtools, and stay in the app's own storage. Every save, export, snapshot, sums file and batch result goes out through Android's save sheet, where you pick the place and the name; File, Save a Copy... saves the file in the viewer.
+- Nothing is asked at start. Browse has an Allow Access button that opens Android's settings page for All files access; with it, formtools browses internal storage, SD cards and USB drives, opens picked files where they are, and keeps what it writes next to an original there. You can take the access back in Android's settings.
+- Without it, formtools works in its own storage: files from Android's file picker (File, Open...) or shared by another app are copied into the Inbox. Files made in the app's own storage go out through Android's save sheet; File, Save a Copy... saves the file in the viewer.
 - The viewers, the batch tools, Find Duplicates, Disk Usage, Checksums (BLAKE3 included), Clean Up, templates, the 3D viewer, archives (zip, tar and the single compressed files) and fonts work as on a computer. Video and audio use FFmpeg shipped inside the APK.
 - Not available on Android, and the app says so where you would use them: terminal tabs and installing agent programs, the desktop utilities (screen tools, Awake, always on top, the hosts file and environment variables), Remote Help, Who Has This Open, ExifTool, the system trash, XXH64 checksums, camera RAW and OpenEXR pictures (PSD shows its flattened picture), and 7z, RAR and ISO archives.
 - The dock there has the Assistant, Ollama at any address on your network, and a Termux Agents tab: with Termux installed and allowed, it starts Claude Code, Codex, OpenCode or Grok Build in Termux when Termux has them, or shows the two setup steps.
