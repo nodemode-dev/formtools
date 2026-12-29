@@ -88,7 +88,7 @@ Desktop utilities: colour picker · screen ruler · text extractor · zoom and d
 
 ## Remote Help
 
-**Not usable yet in 0.19.0:** the `formremote` program described below has no release, so it cannot be installed, and the page says so. When it can, a screen can be shared only from Linux with X11.
+**In 0.19.0 a screen can be shared only from Linux with X11.** Helping someone works from Linux, macOS and Windows.
 
 Desktop, Share This Screen... lets someone you know see your screen; Desktop, Help Someone... shows you theirs. **Only share with someone you know and reached yourself. Nobody from a bank or a support line needs this.**
 

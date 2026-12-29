@@ -31,7 +31,7 @@ If the session ends before a file has arrived whole, nothing of it is kept. Only
 
 ## Limits
 
-- In 0.19.0 there is no release of `formremote` to install yet, and the page says so. It needs a later FormTools that knows the program's hashes.
+- There is a `formremote` for macOS, for Windows and for Linux on 64-bit Intel or AMD, not for Linux on ARM.
 - Sharing a screen works only from Linux with X11. On Wayland, macOS and Windows `formremote` says that it cannot share.
 - It works between computers on the same private network, not across the internet, and only while a person is at the shared computer.
 - A screen larger than 8K (8192 x 4320 pixels) is shown smaller. If the other computer announces a larger picture anyway, Remote Help stops and says so.
