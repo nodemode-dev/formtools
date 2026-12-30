@@ -152,6 +152,21 @@ formtools for Android (Android 14 and later, arm64) is the same window over the 
 - **Media:** FFmpeg (LGPL build) for playback, inspection and lossless clips; transcoding stays in FormEncoder.
 - **Checked in CI:** frontend build, type check, byte-compile of the engine and the agents kit.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formtools/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formtools/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formtools/score.svg" alt="FormTools's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormTools compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formtools](https://formai.tools/benchmarks/formtools/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
