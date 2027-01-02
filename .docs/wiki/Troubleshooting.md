@@ -27,6 +27,7 @@ Real failure modes, taken from the CHANGELOG, the HASHOUT logs and the scripts' 
 | the Windows build stopped with "unrecognized arguments" | the notices file and the next option ran together | fixed in v0.15.1 |
 | a long menu ran off the bottom of the window | menus were not limited in height | fixed in v0.15.0: menus scroll and show a fade and a pill |
 | the start fails with a message about the engine's address or key | the frozen engine did not print its address within 90 seconds, or its key within 10 | the message quotes the end of `formtools-engine.log` in the data folder; reinstall if the engine folder is incomplete |
+| Reset all preferences reloaded the window and changed nothing | the shell put the settings from the start back at every reload | fixed in v0.20.1 |
 | colour picker, ruler or text extractor report that they are unsupported on Linux | Wayland sessions cannot be captured; the text extractor also needs `tesseract` | use an X11 session; install tesseract |
 | video and audio say FFmpeg is missing | the first use downloads FFmpeg from formai-binaries | allow the download; since v0.17.1 it goes to a new 7.1.5-3 folder beside the old one |
 

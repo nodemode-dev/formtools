@@ -21,12 +21,12 @@ fn saved(app: &AppHandle) -> Map<String, Value> {
 pub fn script(app: &AppHandle, origin: &str) -> String {
     let entries = Value::Object(saved(app)).to_string();
     format!(
-        "(function(){{if(window.location.origin!=={origin:?})return;var s;try{{s=window.localStorage;}}catch(e){{return;}}if(!s)return;var saved={entries};try{{for(var k in saved){{if(Object.prototype.hasOwnProperty.call(saved,k))s.setItem(k,saved[k]);}}}}catch(e){{}}\
+        "(function(){{if(window.location.origin!=={origin:?})return;var s;try{{s=window.localStorage;}}catch(e){{return;}}if(!s)return;var once=null,again=false;try{{once=window.sessionStorage;again=!!once.getItem('formtools.restored');}}catch(e){{}}var saved={entries};try{{if(!again){{for(var k in saved){{if(Object.prototype.hasOwnProperty.call(saved,k))s.setItem(k,saved[k]);}}if(once)once.setItem('formtools.restored','1');}}}}catch(e){{}}\
 var P=Storage.prototype,set=P.setItem,del=P.removeItem,clr=P.clear,t=0;\
 function save(){{t=0;var all={{}};for(var i=0;i<s.length;i++){{var k=s.key(i);if(k!==null)all[k]=s.getItem(k);}}var I=window.__TAURI_INTERNALS__;if(I)I.invoke('window_store_set',{{entries:all}}).catch(function(){{}});}}\
 function later(o){{if(o===s&&!t)t=setTimeout(save,250);}}\
 P.setItem=function(k,v){{set.call(this,k,v);later(this);}};P.removeItem=function(k){{del.call(this,k);later(this);}};P.clear=function(){{clr.call(this);later(this);}};\
-window.addEventListener('pagehide',function(){{if(t){{clearTimeout(t);save();}}}});document.addEventListener('visibilitychange',function(){{if(document.visibilityState==='hidden'&&t){{clearTimeout(t);save();}}}});}})();"
+window.addEventListener('pagehide',function(){{if(t){{clearTimeout(t);save();}}}});document.addEventListener('visibilitychange',function(){{if(document.visibilityState==='hidden'&&t){{clearTimeout(t);save();}}}});if(again)later(s);}})();"
     )
 }
 
