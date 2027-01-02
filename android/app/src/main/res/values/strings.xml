@@ -6,4 +6,5 @@
     <string name="open_failed">formtools could not take that file. It takes files shared from another app, up to 1 GiB each.</string>
     <string name="saved">Saved as %1$s.</string>
     <string name="save_failed">formtools could not save that file there.</string>
+    <string name="settings_failed">formtools could not keep your settings. Free some space on this device, then change the setting again.</string>
 </resources>

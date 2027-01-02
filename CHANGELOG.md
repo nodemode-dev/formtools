@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.1 · 2027-01-02
+
+A fix release: your settings stay as you set them.
+
+### Added
+
+- Android: when the device has no room left to keep your settings, formtools says so.
+
+### Fixed
+
+- Android: the theme, accent colour, folder layout and every other preference are kept when you close and open the app. Before, each start went back to the defaults (#37). Settings lost that way cannot be brought back, so choose them once more after the update.
+- Android: the app opens in your theme from the first moment.
+- macOS, Windows and Linux: Reset all preferences works. Before, the window reloaded and the old settings came back.
+
 ## 0.20.0 · 2026-12-29
 
 formtools for Android can now work with the files in the phone's or tablet's shared folders, once you allow it.

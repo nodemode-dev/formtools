@@ -1,5 +1,9 @@
 # src-tauri HASHOUT_LOG
 
+## 2027-01-02 · 0.20.1 · a reload keeps what was changed since the start
+
+`src/window_store.rs` :: `script` · The script runs at every page load and always wrote back the entries read when the window was built. Reset all preferences clears the storage and reloads, so the old values came straight back, and the next save wrote them to `window-store.json` again: the reset never took effect. The entries are now put back once for each window, marked in `sessionStorage`. After a reload the live storage is saved again, because the save sent while the page is left is asynchronous and can be lost. Found while fixing the same loss on Android (#37). Checked: `cargo check` on Linux, and the script as the format string makes it, in Chrome with the real window, before and after. Not run: a packaged app.
+
 ## 2026-12-21 · 0.18.0 · the window's storage survives a new port
 
 `src/window_store.rs` (new, FormPath's file with formtools' name), `src/main.rs` :: `open_main`, `invoke_handler`; `build.rs` :: `APP_COMMANDS`; `capabilities/default.json` · The engine takes a free port at each start and a web view keeps storage per address, so the theme, panel widths and the tour's flag started empty. The shell keeps the main window's storage in `window-store.json` in the config folder and puts it back before any page script. No key or token is in that storage. Not run: a packaged app.
