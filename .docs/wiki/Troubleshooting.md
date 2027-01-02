@@ -37,6 +37,7 @@ Real failure modes, taken from the CHANGELOG, the HASHOUT logs and the scripts' 
 | --- | --- | --- |
 | the APK build failed in a release run with 429 from Maven Central | dozens of builds fetched Chaquopy's runtime at once | fixed in v0.17.2: a second source and a pinned SHA-256 |
 | `setup/build_android` stops: no Android FFmpeg | the pinned FFmpeg release has no `aarch64-linux-android` build | fixed in v0.17.1 (FFmpeg 7.1.5-3); `FORMAI_ANDROID_ALLOW_MISSING_BINARIES=1` builds without it |
+| the theme, accent and every preference were back to defaults at each start | the engine's port is new at each start, and a WebView keeps its storage per address | fixed in v0.20.1; choose your settings once more after the update |
 | a feature says it is not available on Android | its package or system feature does not exist there | use the desktop app; see [[Android]] for the list |
 
 ## Related

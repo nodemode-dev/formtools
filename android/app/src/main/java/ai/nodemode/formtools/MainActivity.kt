@@ -59,6 +59,8 @@ class MainActivity : AppCompatActivity() {
     private var saving: Pair<String, () -> InputStream?>? = null
     private var picking: String? = null
     private var granting: String? = null
+    @Volatile private var windowKey: String? = null
+    private var storeFailed = false
 
     companion object {
         private const val BRIDGE = "FormtoolsAndroid"
@@ -316,6 +318,8 @@ class MainActivity : AppCompatActivity() {
         WebViewCompat.addDocumentStartJavaScript(view, "window.__FORMTOOLS_WINDOW_KEY = ${JSONObject.quote(address.key)};", setOf(address.origin))
         form = formFactor()
         platform = WebViewCompat.addDocumentStartJavaScript(view, platformScript(), setOf(address.origin))
+        windowKey = address.key
+        WebViewCompat.addDocumentStartJavaScript(view, (application as FormtoolsApp).store.script(address.origin, address.key, BRIDGE), setOf(address.origin))
         view.addJavascriptInterface(Bridge(), BRIDGE)
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -418,7 +422,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun storeKept(ok: Boolean) {
+        if (!ok && !storeFailed) Toast.makeText(this, R.string.settings_failed, Toast.LENGTH_LONG).show()
+        storeFailed = !ok
+    }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun keepStore(key: String, entries: String) {
+            if (key != windowKey) return
+            val ok = (application as FormtoolsApp).store.keep(entries)
+            runOnUiThread { storeKept(ok) }
+        }
+
         @JavascriptInterface
         fun save(token: String, path: String, name: String, mime: String) = onOurs(token) {
             val file = Files.ours(this@MainActivity, path)

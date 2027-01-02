@@ -2,6 +2,17 @@
 
 Decisions, reasons and anything left out, newest first. Code carries no comments; the context lives here.
 
+## 0.20.1 (2027-01-02): settings are kept (GitHub issue #37)
+
+- **Cause.** The engine takes a free port at each start and a WebView keeps `localStorage` per address, port included. Every start therefore opened an empty storage: theme, accent, folder layout, dock, panel widths and the tour's flag were all back to defaults. The desktop shell got its answer in 0.18.0 (`src-tauri/src/window_store.rs`); Android had none.
+- **Not a fixed port.** Another app could hold that port, and the start would fail. A free port stays.
+- **`WindowStore.kt`.** Keeps the window's `localStorage` in `window-store.json` in the app's `noBackupFilesDir`, outside the App files that Browse shows. Written through `AtomicFile`, so a write that is cut short leaves the version before it. A file that cannot be read counts as none, and the window starts with defaults.
+- **Put back before the page's first script**, so the boot script in `index.html` paints the kept theme at once. It happens once for each WebView, marked in `sessionStorage`: on a reload the live storage is newer than the copy in the script, and Reset all preferences reloads. The storage is cleared first, because a free port can be one that was used long ago and still hold old values.
+- **`keepStore(key, entries)`.** Called 250 ms after a change, and at once when the page is hidden or left. It is synchronous, so the file is written before the page goes away. A bridge object is visible to every frame, so the call carries the window key, which only the app's own address is given. No key or token is in the window's `localStorage`.
+- **A failed write** is said in a toast, once until a write works again.
+- **Checked.** The module compiles (`:app:compileReleaseKotlin`). `WindowStore.kt` ran on Android 14's framework classes (Robolectric, Linux), and its script ran in Chrome with the real window and engine, each start on a new port.
+- **Not run.** No device or emulator: Android's own WebView, the bridge call and the toast are untested.
+
 ## 0.20.0 (2026-12-29): shared storage (GitHub issue #34)
 
 - **All files access.** `MANAGE_EXTERNAL_STORAGE`, asked for only when the person chooses to (`filesAllow`). It is the one permission under which the engine's Python can read real paths in shared storage, and the APK is sideloaded, so Google Play's limits on it do not apply. The settings page returns no useful result, so the state is read again on return.

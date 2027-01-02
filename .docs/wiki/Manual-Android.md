@@ -45,6 +45,10 @@ The app works with **App files**, its own private storage, which includes the In
 
 With access, files FormTools writes next to an original in shared storage stay there, and show up in the Gallery. Files made in App files go out through Android's save sheet: you choose the place and the name. File, Save a Copy... saves the file shown in the viewer the same way.
 
+## Your settings
+
+The theme, the accent colour, the folder layout and every other preference stay as you set them when you close and open FormTools again (since v0.20.1). They are kept on the device, in the app's own storage. Clearing the app's storage in Android's settings, or uninstalling FormTools, removes them. To go back to how FormTools comes, use Preferences, General, Reset all preferences.
+
 ## Removing files
 
 Android has no system trash FormTools can use, so it does not remove files. Find Duplicates and Clean Up say so before you start, and their trash buttons are off.
